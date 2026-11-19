@@ -7,6 +7,7 @@ import { InternationalTemplate } from './templates/InternationalTemplate';
 import { EastbridgeTemplate } from './templates/EastbridgeTemplate';
 import { NewReferenceTemplates, parseMatchingExpiryDate } from './templates/NewReferenceTemplates';
 import { GSeriesTemplates } from './templates/GSeriesTemplates';
+import { MSeriesTemplates } from './templates/MSeriesTemplates';
 import { ScannableQRCode } from './ScannableQRCode';
 import { ScannableBarcode } from './ScannableBarcode';
 import { UniversityCrest } from './UniversityCrest';
@@ -95,6 +96,17 @@ const formatToMMYYYY = (dateStr: string): string => {
 };
 
 const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'front', template = 'elegant', t1Variant = 'white', avatarSide = 'right' }, ref) => {
+  if (
+    template === 'm1' ||
+    template === 'm2' ||
+    template === 'm3' ||
+    template === 'm4' ||
+    template === 'm5' ||
+    template === 'm6' ||
+    template === 'm7'
+  ) {
+    return <MSeriesTemplates studentInfo={studentInfo} side={side} template={template} avatarSide={avatarSide} forwardedRef={ref} />;
+  }
   if (template === 'g1' || template === 'g2' || template === 'g3' || template === 'g4') {
     return <GSeriesTemplates studentInfo={studentInfo} side={side} template={template} forwardedRef={ref} />;
   }
@@ -1435,10 +1447,97 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
       );
     }
 
-    const isModern = template === 'modern';
+    if (template === 'modern') {
+      const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
+      const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
+      const displayId = (studentInfo.studentId || '90789961').trim();
+
+      return (
+        <div
+          ref={ref}
+          className="id-card-container id-card-back shadow-xl bg-[#F8FAFC] overflow-hidden relative rounded-xl border border-slate-300 font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-[#0F172A]"
+        >
+          {/* Subtle Crest Watermark */}
+          <div className="absolute inset-0 z-0 pointer-events-none flex items-center justify-center opacity-[0.04]">
+            <UniversityCrest className="w-36 h-36 text-[#0F2557]" monochrome />
+          </div>
+
+          {/* Top Deep Royal Navy Magnetic / Header Strip */}
+          <div
+            className="h-7 w-full border-b-2 border-[#38BDF8] flex items-center justify-between px-3.5 flex-shrink-0 relative z-10"
+            style={{ background: 'linear-gradient(90deg, #0F2557 0%, #1E3A8A 100%)' }}
+          >
+            <span className="text-sky-300 text-[7.5px] font-extrabold uppercase tracking-[0.16em]">
+              OFFICIAL STUDENT CREDENTIAL
+            </span>
+            <span className="text-white/95 text-[7.5px] font-mono font-bold tabular-nums tracking-wider">
+              {displayId}
+            </span>
+          </div>
+
+          {/* Back Body Content */}
+          <div className="relative z-10 flex flex-col flex-1 px-3.5 py-2 justify-between overflow-hidden text-left">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-1 gap-2">
+              <div className="flex items-center gap-1.5 min-w-0 flex-1 pr-2">
+                <UniversityCrest className="w-4 h-5 flex-shrink-0" />
+                <SingleLineText
+                  fontSize={9.5}
+                  minFontSize={7.5}
+                  className="font-sans font-extrabold uppercase tracking-wide text-[#0F2557] text-left"
+                >
+                  {displayUniversityName}
+                </SingleLineText>
+              </div>
+              <div className="flex items-center gap-1.5 flex-shrink-0">
+                <div className="flex flex-col text-[5px] font-sans font-extrabold text-[#2563EB] leading-[1.05] text-right uppercase">
+                  <span>VALID</span>
+                  <span>THRU</span>
+                </div>
+                <span className="font-sans font-extrabold text-[10px] text-[#0F172A] tabular-nums">
+                  {expiryFormatted}
+                </span>
+              </div>
+            </div>
+
+            <div className="text-slate-700 text-[6.5px] font-medium leading-[1.35] space-y-0.5 my-1">
+              <p>
+                This identification card is the official property of{' '}
+                <span className="font-bold text-[#0F172A]">{displayUniversityName}</span> and is non-transferable.
+              </p>
+              <p>
+                If found, please return to Campus Registrar Services:{' '}
+                <span className="font-semibold text-[#0F2557]">
+                  {studentInfo.address || 'Main Campus Student Services'}
+                </span>
+                .
+              </p>
+            </div>
+
+            <div className="flex items-end justify-between pt-1 border-t border-slate-200 gap-3">
+              <ScannableBarcode
+                value={displayId.replace(/\s+/g, '') || '90789961'}
+                className="h-4 w-34 flex-shrink-0"
+                fill="#0F2557"
+                showValue={false}
+              />
+              <div className="flex flex-col items-end flex-shrink-0">
+                <div className="h-4 w-24 border-b border-slate-400 flex items-center justify-center px-1">
+                  <SingleLineText fontSize={8} className="font-serif italic text-[#0F172A] text-center">
+                    {studentInfo.studentName}
+                  </SingleLineText>
+                </div>
+                <span className="text-[5px] font-bold uppercase tracking-widest text-slate-500 mt-0.5">
+                  Cardholder Signature
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     const isElegant = template === 'elegant';
     let stripeColor = 'bg-gray-800';
-    if (isModern) stripeColor = 'bg-blue-900';
     if (isElegant) stripeColor = 'bg-purple-900';
 
     return (
@@ -2905,97 +3004,179 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
     );
   }
 
-  // Modern Template
+  // Modern Template — Clean Contemporary Architectural Card (No Clutter, High Legibility)
   if (template === 'modern') {
+    const uLabel = (displayUniversityName || 'STANFORD UNIVERSITY').trim().toUpperCase();
+    const stuNameUpper = (studentInfo.studentName || 'ALEXANDER JOHNSON').trim().toUpperCase();
+    const displayId = (studentInfo.studentId || '2026-0849').trim();
+    const barcodeValue = displayId.replace(/\s+/g, '') || '20260849';
+    const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
+    const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
+    const academicSpan = studentInfo.academicYear || `${exp.year - 1}–${exp.year}`;
+    const courseLabel = (studentInfo.course || 'Computer Science').trim();
+    const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
+
     return (
-      <div ref={ref} className="id-card-container shadow-lg relative bg-white overflow-hidden flex flex-col">
-        <HologramBackground />
-        {/* Modern Header */}
-        <div className="h-[22%] bg-blue-900 w-full flex items-center px-3 relative z-10">
-             <div className="flex items-center gap-2">
-                <div className="bg-white p-0.5 rounded-full">
-                    <svg className="w-4 h-4 text-blue-900" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M12 2L1 7.5V13.75C1 18.31 4.21 22.5 12 24C19.79 22.5 23 18.31 23 13.75V7.5L12 2ZM12 4.3L19.92 8.5L12 12.7L4.08 8.5L12 12.7L4.08 8.5L12 4.3ZM5 14.5C5 15.8 5.75 16.95 7 17.65V15.5H9V19.5C6.2 18.88 5 16.81 5 14.5Z" />
-                    </svg>
-                </div>
-                <div className="flex flex-col">
-                    <span className="text-white text-[8px] font-bold leading-none tracking-widest uppercase">
-                        {displayUniversityName.split(' ')[0]}
-                    </span>
-                    <span className="text-blue-200 text-[5px] font-medium leading-none tracking-wider uppercase">
-                        {displayUniversityName.split(' ').slice(1).join(' ')}
-                    </span>
-                </div>
-             </div>
-             <div className="ml-auto text-right">
-                <p className="text-white text-[6px] font-bold uppercase tracking-widest">Academic Year</p>
-                <p className="text-blue-200 text-[9px] font-black">{studentInfo.academicYear}</p>
-             </div>
-        </div>
-        
-        {/* Sub Header Strip */}
-        <div className="h-[4%] bg-blue-400 w-full z-10"></div>
+      <div
+        ref={ref}
+        className="id-card-container shadow-xl bg-[#F8FAFC] overflow-hidden relative rounded-xl border border-slate-300 !flex-col justify-between font-sans select-none animate-in fade-in duration-300 text-[#0F172A]"
+      >
+        {/* Subtle Geometric Watermark & Ambient Gradient */}
+        <svg
+          className="absolute inset-0 w-full h-full pointer-events-none z-0 opacity-[0.07]"
+          viewBox="0 0 340 214"
+          preserveAspectRatio="none"
+        >
+          <polygon points="210,0 340,0 340,145 265,145" fill="#1E3A8A" />
+          <polygon points="255,60 340,60 340,214 195,214" fill="#0284C7" />
+        </svg>
 
-        {/* Body Content */}
-        <div className="flex flex-1 p-2 relative">
-            {/* Background Pattern */}
-            <div className="absolute inset-0 z-0 opacity-10 bg-[radial-gradient(circle_at_top_right,_var(--tw-gradient-stops))] from-blue-400 via-transparent to-transparent"></div>
-            
-            {/* Left: Photo */}
-            <div className="w-[30%] h-full z-10 relative flex flex-col">
-                <div className="w-full aspect-[3/4] border-2 border-white shadow-md bg-gray-200 overflow-hidden rounded-sm">
-                    <img 
-                        src={studentInfo.photo || '/assets/avatars/female_1.webp'} onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/female_1.webp'; }} 
-                        alt="Student"
-                        className="w-full h-full object-cover object-top" 
-                        referrerPolicy="no-referrer"
-                    />
-                </div>
-                <p className="mt-auto text-[7px] font-bold text-center text-blue-900 uppercase">{studentInfo.status}</p>
+        {/* TOP HEADER: Deep Royal Navy Banner + Prominent School Title & Session */}
+        <div
+          className="w-full px-3.5 py-2 flex items-center justify-between gap-2.5 relative z-10 flex-shrink-0"
+          style={{ background: 'linear-gradient(95deg, #0F2557 0%, #1E3A8A 65%, #1D4ED8 100%)' }}
+        >
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <div className="w-7 h-7 rounded-lg bg-white/10 border border-white/20 flex items-center justify-center p-0.5 flex-shrink-0">
+              {studentInfo.logo ? (
+                <img
+                  src={studentInfo.logo}
+                  alt="Crest"
+                  className="w-full h-full object-contain"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <UniversityCrest className="w-5 h-6" />
+              )}
             </div>
-
-            {/* Right: Info */}
-            <div className="w-[70%] pl-3 z-10 flex flex-col justify-center">
-                <div className="text-right mb-0.5">
-                     <h3 className="text-[8px] font-bold text-blue-600 uppercase tracking-widest">Official Student ID Card</h3>
-                </div>
-                
-                <div className="mt-0.5">
-                    <h1 className={`${studentInfo.studentName.length > 20 ? 'text-[10px]' : 'text-xs'} font-black text-gray-800 uppercase leading-none tracking-tight`}>
-                        {studentInfo.studentName}
-                    </h1>
-                    <p className="text-[7px] font-black text-blue-900 uppercase mt-0.5">Issued by {displayUniversityName}</p>
-                </div>
-
-                <div className="mt-1 grid grid-cols-2 gap-0.5">
-                     <div className="col-span-2">
-                        <p className="text-[5px] text-gray-400 uppercase font-bold tracking-wider">Course / Enrollment</p>
-                        <p className="text-[8px] font-black text-gray-800 uppercase leading-none">{studentInfo.course}</p>
-                     </div>
-                     <div>
-                        <p className="text-[5px] text-gray-400 uppercase font-bold tracking-wider">Issued</p>
-                        <p className="text-[7px] font-bold text-gray-800 uppercase">{studentInfo.issueDate}</p>
-                     </div>
-                     <div>
-                        <p className="text-[5px] text-gray-400 uppercase font-bold tracking-wider">Student ID</p>
-                        <p className="text-[7px] font-bold text-gray-800 font-mono">{studentInfo.studentId}</p>
-                     </div>
-                </div>
-
-                <div className="mt-auto flex justify-between items-end">
-                     <div>
-                         <p className="text-[5px] text-gray-400 uppercase font-bold tracking-wider">Expires</p>
-                         <p className="text-[9px] font-black text-red-700 bg-red-50 px-1 rounded">{formatToDDMMYYYY(studentInfo.validUntil)}</p>
-                     </div>
-                     <QRPlaceholder size={30} />
-                </div>
+            <div className="flex-1 min-w-0 text-left">
+              <SingleLineText
+                fontSize={uLabel.length > 24 ? 11.5 : 14}
+                minFontSize={8.5}
+                className="font-sans font-black text-white uppercase tracking-wide leading-tight text-left"
+              >
+                {uLabel}
+              </SingleLineText>
+              <span className="block font-sans font-bold text-[6px] text-sky-300 uppercase tracking-[0.18em] leading-none mt-0.5">
+                STUDENT IDENTIFICATION CARD
+              </span>
             </div>
+          </div>
+
+          <div className="flex flex-col items-end flex-shrink-0 pl-1 border-l border-white/20">
+            <span className="text-[5.2px] font-bold text-sky-200/80 uppercase tracking-[0.14em] leading-none">
+              SESSION
+            </span>
+            <span className="font-mono font-extrabold text-[8.5px] text-white tabular-nums tracking-tight leading-none mt-0.5">
+              {academicSpan}
+            </span>
+          </div>
         </div>
 
-        {/* Footer */}
-        <div className="h-[10%] bg-blue-400 w-full flex items-center justify-between px-3">
-             <span className="text-white font-bold text-[6px] tracking-wider">{studentInfo.website}</span>
-             <span className="text-white font-bold text-[9px] tracking-widest uppercase">STUDENT</span>
+        {/* ARCHITECTURAL ACCENT BAR (Sky Cyan + Royal Blue) */}
+        <div className="w-full h-[3px] flex relative z-10 flex-shrink-0">
+          <div className="w-[65%] bg-[#38BDF8] h-full" />
+          <div className="w-[35%] bg-[#2563EB] h-full" />
+        </div>
+
+        {/* MAIN BODY: Clean Framed Portrait + High-Legibility Identity Details */}
+        <div
+          className={`flex-1 flex items-center gap-3.5 px-3.5 py-2 relative z-10 min-h-0 ${
+            isAvatarLeft ? 'flex-row' : 'flex-row-reverse'
+          }`}
+        >
+          {/* Portrait Frame (Clean — No 'Currently Enrolled' Clutter Underneath) */}
+          <div className="w-[80px] h-[98px] rounded-lg border-[1.5px] border-[#1E3A8A] p-[2px] bg-white shadow-sm flex-shrink-0">
+            <div className="w-full h-full rounded-[5px] overflow-hidden bg-slate-200">
+              <img
+                src={studentInfo.photo || '/assets/avatars/female_1.webp'}
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = '/assets/avatars/female_1.webp';
+                }}
+                alt={stuNameUpper}
+                className="w-full h-full object-cover object-top"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+          </div>
+
+          {/* Streamlined Identity Column */}
+          <div className="flex-1 flex flex-col justify-between h-full py-0.5 min-w-0 text-left">
+            {/* Student Name */}
+            <div className="border-b border-slate-200 pb-1">
+              <span className="text-[5.8px] font-extrabold text-[#1E3A8A]/70 tracking-[0.12em] uppercase block leading-none">
+                STUDENT NAME
+              </span>
+              <SingleLineText
+                fontSize={13.5}
+                minFontSize={9}
+                className="font-sans font-black text-[#0F172A] uppercase tracking-tight leading-snug mt-0.5 text-left"
+              >
+                {stuNameUpper}
+              </SingleLineText>
+            </div>
+
+            {/* Student ID & Program Row (Large & Crisp) */}
+            <div className="grid grid-cols-12 gap-2 my-0.5">
+              <div className="col-span-5 min-w-0">
+                <span className="text-[5.8px] font-extrabold text-[#1E3A8A]/70 tracking-[0.1em] uppercase block leading-none">
+                  STUDENT ID
+                </span>
+                <SingleLineText
+                  fontSize={10.5}
+                  minFontSize={8}
+                  className="font-mono font-extrabold text-[#0F2557] tabular-nums tracking-tight leading-snug mt-0.5 text-left"
+                >
+                  {displayId}
+                </SingleLineText>
+              </div>
+
+              <div className="col-span-7 min-w-0">
+                <span className="text-[5.8px] font-extrabold text-[#1E3A8A]/70 tracking-[0.1em] uppercase block leading-none">
+                  PROGRAM
+                </span>
+                <SingleLineText
+                  fontSize={9.5}
+                  minFontSize={7.5}
+                  className="font-sans font-bold text-[#1E293B] leading-snug mt-0.5 text-left"
+                >
+                  {courseLabel}
+                </SingleLineText>
+              </div>
+            </div>
+
+            {/* Bottom Verification Row: Scannable Barcode + Harvard-Style VALID THRU */}
+            <div className="flex items-end justify-between gap-2 pt-1 border-t border-slate-200">
+              <div className="w-[104px] overflow-hidden flex-shrink-0">
+                <ScannableBarcode
+                  value={barcodeValue}
+                  className="h-[21px] w-full"
+                  fill="#0F2557"
+                  showValue={false}
+                />
+              </div>
+
+              <div className="flex items-center gap-1.5 flex-shrink-0">
+                <div className="flex flex-col text-[5.5px] font-sans font-extrabold text-[#2563EB] leading-[1.05] text-right uppercase">
+                  <span>VALID</span>
+                  <span>THRU</span>
+                </div>
+                <span className="font-mono font-extrabold text-[11px] text-[#0F172A] tabular-nums leading-none">
+                  {expiryFormatted}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* SLIM ROYAL NAVY FOOTER */}
+        <div className="w-full h-[18px] bg-[#0F2557] px-3.5 flex items-center justify-between relative z-10 border-t border-[#38BDF8]/50 flex-shrink-0">
+          <span className="text-[6.2px] font-mono font-semibold text-sky-200/90 tracking-wide truncate max-w-[200px]">
+            {studentInfo.website || 'www.university.edu'}
+          </span>
+          <span className="text-[6.8px] font-sans font-black text-white tracking-[0.18em] uppercase flex-shrink-0">
+            STUDENT
+          </span>
         </div>
       </div>
     );

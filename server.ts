@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import fs from 'fs';
 import express from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
@@ -244,6 +245,87 @@ async function startServer() {
 
   app.use(express.json({ limit: '25mb' }));
 
+  const avatarsDir = path.join(process.cwd(), 'public', 'assets', 'avatars');
+  const collectionManifestPath = path.join(avatarsDir, 'custom_collection.json');
+
+  function readCustomCollectionManifest(): { male: string[]; female: string[] } {
+    try {
+      if (fs.existsSync(collectionManifestPath)) {
+        const raw = fs.readFileSync(collectionManifestPath, 'utf-8');
+        const parsed = JSON.parse(raw);
+        return {
+          male: Array.isArray(parsed?.male) ? parsed.male : [],
+          female: Array.isArray(parsed?.female) ? parsed.female : [],
+        };
+      }
+    } catch (e) {
+      console.warn('[Avatar Collection] Failed to read manifest:', e);
+    }
+    return { male: [], female: [] };
+  }
+
+  app.get('/api/avatars/collection', (_req, res) => {
+    const manifest = readCustomCollectionManifest();
+    res.set('Cache-Control', 'no-store');
+    res.json({
+      success: true,
+      male: manifest.male,
+      female: manifest.female,
+    });
+  });
+
+  app.post('/api/avatars/collection', (req, res) => {
+    try {
+      const { image, gender } = req.body || {};
+      const resolvedGender: 'male' | 'female' =
+        String(gender || '').toLowerCase() === 'female' ? 'female' : 'male';
+
+      if (!image || typeof image !== 'string') {
+        res.status(400).json({ success: false, error: 'Missing image data' });
+        return;
+      }
+
+      if (!fs.existsSync(avatarsDir)) {
+        fs.mkdirSync(avatarsDir, { recursive: true });
+      }
+
+      let publicUrl = image;
+      if (image.startsWith('data:image/')) {
+        const match = image.match(/^data:image\/([a-zA-Z0-9+.-]+);base64,(.+)$/);
+        if (match) {
+          const ext = match[1].includes('png') ? 'png' : match[1].includes('webp') ? 'webp' : 'jpg';
+          const base64Data = match[2];
+          const buffer = Buffer.from(base64Data, 'base64');
+          const fileName = `custom_${resolvedGender}_${Date.now()}_${crypto.randomInt(1000, 9999)}.${ext}`;
+          const filePath = path.join(avatarsDir, fileName);
+          fs.writeFileSync(filePath, buffer);
+          publicUrl = `/assets/avatars/${fileName}`;
+        }
+      }
+
+      const manifest = readCustomCollectionManifest();
+      const targetList = manifest[resolvedGender];
+      if (!targetList.includes(publicUrl)) {
+        manifest[resolvedGender] = [publicUrl, ...targetList];
+        fs.writeFileSync(collectionManifestPath, JSON.stringify(manifest, null, 2), 'utf-8');
+      }
+
+      res.json({
+        success: true,
+        url: publicUrl,
+        gender: resolvedGender,
+        male: manifest.male,
+        female: manifest.female,
+      });
+    } catch (err: any) {
+      console.error('[Avatar Collection] Failed to save avatar:', err);
+      res.status(500).json({
+        success: false,
+        error: err?.message || 'Failed to save avatar to collection',
+      });
+    }
+  });
+
   app.post('/api/generate-avatar-pollinations', async (req, res) => {
     try {
       const { seed, prompt } = buildPassportAvatarPrompt(req.body?.gender, req.body?.bgColor);
@@ -377,6 +459,77 @@ async function startServer() {
       res.status(502).json({
         success: false,
         error: fallbackErr?.message || 'Failed to generate avatar via OpenRouter and fallback.',
+      });
+    }
+  });
+
+  app.post('/api/generate-avatar-cloudflare', async (req, res) => {
+    const { seed, prompt } = buildPassportAvatarPrompt(req.body?.gender, req.body?.bgColor);
+
+    res.set('Cache-Control', 'no-store');
+
+    const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+    const apiToken = process.env.CLOUDFLARE_API_TOKEN;
+
+    if (accountId && apiToken) {
+      try {
+        const cfUrl = `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/@cf/black-forest-labs/flux-1-schnell`;
+        const cfResponse = await fetch(cfUrl, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${apiToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            prompt,
+            steps: 6,
+            seed,
+          }),
+          signal: AbortSignal.timeout(25000),
+        });
+
+        if (cfResponse.ok) {
+          const data: any = await cfResponse.json();
+          const b64Image = data?.result?.image;
+          if (b64Image && typeof b64Image === 'string') {
+            const dataUri = b64Image.startsWith('data:image/')
+              ? b64Image
+              : `data:image/jpeg;base64,${b64Image}`;
+            res.json({
+              success: true,
+              image: dataUri,
+              provider: 'cloudflare-flux',
+              modelUsed: '@cf/black-forest-labs/flux-1-schnell',
+            });
+            return;
+          }
+          console.warn('[Cloudflare Workers AI] Missing result.image in response; falling back to Pollinations.');
+        } else if (cfResponse.status === 429) {
+          console.warn('[Cloudflare Workers AI] Daily 10,000-neuron free quota reached (HTTP 429); falling back to Pollinations.');
+        } else {
+          console.warn(`[Cloudflare Workers AI] Returned HTTP ${cfResponse.status}; falling back to Pollinations.`);
+        }
+      } catch (cfErr: any) {
+        console.warn(`[Cloudflare Workers AI] Request failed (${cfErr?.message || cfErr}); falling back to Pollinations.`);
+      }
+    } else {
+      console.warn('[Cloudflare Workers AI] CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN not set; falling back to Pollinations.');
+    }
+
+    // Automatic fallback to Pollinations / Flux.1-schnell if quota reached (429) or network error occurs
+    try {
+      const fallback = await generateWithPollinationsFallback(prompt, seed);
+      res.json({
+        success: true,
+        image: fallback.base64DataUri,
+        provider: 'pollinations-fallback',
+        modelUsed: fallback.modelUsed,
+      });
+    } catch (fallbackErr: any) {
+      console.error('[Cloudflare Fallback] Avatar generation error:', fallbackErr?.message || fallbackErr);
+      res.status(502).json({
+        success: false,
+        error: fallbackErr?.message || 'Cloudflare Workers AI and fallback avatar generation failed.',
       });
     }
   });

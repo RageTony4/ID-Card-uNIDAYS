@@ -51,7 +51,12 @@ const MOCKUP_SCENES = [
   { url: "/assets/mockups/scene_hws_170p6e501a.jpg", label: "Natural View 25" },
   { url: "/assets/mockups/scene_utas_1i5g121y6m.jpg", label: "Natural View 26" },
   { url: "/assets/mockups/scene_usu_3350531a5z.jpg", label: "Natural View 27" },
-  { url: "/assets/mockups/scene_52426q1b6r.png", label: "Natural View 28" }
+  { url: "/assets/mockups/scene_52426q1b6r.png", label: "Natural View 28" },
+  { url: "/assets/mockups/scene_m4_230d4i6o3l.png", label: "Natural View 29" },
+  { url: "/assets/mockups/scene_m7_3a6w48611n.png", label: "Natural View 30" },
+  { url: "/assets/mockups/scene_m2_4y3y384t0t.png", label: "Natural View 31" },
+  { url: "/assets/mockups/scene_m3_3u4j3x322v.png", label: "Natural View 32" },
+  { url: "/assets/mockups/scene_m1_1x3q1m2a1o.png", label: "Natural View 33" }
 ];
 
 const PreviewPanel: React.FC<PreviewPanelProps> = ({ 
@@ -690,7 +695,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
       )}
 
       {/* One-Click Avatar Side Switcher */}
-      {(template === 'utas' || template === 'eastbridge' || template === 'durham' || template === 'brunel' || template === 'hws' || template === 'hcu' || template === 'nsu' || template === 'glasgow' || template === 'williampenn' || template === 'stanford') && (
+      {(template === 'utas' || template === 'eastbridge' || template === 'durham' || template === 'brunel' || template === 'hws' || template === 'hcu' || template === 'nsu' || template === 'glasgow' || template === 'williampenn' || template === 'stanford' || template === 'modern' || template === 'm1' || template === 'm2' || template === 'm3' || template === 'm4' || template === 'm5' || template === 'm6' || template === 'm7') && (
         <div className={`mb-5 p-1.5 px-3 rounded-full border flex items-center gap-3 shadow-xs transition-all animate-in fade-in duration-200 ${
           isDark ? 'bg-zinc-900/90 border-zinc-800' : 'bg-white/90 border-neutral-300 backdrop-blur-sm'
         }`}>

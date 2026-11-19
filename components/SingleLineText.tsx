@@ -53,7 +53,7 @@ export const SingleLineText = ({
   return (
     <p
       ref={containerRef}
-      className={`w-full min-w-0 whitespace-nowrap overflow-hidden ${className}`}
+      className={`w-full min-w-0 whitespace-nowrap overflow-x-clip overflow-y-visible ${className}`}
       style={{ fontSize: `${fittedSize}px` }}
     >
       <span ref={textRef} className="inline-block whitespace-nowrap">

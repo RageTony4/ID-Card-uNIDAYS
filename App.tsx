@@ -88,7 +88,7 @@ const App: React.FC = () => {
     const cutoffPassed = Date.now() >= RECRAFT_FREE_CUTOFF.getTime();
     if (saved === 'openrouter' && !cutoffPassed) return 'openrouter';
     if (saved === 'openrouter' && cutoffPassed) return 'pollinations';
-    return (saved === 'default' || saved === 'pollinations') ? saved : 'default';
+    return (saved === 'default' || saved === 'pollinations' || saved === 'cloudflare') ? saved : 'default';
   });
 
   const [aiAvatarGender, setAiAvatarGender] = useState<AvatarGenderOption>(() => {
@@ -510,7 +510,9 @@ const App: React.FC = () => {
   const handleGenerateAiAvatarNow = async () => {
     if (isGeneratingAvatar) return;
     showToast(
-      aiAvatarProvider === 'openrouter'
+      aiAvatarProvider === 'cloudflare'
+        ? 'Generating passport portrait via Cloudflare Workers AI (FLUX.1 Schnell)...'
+        : aiAvatarProvider === 'openrouter'
         ? 'Generating passport portrait via Recraft V4.1 Flash (OpenRouter Free)...'
         : aiAvatarProvider === 'pollinations'
         ? 'Generating passport portrait via Flux 2 Dev (Pollinations)...'
@@ -520,7 +522,9 @@ const App: React.FC = () => {
     const updated = await triggerAiAvatarForStudent(studentInfo, template);
     if (updated.photo !== studentInfo.photo) {
       showToast(
-        aiAvatarProvider === 'openrouter'
+        aiAvatarProvider === 'cloudflare'
+          ? 'New Cloudflare Workers AI (FLUX.1 Schnell) passport photo generated and selected!'
+          : aiAvatarProvider === 'openrouter'
           ? 'New Recraft V4.1 Flash (OpenRouter Free) passport photo generated and selected!'
           : aiAvatarProvider === 'pollinations'
           ? 'New Flux 2 Dev (Pollinations) passport photo generated and selected!'

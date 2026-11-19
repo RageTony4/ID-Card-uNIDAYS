@@ -673,6 +673,113 @@ export const CALIBRATED_SCENES: CalibratedSceneConfig[] = [
     maskExpand: 0.006,
     hasPlasticSleeve: false,
     lightingBlend: 0.16
+  },
+  {
+    id: 'scene_m4_230d4i6o3l',
+    matchKeys: ['230d4i6o3l', 'scene_m4'],
+    tl: [0.0330, 0.1410],
+    tr: [0.9030, 0.1140],
+    br: [0.9160, 0.8000],
+    bl: [0.0490, 0.8250],
+    cornerRadius: 0.048,
+    maskExpand: 0.008,
+    hasPlasticSleeve: false,
+    lightingBlend: 0.14
+  },
+  {
+    id: 'scene_m7_3a6w48611n',
+    matchKeys: ['3a6w48611n', 'scene_m7'],
+    tl: [0.0840, 0.2520],
+    tr: [0.9440, 0.1860],
+    br: [0.9700, 0.8650],
+    bl: [0.1200, 0.9450],
+    cornerRadius: 0.042,
+    maskExpand: 0.008,
+    hasPlasticSleeve: false,
+    lightingBlend: 0.14,
+    foregroundPolygons: [
+      {
+        // Bottom thumb overlapping lower-left/center edge of card
+        points: [
+          [0.165, 0.945],
+          [0.215, 0.915],
+          [0.310, 0.895],
+          [0.420, 0.895],
+          [0.525, 0.915],
+          [0.555, 0.955],
+          [0.165, 0.955]
+        ],
+        castShadow: true,
+        featherPx: 2.0
+      }
+    ]
+  },
+  {
+    id: 'scene_m2_4y3y384t0t',
+    matchKeys: ['4y3y384t0t', 'scene_m2'],
+    tl: [0.1600, 0.4050],
+    tr: [0.8550, 0.4190],
+    br: [0.8420, 0.7400],
+    bl: [0.1530, 0.7360],
+    cornerRadius: 0.036,
+    maskExpand: 0.007,
+    hasPlasticSleeve: true,
+    lightingBlend: 0.12,
+    foregroundPolygons: [
+      {
+        // Left thumb gripping lower-left plastic sleeve edge
+        points: [
+          [0.145, 0.615],
+          [0.168, 0.635],
+          [0.174, 0.685],
+          [0.168, 0.742],
+          [0.145, 0.745]
+        ],
+        castShadow: true,
+        featherPx: 2.0
+      }
+    ]
+  },
+  {
+    id: 'scene_m3_3u4j3x322v',
+    matchKeys: ['3u4j3x322v', 'scene_m3'],
+    tl: [0.1220, 0.4850],
+    tr: [0.8260, 0.3900],
+    br: [0.8960, 0.8080],
+    bl: [0.1720, 0.8980],
+    cornerRadius: 0.044,
+    maskExpand: 0.008,
+    hasPlasticSleeve: false,
+    lightingBlend: 0.14
+  },
+  {
+    id: 'scene_m1_1x3q1m2a1o',
+    matchKeys: ['1x3q1m2a1o', 'scene_m1'],
+    tl: [0.3080, 0.4400],
+    tr: [0.9140, 0.4780],
+    br: [0.9000, 0.7740],
+    bl: [0.2660, 0.7320],
+    cornerRadius: 0.042,
+    maskExpand: 0.008,
+    hasPlasticSleeve: false,
+    lightingBlend: 0.14,
+    foregroundPolygons: [
+      {
+        // Thumb overlapping bottom-center barcode area of the card
+        points: [
+          [0.415, 0.752],
+          [0.450, 0.718],
+          [0.510, 0.708],
+          [0.575, 0.708],
+          [0.625, 0.718],
+          [0.655, 0.748],
+          [0.680, 0.790],
+          [0.400, 0.790]
+        ],
+        castShadow: true,
+        featherPx: 2.2
+      }
+    ]
   }
 ];
 
@@ -714,7 +821,12 @@ export function resolveLocalSceneUrl(sceneUrl: string): string {
     ['170p6e501a', '/assets/mockups/scene_hws_170p6e501a.jpg'],
     ['1i5g121y6m', '/assets/mockups/scene_utas_1i5g121y6m.jpg'],
     ['3350531a5z', '/assets/mockups/scene_usu_3350531a5z.jpg'],
-    ['52426q1b6r', '/assets/mockups/scene_52426q1b6r.png']
+    ['52426q1b6r', '/assets/mockups/scene_52426q1b6r.png'],
+    ['230d4i6o3l', '/assets/mockups/scene_m4_230d4i6o3l.png'],
+    ['3a6w48611n', '/assets/mockups/scene_m7_3a6w48611n.png'],
+    ['4y3y384t0t', '/assets/mockups/scene_m2_4y3y384t0t.png'],
+    ['3u4j3x322v', '/assets/mockups/scene_m3_3u4j3x322v.png'],
+    ['1x3q1m2a1o', '/assets/mockups/scene_m1_1x3q1m2a1o.png']
   ];
   for (const [key, localPath] of map) {
     if (clean.includes(key)) return localPath;

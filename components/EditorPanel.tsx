@@ -260,7 +260,16 @@ const SCHOOL_DATA = {
         'Knowsley Community College',
         'Laurelhill Community College',
         'Bournemouth University',
-        'Church Stretton School'
+        'Church Stretton School',
+        'Hyde Community College',
+        'Moat Community College',
+        'Montsaye Community College',
+        'School of Business and Law',
+        'Leith School of Art',
+        'Leeds School of Art',
+        'Bath School of Art',
+        'Hull School of Art',
+        'Oxford School of Art'
     ],
     'Kenya': [
         'Kenya Medical Training College (Kakamega)',
@@ -333,7 +342,14 @@ const SCHOOL_DATA = {
         'Coalfield School',
         'Mona School',
         'Deary School',
-        'Park University'
+        'Park University',
+        'Med College',
+        'PEA College',
+        'Erie Community College',
+        'Pitt Community College',
+        'Yuba Community College',
+        'Polk Community College',
+        'Pima Community College'
     ],
     'Canada': [
         'Westdale Secondary School',
@@ -350,7 +366,15 @@ const SCHOOL_DATA = {
         'Kikkawa College',
         'Kootenay Columbia College',
         'Cegep Gerald-Godin',
-        'École Mathieu-Martin'
+        'École Mathieu-Martin',
+        'Ottawa School of Art',
+        'Victoria School of the Arts',
+        'Etobicoke School of the Arts',
+        'Ace Community College',
+        'York Community College',
+        'Delta Community College',
+        'Vancouver Community College',
+        'Northwest Community College'
     ],
     'India': [
         'Sainik School',
@@ -462,6 +486,161 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
 }) => {
   const [selectedCountry, setSelectedCountry] = useState<'United Kingdom' | 'Kenya' | 'Germany' | 'Australia' | 'USA' | 'Canada' | 'India' | 'France' | 'Italy' | 'Ireland' | 'Austria' | 'Malaysia' | 'Taiwan'>('United Kingdom');
   const panelRef = React.useRef<HTMLDivElement>(null);
+
+  const [savedMaleAvatars, setSavedMaleAvatars] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('id_gen_saved_male_avatars');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore storage read error
+    }
+    return [];
+  });
+
+  const [savedFemaleAvatars, setSavedFemaleAvatars] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('id_gen_saved_female_avatars');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore storage read error
+    }
+    return [];
+  });
+
+  const [addedGeneratedIds, setAddedGeneratedIds] = useState<Record<string, boolean>>({});
+
+  React.useEffect(() => {
+    fetch('/api/avatars/collection', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.success) {
+          if (Array.isArray(data.male) && data.male.length > 0) {
+            setSavedMaleAvatars((prev) => {
+              const merged = Array.from(new Set([...data.male, ...prev]));
+              try {
+                localStorage.setItem('id_gen_saved_male_avatars', JSON.stringify(merged));
+              } catch {
+                // ignore quota error
+              }
+              return merged;
+            });
+          }
+          if (Array.isArray(data.female) && data.female.length > 0) {
+            setSavedFemaleAvatars((prev) => {
+              const merged = Array.from(new Set([...data.female, ...prev]));
+              try {
+                localStorage.setItem('id_gen_saved_female_avatars', JSON.stringify(merged));
+              } catch {
+                // ignore quota error
+              }
+              return merged;
+            });
+          }
+        }
+      })
+      .catch(() => {
+        // ignore network error
+      });
+  }, []);
+
+  const handleAddGeneratedToCollection = async (
+    item: GeneratedAvatarItem,
+    e: React.MouseEvent
+  ) => {
+    e.stopPropagation();
+    const targetGender: 'male' | 'female' = item.gender === 'female' ? 'female' : 'male';
+
+    if (
+      addedGeneratedIds[item.id] ||
+      savedMaleAvatars.includes(item.url) ||
+      savedFemaleAvatars.includes(item.url)
+    ) {
+      showToast(
+        `Already in your permanent ${targetGender === 'female' ? 'Female' : 'Male'} Selectable Avatars!`,
+        'info'
+      );
+      return;
+    }
+
+    // 1. Optimistically add to permanent collection for its gender immediately
+    setAddedGeneratedIds((prev) => ({ ...prev, [item.id]: true }));
+    if (targetGender === 'male') {
+      setSavedMaleAvatars((prev) => {
+        const next = [item.url, ...prev.filter((u) => u !== item.url)];
+        try {
+          localStorage.setItem('id_gen_saved_male_avatars', JSON.stringify(next));
+        } catch {
+          // ignore storage quota
+        }
+        return next;
+      });
+    } else {
+      setSavedFemaleAvatars((prev) => {
+        const next = [item.url, ...prev.filter((u) => u !== item.url)];
+        try {
+          localStorage.setItem('id_gen_saved_female_avatars', JSON.stringify(next));
+        } catch {
+          // ignore storage quota
+        }
+        return next;
+      });
+    }
+
+    showToast(
+      `Added to permanent ${targetGender === 'female' ? 'Female' : 'Male'} Selectable Avatars!`,
+      'success'
+    );
+
+    // 2. Persist file on server in /public/assets/avatars and swap in permanent static path
+    try {
+      const res = await fetch('/api/avatars/collection', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: item.url, gender: targetGender }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success && data?.url) {
+        const permanentUrl: string = data.url;
+        if (targetGender === 'male') {
+          setSavedMaleAvatars((prev) => {
+            const replaced = prev.map((u) => (u === item.url ? permanentUrl : u));
+            const unique = Array.from(new Set([permanentUrl, ...replaced]));
+            try {
+              localStorage.setItem('id_gen_saved_male_avatars', JSON.stringify(unique));
+            } catch {
+              // ignore quota
+            }
+            return unique;
+          });
+        } else {
+          setSavedFemaleAvatars((prev) => {
+            const replaced = prev.map((u) => (u === item.url ? permanentUrl : u));
+            const unique = Array.from(new Set([permanentUrl, ...replaced]));
+            try {
+              localStorage.setItem('id_gen_saved_female_avatars', JSON.stringify(unique));
+            } catch {
+              // ignore quota
+            }
+            return unique;
+          });
+        }
+        if (studentInfo.photo === item.url) {
+          onPhotoSelect(permanentUrl);
+        }
+      }
+    } catch {
+      // Already saved in localStorage state
+    }
+  };
+
+  const allMaleHeadshots = [...savedMaleAvatars, ...MALE_HEADSHOTS];
+  const allFemaleHeadshots = [...savedFemaleAvatars, ...FEMALE_HEADSHOTS];
 
   React.useEffect(() => {
     if (activeTab === 'edit' && panelRef.current) {
@@ -710,6 +889,76 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
             G4
           </button>
           <button 
+            onClick={() => onTemplateChange('m1')}
+            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
+              template === 'm1' 
+                ? 'border-[#A6192E] bg-[#A6192E]/15 text-[#A6192E] dark:text-rose-300 shadow-md font-black ring-2 ring-[#A6192E]/40' 
+                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
+            }`}
+          >
+            M1
+          </button>
+          <button 
+            onClick={() => onTemplateChange('m2')}
+            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
+              template === 'm2' 
+                ? 'border-[#56B847] bg-[#78D460]/20 text-[#2E7D32] dark:text-lime-300 shadow-md font-black ring-2 ring-[#78D460]/40' 
+                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
+            }`}
+          >
+            M2
+          </button>
+          <button 
+            onClick={() => onTemplateChange('m3')}
+            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
+              template === 'm3' 
+                ? 'border-[#B91C1C] bg-[#1C2024]/15 text-[#1C2024] dark:text-amber-300 shadow-md font-black ring-2 ring-[#B91C1C]/40' 
+                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
+            }`}
+          >
+            M3
+          </button>
+          <button 
+            onClick={() => onTemplateChange('m4')}
+            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
+              template === 'm4' 
+                ? 'border-[#0077B5] bg-[#0077B5]/15 text-[#215732] dark:text-sky-300 shadow-md font-black ring-2 ring-[#0077B5]/40' 
+                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
+            }`}
+          >
+            M4
+          </button>
+          <button 
+            onClick={() => onTemplateChange('m5')}
+            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
+              template === 'm5' 
+                ? 'border-[#D9531E] bg-[#002D62]/15 text-[#002D62] dark:text-orange-300 shadow-md font-black ring-2 ring-[#EAA000]/40' 
+                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
+            }`}
+          >
+            M5
+          </button>
+          <button 
+            onClick={() => onTemplateChange('m6')}
+            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
+              template === 'm6' 
+                ? 'border-[#B45309] bg-[#B45309]/15 text-[#92400E] dark:text-amber-300 shadow-md font-black ring-2 ring-[#B45309]/40' 
+                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
+            }`}
+          >
+            M6
+          </button>
+          <button 
+            onClick={() => onTemplateChange('m7')}
+            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
+              template === 'm7' 
+                ? 'border-[#7E3538] bg-[#7E3538]/15 text-[#7E3538] dark:text-rose-300 shadow-md font-black ring-2 ring-[#7E3538]/40' 
+                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
+            }`}
+          >
+            M7
+          </button>
+          <button 
             onClick={() => onTemplateChange('eastbridge')}
             className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
               template === 'eastbridge' 
@@ -917,7 +1166,7 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
         )}
 
         {/* One-Click Switch Avatar Side Button */}
-        {(template === 'utas' || template === 'eastbridge' || template === 'durham' || template === 'brunel' || template === 'hws' || template === 'hcu' || template === 'nsu' || template === 'glasgow' || template === 'williampenn' || template === 'stanford') && (
+        {(template === 'utas' || template === 'eastbridge' || template === 'durham' || template === 'brunel' || template === 'hws' || template === 'hcu' || template === 'nsu' || template === 'glasgow' || template === 'williampenn' || template === 'stanford' || template === 'modern' || template === 'm1' || template === 'm2' || template === 'm3' || template === 'm4' || template === 'm5' || template === 'm6' || template === 'm7') && (
           <div className={`mt-3 p-3 rounded-xl border flex flex-col sm:flex-row items-center justify-between gap-3 animate-in fade-in duration-200 ${
             isDark ? 'bg-zinc-900/90 border-zinc-800' : 'bg-indigo-50/70 border-indigo-200'
           }`}>
@@ -1062,6 +1311,7 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
                 >
                   <option value="default">Default Generator</option>
                   <option value="pollinations">Flux 2 Dev (Pollinations Free)</option>
+                  <option value="cloudflare">Cloudflare Workers AI (FLUX.1 Schnell)</option>
                   {Date.now() < new Date("2026-11-27T00:00:00Z").getTime() && (
                     <option value="openrouter">Recraft V4.1 Flash (OpenRouter Free)</option>
                   )}
@@ -1114,6 +1364,18 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
               >
                 <span className="w-2 h-2 rounded-full bg-emerald-400" />
                 Flux 2 Dev (Pollinations Free)
+              </button>
+              <button
+                type="button"
+                onClick={() => onAiAvatarProviderChange && onAiAvatarProviderChange('cloudflare')}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 border transition-all ${
+                  aiAvatarProvider === 'cloudflare'
+                    ? 'bg-orange-600 text-white border-orange-400 ring-1 ring-orange-400/40 shadow-xs'
+                    : isDark ? 'bg-zinc-800 text-zinc-400 border-zinc-700 hover:text-zinc-200' : 'bg-white/60 text-gray-600 border-gray-200 hover:text-gray-900'
+                }`}
+              >
+                <span className="w-2 h-2 rounded-full bg-orange-300" />
+                Cloudflare Workers AI (FLUX.1 Schnell)
               </button>
               {Date.now() < new Date("2026-11-27T00:00:00Z").getTime() && (
                 <button
@@ -1184,6 +1446,8 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
               className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
                 isGeneratingAvatar
                   ? 'bg-purple-600/50 text-white cursor-wait'
+                  : aiAvatarProvider === 'cloudflare'
+                  ? 'bg-orange-600 hover:bg-orange-500 text-white shadow-sm active:scale-95'
                   : aiAvatarProvider === 'openrouter'
                   ? 'bg-teal-600 hover:bg-teal-500 text-white shadow-sm active:scale-95'
                   : aiAvatarProvider === 'pollinations'
@@ -1191,7 +1455,9 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
                   : 'bg-purple-600 hover:bg-purple-500 text-white shadow-sm active:scale-95'
               }`}
               title={
-                aiAvatarProvider === 'openrouter'
+                aiAvatarProvider === 'cloudflare'
+                  ? 'Generate a unique university student passport photo with Cloudflare Workers AI (FLUX.1 Schnell)'
+                  : aiAvatarProvider === 'openrouter'
                   ? 'Generate a unique university student passport photo with Recraft V4.1 Flash (OpenRouter Free)'
                   : aiAvatarProvider === 'pollinations'
                   ? 'Generate a unique university student passport photo with Flux 2 Dev (Pollinations Free)'
@@ -1205,7 +1471,9 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                   </svg>
                   <span>
-                    {aiAvatarProvider === 'openrouter'
+                    {aiAvatarProvider === 'cloudflare'
+                      ? 'Generating FLUX.1 Schnell...'
+                      : aiAvatarProvider === 'openrouter'
                       ? 'Generating Recraft V4.1...'
                       : aiAvatarProvider === 'pollinations'
                       ? 'Generating Flux 2 Dev...'
@@ -1218,7 +1486,9 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                   </svg>
                   <span>
-                    {aiAvatarProvider === 'openrouter'
+                    {aiAvatarProvider === 'cloudflare'
+                      ? 'Generate with FLUX.1 Schnell'
+                      : aiAvatarProvider === 'openrouter'
                       ? 'Generate with Recraft V4.1'
                       : aiAvatarProvider === 'pollinations'
                       ? 'Generate with Flux 2 Dev'
@@ -1233,45 +1503,81 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
           {generatedAvatars.length > 0 && (
             <div className={`mt-3 pt-2.5 border-t ${isDark ? 'border-zinc-800/80' : 'border-gray-200/80'}`}>
               <label className={`block text-[10px] font-bold mb-1.5 uppercase tracking-wider ${isDark ? 'text-purple-300' : 'text-purple-700'}`}>
-                Generated AI Avatars ({generatedAvatars.length}) — Click to Select
+                Generated AI Avatars ({generatedAvatars.length}) — Click Avatar to Select • Click (+) to Add to Permanent Collection
               </label>
-              <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-                {generatedAvatars.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => onPhotoSelect(item.url)}
-                    title={`${item.studentName} (${item.ethnicity}, ${item.bgType} BG)`}
-                    className={`relative w-12 h-12 flex-shrink-0 rounded-full overflow-hidden border-2 transition-all ${
-                      studentInfo.photo === item.url
-                        ? 'border-purple-500 ring-2 ring-purple-400/50 scale-110'
-                        : isDark ? 'border-zinc-700 hover:border-purple-400' : 'border-gray-300 hover:border-purple-500'
-                    }`}
-                  >
-                    <img
-                      src={item.url}
-                      alt={item.studentName}
-                      className="w-full h-full object-cover"
-                      referrerPolicy="no-referrer"
-                    />
-                    <span
-                      className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border border-black/30 ${
-                        item.bgType === 'blue' ? 'bg-sky-400' : 'bg-white'
-                      }`}
-                    />
-                  </button>
-                ))}
+              <div className="flex gap-3 overflow-x-auto pt-1.5 pb-1.5 px-1 scrollbar-hide">
+                {generatedAvatars.map((item) => {
+                  const isSavedToCollection =
+                    Boolean(addedGeneratedIds[item.id]) ||
+                    savedMaleAvatars.includes(item.url) ||
+                    savedFemaleAvatars.includes(item.url);
+
+                  return (
+                    <div key={item.id} className="relative flex-shrink-0 group">
+                      <button
+                        type="button"
+                        onClick={() => onPhotoSelect(item.url)}
+                        title={`${item.studentName} (${item.gender === 'female' ? 'Female' : 'Male'}, ${item.ethnicity}, ${item.bgType} BG)`}
+                        className={`relative w-12 h-12 rounded-full overflow-hidden border-2 transition-all block ${
+                          studentInfo.photo === item.url
+                            ? 'border-purple-500 ring-2 ring-purple-400/50 scale-105'
+                            : isDark ? 'border-zinc-700 hover:border-purple-400' : 'border-gray-300 hover:border-purple-500'
+                        }`}
+                      >
+                        <img
+                          src={item.url}
+                          alt={item.studentName}
+                          className="w-full h-full object-cover"
+                          referrerPolicy="no-referrer"
+                        />
+                        <span
+                          className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border border-black/30 ${
+                            item.bgType === 'blue' ? 'bg-sky-400' : 'bg-white'
+                          }`}
+                        />
+                      </button>
+
+                      {/* Plus (+) Button to add directly to Male or Female Permanent Selectable Avatars */}
+                      <button
+                        type="button"
+                        onClick={(e) => handleAddGeneratedToCollection(item, e)}
+                        title={
+                          isSavedToCollection
+                            ? `Saved in Permanent ${item.gender === 'female' ? 'Female' : 'Male'} Avatars`
+                            : `Add to Permanent ${item.gender === 'female' ? 'Female' : 'Male'} Avatars`
+                        }
+                        className={`absolute -top-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-white shadow-md border transition-transform active:scale-90 cursor-pointer z-10 ${
+                          isSavedToCollection
+                            ? 'bg-emerald-600 border-emerald-300'
+                            : 'bg-purple-600 hover:bg-purple-500 border-white hover:scale-110'
+                        }`}
+                      >
+                        {isSavedToCollection ? (
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
+                          </svg>
+                        ) : (
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M12 4v16m8-8H4" />
+                          </svg>
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
         </div>
         
         <div className="mb-4">
-            <label className={`block text-xs font-bold mb-2 uppercase tracking-wide ${isDark ? 'text-zinc-500' : 'text-gray-500'}`}>Select Avatar (Male)</label>
+            <label className={`block text-xs font-bold mb-2 uppercase tracking-wide ${isDark ? 'text-zinc-500' : 'text-gray-500'}`}>
+              Select Avatar (Male) {savedMaleAvatars.length > 0 ? `• +${savedMaleAvatars.length} Saved` : ''}
+            </label>
             <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide mb-2">
-                {MALE_HEADSHOTS.map((url, index) => (
+                {allMaleHeadshots.map((url, index) => (
                     <button 
-                        key={`male-${index}`}
+                        key={`male-${index}-${url.slice(-16)}`}
                         onClick={() => onPhotoSelect(url)}
                         className={`relative w-12 h-12 flex-shrink-0 rounded-full overflow-hidden border-2 transition-all ${studentInfo.photo === url ? 'border-purple-600 ring-2 ring-purple-100 scale-110' : isDark ? 'border-zinc-800 hover:border-zinc-600' : 'border-gray-200 hover:border-purple-400'}`}
                     >
@@ -1286,11 +1592,13 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
                 ))}
             </div>
             
-            <label className={`block text-xs font-bold mb-2 uppercase tracking-wide ${isDark ? 'text-zinc-500' : 'text-gray-500'}`}>Select Avatar (Female)</label>
+            <label className={`block text-xs font-bold mb-2 uppercase tracking-wide ${isDark ? 'text-zinc-500' : 'text-gray-500'}`}>
+              Select Avatar (Female) {savedFemaleAvatars.length > 0 ? `• +${savedFemaleAvatars.length} Saved` : ''}
+            </label>
             <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
-                {FEMALE_HEADSHOTS.map((url, index) => (
+                {allFemaleHeadshots.map((url, index) => (
                     <button 
-                        key={`female-${index}`}
+                        key={`female-${index}-${url.slice(-16)}`}
                         onClick={() => onPhotoSelect(url)}
                         className={`relative w-12 h-12 flex-shrink-0 rounded-full overflow-hidden border-2 transition-all ${studentInfo.photo === url ? 'border-purple-600 ring-2 ring-purple-100 scale-110' : isDark ? 'border-zinc-800 hover:border-zinc-600' : 'border-gray-200 hover:border-purple-400'}`}
                     >

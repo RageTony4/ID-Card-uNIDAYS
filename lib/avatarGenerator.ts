@@ -1,7 +1,7 @@
 import { StudentInfo } from '../types';
 
 export type AvatarBgOption = 'white' | 'blue' | 'random';
-export type AvatarProviderOption = 'default' | 'pollinations' | 'openrouter';
+export type AvatarProviderOption = 'default' | 'pollinations' | 'openrouter' | 'cloudflare';
 export type AvatarGenderOption = 'random' | 'male' | 'female';
 
 export const RECRAFT_FREE_CUTOFF = new Date("2026-11-27T00:00:00Z");
@@ -807,7 +807,7 @@ export async function generateUniqueStudentAvatar(
   const gender: 'male' | 'female' =
     genderOption === 'male' || genderOption === 'female'
       ? genderOption
-      : provider === 'pollinations' || provider === 'openrouter'
+      : provider === 'pollinations' || provider === 'openrouter' || provider === 'cloudflare'
       ? cryptoRandom() < 0.5
         ? 'male'
         : 'female'
@@ -820,6 +820,38 @@ export async function generateUniqueStudentAvatar(
       : bgOption;
 
   const uniqueSeed = cryptoRandomInt(100000, 999999);
+
+  if (provider === 'cloudflare') {
+    const response = await fetch('/api/generate-avatar-cloudflare', {
+      method: 'POST',
+      cache: 'no-store',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        gender,
+        bgColor: resolvedBg,
+      }),
+    });
+
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data?.success || !data?.image) {
+      throw new Error(data?.error || `Cloudflare Workers AI generation failed (HTTP ${response.status})`);
+    }
+
+    return {
+      id: `cloudflare-avatar-${Date.now()}-${uniqueSeed}`,
+      url: data.image,
+      studentName: studentInfo.studentName || 'Student',
+      ethnicity: shortEthnicityLabel,
+      gender,
+      bgType: resolvedBg,
+      clothing: 'everyday university attire',
+      provider: 'cloudflare',
+      modelUsed: data.modelUsed || '@cf/black-forest-labs/flux-1-schnell',
+      timestamp: Date.now(),
+    };
+  }
 
   if (provider === 'openrouter') {
     const cutoffPassed = Date.now() >= RECRAFT_FREE_CUTOFF.getTime();
