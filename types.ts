@@ -20,6 +20,7 @@ export interface StudentInfo {
   t1Variant?: 'white' | 'dark';
   avatarSide?: 'left' | 'right';
   codeType?: 'qr' | 'barcode';
+  gender?: 'male' | 'female';
 }
 
 export type ToastType = 'info' | 'success' | 'error';

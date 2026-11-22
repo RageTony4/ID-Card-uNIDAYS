@@ -12,6 +12,7 @@ import { ScannableQRCode } from './ScannableQRCode';
 import { ScannableBarcode } from './ScannableBarcode';
 import { UniversityCrest } from './UniversityCrest';
 import { SingleLineText } from './SingleLineText';
+import { formatCardSchoolTitle } from '../lib/sampleData';
 
 interface IdCardProps {
   studentInfo: StudentInfo;
@@ -141,8 +142,8 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
     return <EastbridgeTemplate studentInfo={studentInfo} side={side} avatarSide={avatarSide} forwardedRef={ref} />;
   }
 
-  // Clean university name for display (remove trailing star if present)
-  const displayUniversityName = studentInfo.universityName.replace(/\*$/, '');
+  // Clean university name for display (remove trailing star and disambiguation brackets like "(Portsmouth)")
+  const displayUniversityName = formatCardSchoolTitle(studentInfo.universityName);
 
 
   // Helper to dynamically derive Faculty name based on Course
@@ -374,10 +375,20 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
     );
   };
 
-  const UTAustinSealSVG = ({ className = "w-9 h-9", isDark = false }: { className?: string; isDark?: boolean }) => {
+  const UTAustinSealSVG = ({
+    className = "w-9 h-9",
+    isDark = false,
+    idPrefix = "t1-seal"
+  }: {
+    className?: string;
+    isDark?: boolean;
+    idPrefix?: string;
+  }) => {
     const sealColor = isDark ? "#FF7A00" : "#BF5700";
     const shieldBg = isDark ? "#1E293B" : "#FAF8F5";
     const spineBg = isDark ? "#1E293B" : "#FAF8F5";
+    const topPathId = `${idPrefix}-path-top`;
+    const botPathId = `${idPrefix}-path-bot`;
 
     return (
       <svg className={`object-contain flex-shrink-0 ${className}`} viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -402,39 +413,20 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
 
         {/* Top Half: Open Book */}
         <g transform="translate(38, 30)">
-          {/* Left Page */}
           <path d="M 22,7 C 14,7 7,9 1,12 L 1,22 C 7,19 14,17 22,17 Z" fill={sealColor} />
-          {/* Right Page */}
           <path d="M 22,7 C 30,7 37,9 43,12 L 43,22 C 37,19 30,17 22,17 Z" fill={sealColor} />
-          {/* Spine divider */}
           <line x1="22" y1="7" x2="22" y2="23" stroke={spineBg} strokeWidth="1.5" />
-          {/* Ribbons */}
           <polygon points="22,18 20,24 22,22 24,24" fill={sealColor} />
         </g>
 
         {/* Bottom Half: Lone Star & Laurel Wreath */}
         <g transform="translate(35, 58)">
-          {/* Five-Pointed Lone Star */}
           <polygon
             points="25,5 28,14 38,14 30,20 33,29 25,23 17,29 20,20 12,14 22,14"
             fill={sealColor}
           />
-          {/* Laurel Wreath */}
-          <path
-            d="M 10,12 C 8,24 15,34 25,37"
-            fill="none"
-            stroke={sealColor}
-            strokeWidth="1.8"
-            strokeLinecap="round"
-          />
-          <path
-            d="M 40,12 C 42,24 35,34 25,37"
-            fill="none"
-            stroke={sealColor}
-            strokeWidth="1.8"
-            strokeLinecap="round"
-          />
-          {/* Laurel Leaves */}
+          <path d="M 10,12 C 8,24 15,34 25,37" fill="none" stroke={sealColor} strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M 40,12 C 42,24 35,34 25,37" fill="none" stroke={sealColor} strokeWidth="1.8" strokeLinecap="round" />
           <circle cx="9" cy="16" r="1.5" fill={sealColor} />
           <circle cx="11" cy="23" r="1.5" fill={sealColor} />
           <circle cx="17" cy="30" r="1.5" fill={sealColor} />
@@ -444,20 +436,44 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
         </g>
 
         {/* Arced Latin Motto: DISCIPLINA PRAESIDIUM CIVITATIS */}
-        <path id="t1-seal-path-top" d="M 18,58 A 42,42 0 0,1 102,58" fill="none" />
-        <path id="t1-seal-path-bot" d="M 102,62 A 42,42 0 0,1 18,62" fill="none" />
+        <path id={topPathId} d="M 18,58 A 42,42 0 0,1 102,58" fill="none" />
+        <path id={botPathId} d="M 102,62 A 42,42 0 0,1 18,62" fill="none" />
         <text fill={sealColor} fontSize="6.2" fontFamily="serif" fontWeight="bold" letterSpacing="0.12em">
-          <textPath href="#t1-seal-path-top" startOffset="50%" textAnchor="middle">
+          <textPath href={`#${topPathId}`} startOffset="50%" textAnchor="middle">
             DISCIPLINA PRAESIDIUM
           </textPath>
         </text>
         <text fill={sealColor} fontSize="6" fontFamily="serif" fontWeight="bold" letterSpacing="0.14em">
-          <textPath href="#t1-seal-path-bot" startOffset="50%" textAnchor="middle">
+          <textPath href={`#${botPathId}`} startOffset="50%" textAnchor="middle">
             CIVITATIS
           </textPath>
         </text>
       </svg>
     );
+  };
+
+  // Derive a distinguished primary serif wordmark for T1 from any institution name
+  const getT1PrimaryWordmark = (fullName: string): string => {
+    const clean = (fullName || 'The University of Texas at Austin').trim();
+    if (clean.toLowerCase().includes('texas')) return 'TEXAS';
+
+    const ofMatch = clean.match(/^(?:the\s+)?(?:university|college|school|institute)\s+of\s+(?:the\s+)?(.+)$/i);
+    if (ofMatch && ofMatch[1]) {
+      const target = ofMatch[1].replace(/\s+at\s+.+$/i, '').trim();
+      const words = target.split(/\s+/);
+      if (target.length <= 14) return target.toUpperCase();
+      return (words[0] || target).toUpperCase();
+    }
+
+    const withoutThe = clean.replace(/^the\s+/i, '').trim();
+    const beforeType = withoutThe.split(/\s+(?:university|college|school|academy|institute|polytechnic|community|trust)\b/i)[0]?.trim();
+    if (beforeType && beforeType.length >= 2) {
+      if (beforeType.length <= 14) return beforeType.toUpperCase();
+      return beforeType.split(/\s+/)[0].toUpperCase();
+    }
+
+    const firstWord = withoutThe.split(/\s+/)[0] || 'UNIVERSITY';
+    return firstWord.toUpperCase();
   };
 
   const T1Barcode = ({ value, className = "h-4 w-full", fill = "#1F2421" }: { value: string; className?: string; fill?: string }) => {
@@ -471,32 +487,119 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
     );
   };
 
-  const CranbourneEastLogo = ({ className = "w-10 h-7" }: { className?: string }) => {
+  const T2AcademicCrest = ({
+    className = "w-9 h-10",
+    idPrefix = "t2-crest"
+  }: {
+    className?: string;
+    idPrefix?: string;
+  }) => {
+    const goldRimId = `${idPrefix}-gold-rim`;
+    const shieldBgId = `${idPrefix}-shield-bg`;
+    const flameId = `${idPrefix}-flame`;
     return (
-      <svg className={`object-contain flex-shrink-0 ${className}`} viewBox="0 0 100 60" fill="none" xmlns="http://www.w3.org/2000/svg">
-        {/* Navy blue semi-circular dome with cyan border for dark mode contrast */}
-        <path d="M 92 56 A 42 42 0 0 0 8 56 L 92 56 Z" fill="#1E293B" stroke="#38BDF8" strokeWidth="1.2" />
-        
-        {/* Subtle base cyan line */}
-        <path d="M 12 55.5 L 88 55.5" stroke="#38BDF8" strokeWidth="1.2" strokeOpacity="0.8" />
-        
-        {/* Dynamic yellow/gold curved swoosh */}
+      <svg className={`object-contain flex-shrink-0 ${className}`} viewBox="0 0 100 114" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id={goldRimId} x1="12" y1="6" x2="88" y2="106" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FEF08A" />
+            <stop offset="38%" stopColor="#EAB308" />
+            <stop offset="72%" stopColor="#B45309" />
+            <stop offset="100%" stopColor="#FDE047" />
+          </linearGradient>
+          <linearGradient id={shieldBgId} x1="50" y1="8" x2="50" y2="104" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#172A54" />
+            <stop offset="55%" stopColor="#0E1C38" />
+            <stop offset="100%" stopColor="#070E1F" />
+          </linearGradient>
+          <linearGradient id={flameId} x1="50" y1="34" x2="50" y2="56" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FEF08A" />
+            <stop offset="55%" stopColor="#FACC15" />
+            <stop offset="100%" stopColor="#EA580C" />
+          </linearGradient>
+        </defs>
+
+        {/* Outer Heraldic Shield Rim (Metallic Gold) */}
         <path
-          d="M 14 53 C 28 53, 38 34, 76 26"
-          stroke="#FFC700"
-          strokeWidth="3.2"
-          strokeLinecap="round"
-          fill="none"
+          d="M 50 4 L 91 15 C 91 15 92 54 84 74 C 77 91 63 102 50 110 C 37 102 23 91 16 74 C 8 54 9 15 9 15 L 50 4 Z"
+          fill={`url(#${goldRimId})`}
         />
-        
-        {/* White star near trajectory apex */}
-        <circle cx="82" cy="24" r="1.8" fill="#FFFFFF" />
-        <polygon points="82,21 82.8,23 85,24 82.8,25 82,27 81.2,25 79,24 81.2,23" fill="#FFFFFF" />
+
+        {/* Inner Dark Navy Shield Field */}
+        <path
+          d="M 50 9 L 86 18.8 C 86 18.8 87 53 79.8 71.5 C 73.5 87 61 97 50 104.2 C 39 97 26.5 87 20.2 71.5 C 13 53 14 18.8 14 18.8 L 50 9 Z"
+          fill={`url(#${shieldBgId})`}
+          stroke="#070D1A"
+          strokeWidth="1.2"
+        />
+
+        {/* Upper Royal Chief Band */}
+        <path
+          d="M 14.3 19.2 L 50 9.4 L 85.7 19.2 C 85.8 24 85.8 28.5 85.4 33 L 14.6 33 C 14.2 28.5 14.2 24 14.3 19.2 Z"
+          fill="#1D3A73"
+        />
+        {/* Crisp Gold & Cyan Divider Bar */}
+        <line x1="14.5" y1="33" x2="85.5" y2="33" stroke={`url(#${goldRimId})`} strokeWidth="2.2" />
+        <line x1="14.8" y1="35.3" x2="85.2" y2="35.3" stroke="#38BDF8" strokeWidth="0.9" strokeOpacity="0.85" />
+
+        {/* Three 5-Pointed Scholastic Gold Stars in Chief */}
+        <polygon points="50,14 51.6,18.6 56.5,18.6 52.5,21.5 54,26 50,23.2 46,26 47.5,21.5 43.5,18.6 48.4,18.6" fill="#FDE047" />
+        <polygon points="31,19.5 32.1,22.8 35.6,22.8 32.8,24.8 33.8,28 31,26 28.2,28 29.2,24.8 26.4,22.8 29.9,22.8" fill="#E2E8F0" />
+        <polygon points="69,19.5 70.1,22.8 73.6,22.8 70.8,24.8 71.8,28 69,26 66.2,28 67.2,24.8 64.4,22.8 67.9,22.8" fill="#E2E8F0" />
+
+        {/* Subtle Architectural Sky-Cyan Chevron Accent in Lower Field */}
+        <path
+          d="M 22 68 L 50 48 L 78 68 L 74.5 74 L 50 56.5 L 25.5 74 Z"
+          fill="#38BDF8"
+          fillOpacity="0.16"
+        />
+
+        {/* Academic Torch Flame Behind Open Book */}
+        <path
+          d="M 50 38 C 54.5 43 56.5 48.5 53.5 53.5 C 52 55.8 50 57 50 57 C 50 57 48 55.8 46.5 53.5 C 43.5 48.5 45.5 43 50 38 Z"
+          fill={`url(#${flameId})`}
+        />
+        <path
+          d="M 50 44 C 52 47 52.8 50.2 51.3 52.8 C 50.7 53.8 50 54.4 50 54.4 C 50 54.4 49.3 53.8 48.7 52.8 C 47.2 50.2 48 47 50 44 Z"
+          fill="#FFFBEB"
+        />
+
+        {/* Realistic Open Book with Shaded Pages */}
+        <path
+          d="M 26 60 C 34 57 42 57.5 50 61.5 L 50 78.5 C 42 74.5 34 74 26 77 Z"
+          fill="#F8FAFC"
+          stroke={`url(#${goldRimId})`}
+          strokeWidth="1.2"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M 74 60 C 66 57 58 57.5 50 61.5 L 50 78.5 C 58 74.5 66 74 74 77 Z"
+          fill="#E2E8F0"
+          stroke={`url(#${goldRimId})`}
+          strokeWidth="1.2"
+          strokeLinejoin="round"
+        />
+        {/* Book Center Spine & Page Lines */}
+        <line x1="50" y1="61.5" x2="50" y2="79.5" stroke="#0F172A" strokeWidth="1.6" />
+        <path d="M 30.5 64 C 36 62.5 41.5 63 46 65" stroke="#94A3B8" strokeWidth="1.1" strokeLinecap="round" />
+        <path d="M 30.5 68.5 C 36 67 41.5 67.5 46 69.5" stroke="#94A3B8" strokeWidth="1.1" strokeLinecap="round" />
+        <path d="M 30.5 73 C 36 71.5 41.5 72 46 74" stroke="#94A3B8" strokeWidth="1.1" strokeLinecap="round" />
+        <path d="M 69.5 64 C 64 62.5 58.5 63 54 65" stroke="#64748B" strokeWidth="1.1" strokeLinecap="round" />
+        <path d="M 69.5 68.5 C 64 67 58.5 67.5 54 69.5" stroke="#64748B" strokeWidth="1.1" strokeLinecap="round" />
+        <path d="M 69.5 73 C 64 71.5 58.5 72 54 74" stroke="#64748B" strokeWidth="1.1" strokeLinecap="round" />
+
+        {/* Flanking Gold Laurel Sprigs at Shield Base */}
+        <path d="M 27 81 C 33 88 41 93 48 96" stroke={`url(#${goldRimId})`} strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M 73 81 C 67 88 59 93 52 96" stroke={`url(#${goldRimId})`} strokeWidth="1.8" strokeLinecap="round" />
+        <ellipse cx="32" cy="87" rx="3.2" ry="1.4" transform="rotate(-28 32 87)" fill="#FACC15" />
+        <ellipse cx="39" cy="92" rx="3.2" ry="1.4" transform="rotate(-18 39 92)" fill="#FACC15" />
+        <ellipse cx="68" cy="87" rx="3.2" ry="1.4" transform="rotate(28 68 87)" fill="#FACC15" />
+        <ellipse cx="61" cy="92" rx="3.2" ry="1.4" transform="rotate(18 61 92)" fill="#FACC15" />
+        <circle cx="50" cy="96.5" r="2.2" fill="#38BDF8" />
       </svg>
     );
   };
 
-  const T2Barcode = ({ className = "h-4 w-full", fill = "#FFFFFF" }: { className?: string; fill?: string }) => {
+  const T2Barcode = ({ className = "h-4 w-full", fill = "#0B1324" }: { className?: string; fill?: string }) => {
     return (
       <ScannableBarcode
         value={studentInfo.studentId || "CRN-2026-9042"}
@@ -507,46 +610,56 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
     );
   };
 
-  const T3BracLogo = ({ className = "w-6 h-6" }: { className?: string }) => (
-    <svg className={`object-contain flex-shrink-0 ${className}`} viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-      {/* Outer circle rings */}
-      <circle cx="50" cy="50" r="47" stroke="#1E293B" strokeWidth="2.8" />
-      <circle cx="50" cy="50" r="43" stroke="#475569" strokeWidth="0.8" strokeDasharray="2 1.5" />
-      <circle cx="50" cy="50" r="39" stroke="#1E293B" strokeWidth="1.2" />
-      
-      {/* Arced Text: BRAC UNIVERSITY */}
-      <path id="t3-seal-arch-top" d="M 18,50 A 32,32 0 0,1 82,50" fill="none" />
-      <text fill="#0F172A" fontSize="7.8" fontFamily="sans-serif" fontWeight="800" letterSpacing="0.09em">
-        <textPath href="#t3-seal-arch-top" startOffset="50%" textAnchor="middle">
-          BRAC UNIVERSITY
-        </textPath>
-      </text>
+  const T3BracLogo = ({
+    className = "w-6 h-6",
+    schoolName = "UNIVERSITY",
+    idPrefix = "t3-seal"
+  }: {
+    className?: string;
+    schoolName?: string;
+    idPrefix?: string;
+  }) => {
+    const archLabel = (schoolName || 'UNIVERSITY').toUpperCase().slice(0, 24);
+    const topId = `${idPrefix}-arch-top`;
+    const botId = `${idPrefix}-arch-bot`;
+    return (
+      <svg className={`object-contain flex-shrink-0 ${className}`} viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        {/* Outer circle rings */}
+        <circle cx="50" cy="50" r="47" stroke="#0F172A" strokeWidth="2.8" />
+        <circle cx="50" cy="50" r="43" stroke="#0284C7" strokeWidth="0.9" strokeDasharray="2 1.5" />
+        <circle cx="50" cy="50" r="39" stroke="#1E293B" strokeWidth="1.2" />
 
-      {/* Central Emblem: Open Book & Stylized Chevrons / Torch */}
-      <g transform="translate(50, 55)">
-        {/* Open Book Base */}
-        <path d="M -16,4 C -10,1 -4,1 0,3 C 4,1 10,1 16,4 L 16,7 C 10,4 4,4 0,6 C -4,4 -10,4 -16,7 Z" fill="#1E293B" />
-        <line x1="0" y1="3" x2="0" y2="7" stroke="#FFFFFF" strokeWidth="1" />
+        {/* Arced Institution Text */}
+        <path id={topId} d="M 18,50 A 32,32 0 0,1 82,50" fill="none" />
+        <text fill="#0F172A" fontSize={archLabel.length > 18 ? "6.2" : "7.4"} fontFamily="sans-serif" fontWeight="800" letterSpacing="0.07em">
+          <textPath href={`#${topId}`} startOffset="50%" textAnchor="middle">
+            {archLabel}
+          </textPath>
+        </text>
 
-        {/* Ascending stylized chevrons / torch layers */}
-        <path d="M -10,-3 L 0,-10 L 10,-3 L 0,-6 Z" fill="#1E293B" />
-        <path d="M -8,-9 L 0,-16 L 8,-9 L 0,-12 Z" fill="#1E293B" />
-        <path d="M -5,-15 L 0,-21 L 5,-15 L 0,-18 Z" fill="#1E293B" />
-      </g>
+        {/* Central Emblem: Open Book & Stylized Chevrons / Torch */}
+        <g transform="translate(50, 55)">
+          <path d="M -16,4 C -10,1 -4,1 0,3 C 4,1 10,1 16,4 L 16,7 C 10,4 4,4 0,6 C -4,4 -10,4 -16,7 Z" fill="#1E293B" />
+          <line x1="0" y1="3" x2="0" y2="7" stroke="#FFFFFF" strokeWidth="1" />
+          <path d="M -10,-3 L 0,-10 L 10,-3 L 0,-6 Z" fill="#0369A1" />
+          <path d="M -8,-9 L 0,-16 L 8,-9 L 0,-12 Z" fill="#1E293B" />
+          <path d="M -5,-15 L 0,-21 L 5,-15 L 0,-18 Z" fill="#0369A1" />
+        </g>
 
-      {/* Bottom Motto micro text: INSPIRING EXCELLENCE */}
-      <path id="t3-seal-arch-bot" d="M 82,53 A 32,32 0 0,1 18,53" fill="none" />
-      <text fill="#475569" fontSize="5" fontFamily="sans-serif" fontWeight="700" letterSpacing="0.06em">
-        <textPath href="#t3-seal-arch-bot" startOffset="50%" textAnchor="middle">
-          INSPIRING EXCELLENCE
-        </textPath>
-      </text>
-    </svg>
-  );
+        {/* Bottom Motto micro text */}
+        <path id={botId} d="M 82,53 A 32,32 0 0,1 18,53" fill="none" />
+        <text fill="#475569" fontSize="5" fontFamily="sans-serif" fontWeight="700" letterSpacing="0.06em">
+          <textPath href={`#${botId}`} startOffset="50%" textAnchor="middle">
+            INSPIRING EXCELLENCE
+          </textPath>
+        </text>
+      </svg>
+    );
+  };
 
   const T3GuillochePattern = () => (
     <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-30 mix-blend-multiply" viewBox="0 0 300 160" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <g stroke="#0284C7" strokeWidth="0.45" strokeOpacity="0.45">
+      <g stroke="#0284C7" strokeWidth="0.45" strokeOpacity="0.48">
         <path d="M 0,20 Q 50,5 100,22 T 200,20 T 300,18" />
         <path d="M 0,35 Q 60,15 120,38 T 240,32 T 300,34" />
         <path d="M 0,50 Q 70,30 140,55 T 280,48 T 300,50" />
@@ -567,7 +680,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
     <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
       {/* Iridescent circular diffraction gradient sheen */}
       <div 
-        className="absolute -left-8 -bottom-10 w-60 h-60 rounded-full opacity-45 mix-blend-color-dodge pointer-events-none"
+        className="absolute -left-8 -bottom-10 w-60 h-60 rounded-full opacity-40 mix-blend-color-dodge pointer-events-none"
         style={{
           background: 'conic-gradient(from 215deg at 50% 50%, rgba(255,180,180,0.45) 0deg, rgba(255,245,170,0.55) 60deg, rgba(160,255,210,0.55) 120deg, rgba(160,225,255,0.65) 180deg, rgba(225,170,255,0.55) 240deg, rgba(255,185,215,0.45) 300deg, rgba(255,180,180,0.45) 360deg)'
         }}
@@ -593,13 +706,6 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
           />
         ))}
       </svg>
-
-      {/* Faint BRAC watermark text across center */}
-      <div className="absolute inset-0 flex items-center justify-center opacity-[0.09] select-none pointer-events-none">
-        <span className="text-neutral-900 font-black text-6xl tracking-widest transform -rotate-12">
-          BRAC
-        </span>
-      </div>
     </div>
   );
 
@@ -626,93 +732,134 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
   };
 
   const renderT3Course = (courseStr: string) => {
-    if (!courseStr) return (
-      <>
-        <SingleLineText fontSize={9.2} className="text-left">Bachelor of Science in</SingleLineText>
-        <SingleLineText fontSize={9.2} className="font-semibold text-neutral-900 text-left">Computer Science and Engineering</SingleLineText>
-      </>
-    );
+    if (!courseStr) {
+      return (
+        <div className="w-full min-w-0">
+          <SingleLineText fontSize={9} minFontSize={7.5} className="font-medium text-slate-700 leading-snug text-left">
+            Bachelor of Science in
+          </SingleLineText>
+          <SingleLineText fontSize={9.2} minFontSize={7.5} className="font-bold text-[#0F172A] leading-snug text-left">
+            Computer Science and Engineering
+          </SingleLineText>
+        </div>
+      );
+    }
     const c = courseStr.trim();
     const inIndex = c.indexOf(' in ');
     if (inIndex !== -1) {
       const part1 = c.substring(0, inIndex + 3);
       const part2 = c.substring(inIndex + 4);
       return (
-        <>
-          <SingleLineText fontSize={9.2} className="text-left">{part1}</SingleLineText>
-          <SingleLineText fontSize={9.2} className="font-semibold text-neutral-900 text-left">{part2}</SingleLineText>
-        </>
+        <div className="w-full min-w-0">
+          <SingleLineText fontSize={9} minFontSize={7.5} className="font-medium text-slate-700 leading-snug text-left">
+            {part1}
+          </SingleLineText>
+          <SingleLineText fontSize={9.2} minFontSize={7.5} className="font-bold text-[#0F172A] leading-snug text-left">
+            {part2}
+          </SingleLineText>
+        </div>
       );
     }
-    const words = c.split(' ');
+    const words = c.split(/\s+/);
     if (words.length > 3) {
       const mid = Math.ceil(words.length / 2);
       return (
-        <>
-          <SingleLineText fontSize={9.2} className="text-left">{words.slice(0, mid).join(' ')}</SingleLineText>
-          <SingleLineText fontSize={9.2} className="font-semibold text-neutral-900 text-left">{words.slice(mid).join(' ')}</SingleLineText>
-        </>
+        <div className="w-full min-w-0">
+          <SingleLineText fontSize={9} minFontSize={7.5} className="font-medium text-slate-700 leading-snug text-left">
+            {words.slice(0, mid).join(' ')}
+          </SingleLineText>
+          <SingleLineText fontSize={9.2} minFontSize={7.5} className="font-bold text-[#0F172A] leading-snug text-left">
+            {words.slice(mid).join(' ')}
+          </SingleLineText>
+        </div>
       );
     }
-    return <SingleLineText fontSize={9.5} className="font-semibold text-neutral-900 text-left">{c}</SingleLineText>;
+    return (
+      <SingleLineText fontSize={9.5} minFontSize={7.5} className="font-bold text-[#0F172A] leading-snug text-left">
+        {c}
+      </SingleLineText>
+    );
   };
 
   // Common Back Side for Classic/Elegant/Modern/Official/Northfield/Shepherd/D1/Westdale/D2/T1/T2/T3
   if (side === 'back') {
     if (template === 't3') {
-      const uFull = (studentInfo.universityName || 'BRAC University').trim();
+      const uFull = formatCardSchoolTitle(studentInfo.universityName, 'BRAC University');
       const isBrac = uFull.toLowerCase().includes('brac');
-      const studentId = studentInfo.studentId || '19101164';
+      const studentId = (studentInfo.studentId || '19101164').trim();
+      const t3Exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 5);
+      const validityFormatted = `${String(t3Exp.day).padStart(2, '0')}-${String(t3Exp.monthIndex + 1).padStart(2, '0')}-${t3Exp.year}`;
 
       return (
         <div 
           ref={ref} 
-          className="id-card-container id-card-back shadow-xl bg-white overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-neutral-900"
+          className="id-card-container id-card-back shadow-xl bg-white overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 !flex-col justify-between text-[#0F172A]"
         >
           {/* Subtle Sheen Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-tr from-black/[0.015] via-transparent to-white/40 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-tr from-black/[0.015] via-transparent to-white/40 pointer-events-none z-20" />
 
-          {/* Top Header Strip */}
-          <div className="px-3.5 pt-2.5 pb-1 border-b border-neutral-200/80 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <T3BracLogo className="w-5 h-5 flex-shrink-0" />
-              <span className="font-sans font-black text-[10.5px] uppercase tracking-wider text-[#0F172A]">
-                {uFull}
+          {/* Top Header Strip with T3 Signature Sky-Blue Accent Rule */}
+          <div className="px-3.5 py-2 bg-white border-b-2 border-[#7CC4F8] flex items-center justify-between gap-2 flex-shrink-0 relative z-10">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              {studentInfo.logo ? (
+                <img
+                  src={studentInfo.logo}
+                  alt="School Seal"
+                  className="w-5 h-5 object-contain flex-shrink-0"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <T3BracLogo className="w-5 h-5 flex-shrink-0" schoolName={uFull} idPrefix="t3-back-seal" />
+              )}
+              <div className="flex-1 min-w-0">
+                <SingleLineText
+                  fontSize={10}
+                  minFontSize={7.5}
+                  className="font-sans font-black uppercase tracking-wide text-[#0F172A] leading-snug text-left"
+                >
+                  {uFull}
+                </SingleLineText>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 flex-shrink-0 pl-1.5 border-l border-slate-200">
+              <div className="flex flex-col text-[5px] font-sans font-extrabold text-[#0369A1] leading-[1.05] text-right uppercase">
+                <span>VALID</span>
+                <span>THRU</span>
+              </div>
+              <span className="font-mono font-extrabold text-[9.5px] text-[#0F172A] tabular-nums leading-none">
+                {validityFormatted}
               </span>
             </div>
-            <span className="font-mono text-[8px] text-neutral-600 font-bold">
-              ID: {studentId}
-            </span>
           </div>
 
-          {/* Cardholder notice & conditions */}
-          <div className="px-3.5 py-2 flex-1 flex flex-col justify-between text-[7.5px] sm:text-[8px] text-neutral-700 leading-[1.38]">
-            <p>
-              This card is the official property of {uFull}. It is issued for identification, library privileges, and campus access. It is non-transferable and must be carried at all times on university premises and presented upon request by authorized personnel.
+          {/* Cardholder notice & return address */}
+          <div className="px-3.5 py-2 flex-1 flex flex-col justify-between text-[7px] text-slate-700 leading-[1.36] relative z-10 min-h-0">
+            <p className="text-left">
+              This card is the official property of <span className="font-bold text-[#0F172A]">{uFull}</span>. It is issued for identification, library privileges, and campus access. It is non-transferable and must be presented upon request by authorized personnel.
             </p>
 
-            <div className="flex justify-between items-end gap-3 mt-1.5">
-              <div className="flex-1 bg-neutral-50 rounded border border-neutral-200 p-2">
-                <p className="font-bold text-neutral-800 uppercase text-[7px] tracking-wider mb-0.5">
+            <div className="flex justify-between items-end gap-2.5 mt-1 min-w-0">
+              <div className="flex-1 min-w-0 bg-[#EFF7FE] rounded border border-[#C6E2FA] px-2 py-1.5 text-left">
+                <p className="font-extrabold text-[#0369A1] uppercase text-[6px] tracking-[0.12em] mb-0.5 leading-none">
                   If found, please return to:
                 </p>
-                <p className="text-[7px] text-neutral-700 leading-tight">
-                  {isBrac ? 'Office of the Registrar • 66 Mohakhali, Dhaka 1212, Bangladesh' : studentInfo.address}
+                <p className="text-[6.8px] font-semibold text-slate-800 leading-tight line-clamp-2">
+                  {isBrac ? 'Office of the Registrar • 66 Mohakhali, Dhaka 1212, Bangladesh' : (studentInfo.address || 'Main Campus Registrar Office')}
                 </p>
-                <p className="text-[7px] text-neutral-600 leading-tight mt-0.5">
-                  {isBrac ? 'Phone: +880-2-222264051 • Email: info@bracu.ac.bd • Web: www.bracu.ac.bd' : `${studentInfo.phone} • ${studentInfo.website}`}
-                </p>
+                <SingleLineText fontSize={6.5} minFontSize={5.5} className="text-slate-600 font-medium leading-snug mt-0.5 text-left">
+                  {isBrac ? '+880-2-222264051 • www.bracu.ac.bd' : `${studentInfo.phone || ''}${studentInfo.phone && studentInfo.website ? ' • ' : ''}${studentInfo.website || ''}`}
+                </SingleLineText>
               </div>
 
-              {/* Student Signature Box */}
-              <div className="w-24 flex flex-col items-center flex-shrink-0">
-                <div className="w-full h-8 bg-white border border-neutral-300 rounded-[2px] flex items-center justify-center relative overflow-hidden shadow-inner">
-                  <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#000_1px,transparent_1px)] [background-size:4px_4px]" />
-                  <span className="font-serif italic text-[8px] text-neutral-400 select-none">
-                    Student Signature
-                  </span>
+              {/* Cardholder Signature Box */}
+              <div className="w-[90px] flex flex-col items-center flex-shrink-0">
+                <div className="w-full h-7 bg-white border border-slate-300 rounded-[2px] flex items-center justify-center px-1.5 relative overflow-hidden">
+                  <div className="absolute inset-0 opacity-[0.07] bg-[radial-gradient(#0F172A_1px,transparent_1px)] [background-size:4px_4px]" />
+                  <SingleLineText fontSize={8.5} minFontSize={6.5} className="font-serif italic text-slate-500 leading-snug text-center relative z-10">
+                    {studentInfo.studentName || 'Authorized Signature'}
+                  </SingleLineText>
                 </div>
-                <span className="text-[6px] text-neutral-500 uppercase tracking-widest mt-0.5">
+                <span className="text-[5.5px] font-bold text-slate-500 uppercase tracking-[0.12em] mt-0.5 leading-none">
                   Cardholder Signature
                 </span>
               </div>
@@ -720,85 +867,120 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
           </div>
 
           {/* Bottom Barcode Strip */}
-          <div className="px-3.5 py-1.5 bg-neutral-100/90 border-t border-neutral-200/80 flex items-center justify-between text-[6.5px]">
-            <div className="flex items-center gap-2">
-              <T3Barcode className="w-28 h-3.5" />
+          <div className="px-3.5 py-1.5 bg-[#F4F9FE] border-t border-[#CFE6FA] flex items-center justify-between gap-2 flex-shrink-0 relative z-10">
+            <div className="w-[108px] overflow-hidden flex-shrink-0">
+              <T3Barcode className="w-full h-[18px]" />
             </div>
-            <span className="font-semibold text-neutral-600 uppercase tracking-wider text-[6.5px]">
-              OFFICIAL STUDENT ID
-            </span>
+            <div className="flex flex-col items-end min-w-0">
+              <span className="font-mono text-[8px] text-[#0F172A] font-extrabold tabular-nums leading-none">
+                ID: {studentId}
+              </span>
+              <span className="font-semibold text-[#0369A1] uppercase tracking-[0.12em] text-[5.5px] leading-none mt-0.5">
+                OFFICIAL STUDENT ID
+              </span>
+            </div>
           </div>
         </div>
       );
     }
     if (template === 't2') {
-      const uFull = (studentInfo.universityName || 'Cranbourne East Secondary College').trim();
+      const uFull = formatCardSchoolTitle(studentInfo.universityName, 'Cranbourne East Secondary College');
       const isCranbourne = uFull.toLowerCase().includes('cranbourne');
-      const studentId = studentInfo.studentId || 'CESC-2025-481920';
+      const studentId = (studentInfo.studentId || 'CESC-2025-481920').trim();
+      const rawName = (studentInfo.studentName || 'Triciamae Malabanan').trim();
+      const nameParts = rawName.split(/\s+/);
+      const firstInitial = (nameParts[0] || 'T').charAt(0).toUpperCase();
+      const lastWord = nameParts.length > 1 ? nameParts[nameParts.length - 1] : (nameParts[0] || 'Student');
+      const signatureName = `${firstInitial}. ${lastWord.charAt(0).toUpperCase()}${lastWord.slice(1).toLowerCase()}`;
+      const t2Exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 24, 8);
+      const formattedExpiry = `${String(t2Exp.monthIndex + 1).padStart(2, '0')}/${String(t2Exp.day).padStart(2, '0')}/${t2Exp.year}`;
+      const issueStr = studentInfo.issueDate || '';
+      const yearMatch = issueStr.match(/\b(20\d\d)\b/);
+      const yearIssued = yearMatch ? yearMatch[1] : String(Math.max(2024, t2Exp.year - 2));
 
       return (
-        <div 
-          ref={ref} 
-          className="id-card-container id-card-back shadow-2xl bg-[#0F172A] overflow-hidden relative rounded-xl border border-slate-700/80 font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-white"
+        <div
+          ref={ref}
+          className="id-card-container id-card-back shadow-2xl bg-[#0B1324] overflow-hidden relative rounded-xl border border-slate-700/85 font-sans select-none animate-in fade-in duration-300 !flex-col justify-between text-white"
         >
-          {/* Subtle Sheen Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-tr from-white/[0.03] via-transparent to-white/[0.06] pointer-events-none" />
+          {/* Subtle Metallic Sheen */}
+          <div className="absolute inset-0 bg-gradient-to-tr from-white/[0.02] via-transparent to-[#38BDF8]/[0.05] pointer-events-none" />
 
-          {/* Top Header Strip */}
-          <div className="px-3.5 pt-3 pb-1 border-b border-slate-800 flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <CranbourneEastLogo className="w-6 h-4 flex-shrink-0" />
-              <span className="font-sans font-black text-[9px] uppercase tracking-wider text-white">
-                {uFull}
-              </span>
-            </div>
-            <span className="font-mono text-[7px] text-slate-400 font-semibold">
-              {studentId}
+          {/* Top Magnetic Stripe with Gold Trim */}
+          <div className="w-full h-[26px] bg-[#050914] border-b border-[#EAB308]/50 relative z-10 flex-shrink-0 flex items-center justify-between px-3.5">
+            <span className="text-[5.8px] font-extrabold uppercase tracking-[0.2em] text-[#FACC15]/90">
+              Student Identification Card
+            </span>
+            <span className="font-mono text-[6.5px] font-semibold text-slate-400 tabular-nums">
+              ISSUED {yearIssued}
             </span>
           </div>
 
-          {/* Cardholder notice & conditions */}
-          <div className="px-3.5 py-1.5 flex-1 flex flex-col justify-between text-[7px] text-slate-300 leading-[1.35]">
-            <p>
-              This card is the official property of {uFull}. It is issued for identification, library borrowing, and school attendance. It is non-transferable and must be carried at all times on school grounds.
-            </p>
-
-            <div className="flex justify-between items-end gap-3 mt-1">
-              <div className="flex-1 bg-slate-800/80 rounded border border-slate-700 p-1.5">
-                <p className="font-bold text-white uppercase text-[6px] tracking-wider mb-0.5">
-                  If found, please return to:
-                </p>
-                <p className="text-[6.5px] text-slate-300 leading-tight">
-                  {isCranbourne ? 'General Office • 50 Hunt Club Blvd, Cranbourne East VIC 3977' : studentInfo.address}
-                </p>
-                <p className="text-[6.5px] text-slate-400 leading-tight mt-0.5">
-                  {isCranbourne ? 'Phone: (03) 5990 0200 • Email: cranbourne.east.sc@education.vic.gov.au' : studentInfo.phone}
-                </p>
+          {/* Back Body Content */}
+          <div className="px-3.5 py-2 flex-1 min-h-0 flex flex-col justify-between relative z-10 text-left">
+            <div>
+              <div className="flex items-center justify-between border-b border-slate-700/80 pb-1 mb-1 gap-2">
+                <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                  {studentInfo.logo ? (
+                    <div className="w-5 h-5 rounded-sm bg-white p-[1.5px] border border-[#EAB308]/70 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                      <img src={studentInfo.logo} alt={uFull} className="w-full h-full object-contain" />
+                    </div>
+                  ) : (
+                    <T2AcademicCrest className="w-[18px] h-[21px] flex-shrink-0" idPrefix="t2-back-crest" />
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <SingleLineText fontSize={9.2} minFontSize={7} className="font-sans font-black uppercase tracking-wider text-white leading-snug text-left">
+                      {uFull}
+                    </SingleLineText>
+                  </div>
+                </div>
+                <span className="font-mono text-[7.5px] font-bold text-[#FACC15] tabular-nums flex-shrink-0">
+                  VALID THRU {formattedExpiry}
+                </span>
               </div>
 
-              {/* Student Signature Box */}
-              <div className="w-28 flex flex-col items-center flex-shrink-0">
-                <div className="w-full h-7 bg-slate-900 border border-slate-700 rounded-[2px] flex items-center justify-center relative overflow-hidden shadow-inner">
-                  <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:4px_4px]" />
-                  <span className="font-serif italic text-[7.5px] text-slate-400 select-none">
-                    Student Signature
-                  </span>
+              <p className="text-[6.4px] text-slate-300 leading-[1.32]">
+                This Student Identification Card is the official property of <span className="font-semibold text-white">{uFull}</span>. It is non-transferable and must be carried on campus for identification, library borrowing, and attendance verification.
+              </p>
+            </div>
+
+            <div className="flex justify-between items-end gap-2.5 my-1">
+              <div className="flex-1 min-w-0 bg-slate-900/90 rounded-[4px] border border-slate-700/80 p-1.5">
+                <p className="font-bold text-[#38BDF8] uppercase text-[5.5px] tracking-[0.14em] leading-none mb-0.5">
+                  If found, please return to:
+                </p>
+                <SingleLineText fontSize={6.2} minFontSize={5.4} className="text-slate-200 leading-snug text-left">
+                  {isCranbourne ? 'General Office • 50 Hunt Club Blvd, Cranbourne East VIC 3977' : (studentInfo.address || 'Student Services & Campus Administration')}
+                </SingleLineText>
+                <SingleLineText fontSize={5.9} minFontSize={5.2} className="text-slate-400 leading-snug text-left">
+                  {isCranbourne ? 'Tel: (03) 5990 0200 • cranbourne.east.sc@education.vic.gov.au' : `Tel: ${studentInfo.phone || '+1 (800) 555-0199'} • ${studentInfo.website || 'www.college.edu'}`}
+                </SingleLineText>
+              </div>
+
+              {/* Cardholder Signature Box */}
+              <div className="w-24 flex flex-col items-center flex-shrink-0">
+                <div className="w-full h-6 bg-[#F8FAFC] border border-slate-500 rounded-[2px] flex items-center justify-center px-1">
+                  <SingleLineText fontSize={8.5} minFontSize={6.5} className="font-serif italic text-slate-800 leading-snug text-center">
+                    {signatureName}
+                  </SingleLineText>
                 </div>
-                <span className="text-[5.5px] text-slate-400 uppercase tracking-widest mt-0.5">
+                <span className="text-[5.2px] text-slate-400 uppercase tracking-[0.14em] mt-0.5 font-semibold">
                   Cardholder Signature
                 </span>
               </div>
             </div>
-          </div>
 
-          {/* Bottom Barcode Strip */}
-          <div className="px-3.5 py-1.5 bg-slate-900/90 border-t border-slate-800 flex items-center justify-between text-[6.5px]">
-            <div className="flex items-center gap-2">
-              <T2Barcode className="w-28 h-3.5" fill="#FFFFFF" />
+            {/* Bottom High-Contrast Scannable Barcode Strip */}
+            <div className="pt-1 border-t border-slate-800 flex items-center justify-between gap-2">
+              <div className="bg-white rounded-[2px] px-1.5 py-[2px] flex-shrink-0">
+                <T2Barcode className="w-28 h-3.5" fill="#0B1324" />
+              </div>
+              <div className="flex-1 min-w-0 text-right">
+                <SingleLineText fontSize={6.8} minFontSize={5.5} className="font-mono font-bold text-slate-200 tabular-nums leading-snug text-right">
+                  {`ID: ${studentId} • ${formattedExpiry}`}
+                </SingleLineText>
+              </div>
             </div>
-            <span className="font-semibold text-slate-400 uppercase tracking-wider text-[6.5px]">
-              OFFICIAL STUDENT CARD
-            </span>
           </div>
         </div>
       );
@@ -806,164 +988,208 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
 
     if (template === 't1') {
       const isT1Dark = (t1Variant === 'dark') || (studentInfo?.t1Variant === 'dark');
-      const uFull = (studentInfo.universityName || 'The University of Texas at Austin').trim();
+      const uFull = formatCardSchoolTitle(studentInfo.universityName, 'The University of Texas at Austin');
       const isTexas = uFull.toLowerCase().includes('texas');
-      const mainTitle = isTexas ? 'TEXAS' : (uFull.split(/\s+/)[0] || 'TEXAS').toUpperCase();
-      const studentId = studentInfo.studentId || '9008356046';
-      const rawValid = (studentInfo.validUntil || '08/2028').trim();
-      let validUntil = rawValid;
-      const mMatch = rawValid.match(/^(\d{1,2})\/(\d{4})$/);
-      const dmMatch = rawValid.match(/^\d{1,2}\/(\d{1,2})\/(\d{4})$/);
-      const ymdMatch = rawValid.match(/^(\d{4})-(\d{1,2})-\d{1,2}$/);
-      if (mMatch) {
-        validUntil = `${mMatch[1].padStart(2, '0')}/${mMatch[2]}`;
-      } else if (dmMatch) {
-        validUntil = `${dmMatch[1].padStart(2, '0')}/${dmMatch[2]}`;
-      } else if (ymdMatch) {
-        validUntil = `${ymdMatch[2].padStart(2, '0')}/${ymdMatch[1]}`;
-      } else {
-        const d = new Date(rawValid);
-        if (!isNaN(d.getTime())) {
-          validUntil = `${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
-        }
-      }
-
-      if (isT1Dark) {
-        return (
-          <div 
-            ref={ref} 
-            className="id-card-container id-card-back shadow-2xl bg-[#0F172A] overflow-hidden relative rounded-xl border border-slate-700/80 font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-white"
-          >
-            {/* Subtle Sheen Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-tr from-white/[0.03] via-transparent to-white/[0.06] pointer-events-none" />
-
-            {/* Magnetic Stripe */}
-            <div className="w-full h-8 bg-[#09090B] border-b border-slate-800/80 relative flex-shrink-0 flex items-center justify-end px-3">
-              <div className="h-1.5 w-16 bg-white/15 rounded-full" />
-            </div>
-
-            {/* Back Body Content */}
-            <div className="p-2.5 flex-1 flex flex-col justify-between relative z-10">
-              <div className="flex justify-between items-start gap-2">
-                <div className="flex-1 pr-1">
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <span className="font-serif font-black text-[#FF7A00] text-[10px] tracking-wider leading-none">
-                      {mainTitle}
-                    </span>
-                    <span className="font-serif text-[6.5px] text-slate-400 tracking-tight leading-none truncate max-w-[130px]">
-                      {uFull}
-                    </span>
-                  </div>
-                  <p className="text-[6.2px] text-slate-300 leading-[1.3] mb-1 font-sans">
-                    This card is the official property of the university and is non-transferable.
-                    Cardholder must carry this card while on campus and present it upon request.
-                  </p>
-                  <div className="bg-slate-800/80 rounded border border-slate-700/80 p-1 mt-0.5">
-                    <p className="text-[5.5px] font-bold text-white uppercase tracking-wide leading-tight">
-                      If found, please return to:
-                    </p>
-                    <p className="text-[5.5px] text-slate-300 leading-tight">
-                      {isTexas ? 'ID Center, Texas Union Building • P.O. Box 7556, Austin, TX 78713' : `${studentInfo.address || 'Campus ID Services'}`}
-                    </p>
-                    <p className="text-[5.5px] text-slate-400 leading-tight mt-0.5">
-                      {isTexas ? 'Emergency: (512) 471-4441 • utexas.edu' : `Phone: ${studentInfo.phone || '+1 (512) 471-4441'}`}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Signature Strip & Barcode */}
-                <div className="w-24 flex flex-col items-center flex-shrink-0">
-                  <div className="w-full h-6 bg-slate-900 border border-slate-700 rounded-[2px] flex items-center justify-center relative overflow-hidden shadow-inner">
-                    <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:4px_4px]" />
-                    <span className="font-serif italic text-[7.5px] text-slate-400 select-none">
-                      Authorized Signature
-                    </span>
-                  </div>
-                  <div className="w-full mt-1.5 flex flex-col items-center">
-                    <T1Barcode value={studentId} className="w-full h-3.5" fill="#FFFFFF" />
-                    <span className="font-mono text-[6px] tracking-widest text-slate-400 mt-0.5 leading-none">
-                      {studentId}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Bottom Footer Bar */}
-              <div className="flex justify-between items-center border-t border-slate-800 pt-1 mt-1 text-[6px] font-medium text-slate-400">
-                <span className="uppercase tracking-wider">Official Student Credential</span>
-                <span className="font-bold text-slate-200 tracking-wider">
-                  VALID THROUGH: {validUntil}
-                </span>
-              </div>
-            </div>
-          </div>
-        );
-      }
+      const mainTitle = getT1PrimaryWordmark(uFull);
+      const studentId = (studentInfo.studentId || '9008356046').trim();
+      const t1Exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
+      const validUntil = `${String(t1Exp.monthIndex + 1).padStart(2, '0')}/${t1Exp.year}`;
+      const academicYearFormatted = (studentInfo.academicYear && studentInfo.academicYear.trim())
+        ? studentInfo.academicYear.trim()
+        : `${t1Exp.year - 1}/${t1Exp.year}`;
 
       return (
-        <div 
-          ref={ref} 
-          className="id-card-container id-card-back shadow-xl bg-[#FAF8F5] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-neutral-900"
+        <div
+          ref={ref}
+          className={`id-card-container id-card-back overflow-hidden relative rounded-xl border font-sans select-none animate-in fade-in duration-300 !flex-col justify-between ${
+            isT1Dark
+              ? 'shadow-2xl bg-[#0F172A] border-slate-700/80 text-white'
+              : 'shadow-xl bg-[#FAF8F5] border-neutral-300 text-[#1F2421]'
+          }`}
         >
           {/* Subtle Sheen Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-tr from-black/[0.02] via-transparent to-white/40 pointer-events-none" />
+          <div
+            className={`absolute inset-0 pointer-events-none z-20 ${
+              isT1Dark
+                ? 'bg-gradient-to-tr from-white/[0.03] via-transparent to-white/[0.06]'
+                : 'bg-gradient-to-tr from-black/[0.02] via-transparent to-white/40'
+            }`}
+          />
 
-          {/* Magnetic Stripe */}
-          <div className="w-full h-8 bg-[#1A1A1A] relative flex-shrink-0 flex items-center justify-end px-3">
-            <div className="h-1.5 w-16 bg-white/10 rounded-full" />
+          {/* Top Magnetic Stripe with T1 Signature Burnt-Orange Edge Accent */}
+          <div
+            className={`w-full h-7 relative flex-shrink-0 flex items-center justify-end px-3 border-b-2 ${
+              isT1Dark
+                ? 'bg-[#09090B] border-[#FF7A00]'
+                : 'bg-[#1A1A1A] border-[#BF5700]'
+            }`}
+          >
+            <div className={`h-1.5 w-16 rounded-full ${isT1Dark ? 'bg-white/15' : 'bg-white/10'}`} />
           </div>
 
           {/* Back Body Content */}
-          <div className="p-2.5 flex-1 flex flex-col justify-between relative z-10">
-            <div className="flex justify-between items-start gap-2">
-              <div className="flex-1 pr-1">
-                <div className="flex items-center gap-1.5 mb-1">
-                  <span className="font-serif font-black text-[#BF5700] text-[10px] tracking-wider leading-none">
-                    {mainTitle}
-                  </span>
-                  <span className="font-serif text-[6.5px] text-neutral-600 tracking-tight leading-none truncate max-w-[130px]">
-                    {uFull}
-                  </span>
+          <div className="px-3.5 py-2 flex-1 flex flex-col justify-between relative z-10 min-h-0">
+            {/* Institution Header + Synchronized VALID THRU */}
+            <div
+              className={`flex items-center justify-between gap-2 pb-1 border-b ${
+                isT1Dark ? 'border-slate-800' : 'border-neutral-200/90'
+              }`}
+            >
+              <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                {studentInfo.logo ? (
+                  <img
+                    src={studentInfo.logo}
+                    alt="School Seal"
+                    className="w-4 h-4 object-contain flex-shrink-0"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <UTAustinSealSVG className="w-4 h-4 flex-shrink-0" isDark={isT1Dark} idPrefix="t1-back-seal" />
+                )}
+                <div className="flex-1 min-w-0">
+                  <SingleLineText
+                    fontSize={9.2}
+                    minFontSize={7}
+                    className={`font-serif font-black uppercase tracking-wide leading-snug text-left ${
+                      isT1Dark ? 'text-[#FF7A00]' : 'text-[#BF5700]'
+                    }`}
+                  >
+                    {uFull.toUpperCase()}
+                  </SingleLineText>
                 </div>
-                <p className="text-[6.2px] text-neutral-600 leading-[1.3] mb-1 font-sans">
-                  This card is the official property of the university and is non-transferable.
-                  Cardholder must carry this card while on campus and present it upon request.
+              </div>
+              <div
+                className={`flex items-center gap-1.5 flex-shrink-0 pl-2 border-l ${
+                  isT1Dark ? 'border-slate-700' : 'border-neutral-300'
+                }`}
+              >
+                <div
+                  className={`flex flex-col text-[5px] font-sans font-extrabold leading-[1.05] text-right uppercase ${
+                    isT1Dark ? 'text-[#FF7A00]' : 'text-[#BF5700]'
+                  }`}
+                >
+                  <span>VALID</span>
+                  <span>THRU</span>
+                </div>
+                <span
+                  className={`font-mono font-extrabold text-[9.5px] tabular-nums leading-none ${
+                    isT1Dark ? 'text-white' : 'text-[#1F2421]'
+                  }`}
+                >
+                  {validUntil}
+                </span>
+              </div>
+            </div>
+
+            {/* Notice, Return Address & Signature/Barcode Row */}
+            <div className="flex justify-between items-stretch gap-2.5 my-1 min-w-0 flex-1">
+              <div className="flex-1 min-w-0 flex flex-col justify-between text-left">
+                <p
+                  className={`text-[6.5px] leading-[1.32] font-sans ${
+                    isT1Dark ? 'text-slate-300' : 'text-neutral-700'
+                  }`}
+                >
+                  Official property of <span className={`font-bold ${isT1Dark ? 'text-white' : 'text-neutral-950'}`}>{uFull}</span>. Non-transferable; must be carried on campus and presented upon request.
                 </p>
-                <div className="bg-neutral-100/90 rounded border border-neutral-200/80 p-1 mt-0.5">
-                  <p className="text-[5.5px] font-bold text-neutral-700 uppercase tracking-wide leading-tight">
+                <div
+                  className={`rounded border px-2 py-1 mt-1 ${
+                    isT1Dark
+                      ? 'bg-slate-800/80 border-slate-700/80'
+                      : 'bg-white/85 border-neutral-200/90'
+                  }`}
+                >
+                  <p
+                    className={`text-[5.8px] font-extrabold uppercase tracking-[0.1em] leading-none mb-0.5 ${
+                      isT1Dark ? 'text-[#FF7A00]' : 'text-[#BF5700]'
+                    }`}
+                  >
                     If found, please return to:
                   </p>
-                  <p className="text-[5.5px] text-neutral-600 leading-tight">
-                    {isTexas ? 'ID Center, Texas Union Building • P.O. Box 7556, Austin, TX 78713' : `${studentInfo.address || 'Campus ID Services'}`}
+                  <p
+                    className={`text-[6.5px] font-semibold leading-tight line-clamp-2 ${
+                      isT1Dark ? 'text-slate-200' : 'text-neutral-800'
+                    }`}
+                  >
+                    {isTexas
+                      ? 'ID Center, Texas Union Building • P.O. Box 7556, Austin, TX 78713'
+                      : (studentInfo.address || 'Campus ID Services Office')}
                   </p>
-                  <p className="text-[5.5px] text-neutral-500 leading-tight mt-0.5">
-                    {isTexas ? 'Emergency: (512) 471-4441 • utexas.edu' : `Phone: ${studentInfo.phone || '+1 (512) 471-4441'}`}
-                  </p>
+                  <SingleLineText
+                    fontSize={6.2}
+                    minFontSize={5.5}
+                    className={`font-medium leading-snug mt-0.5 text-left ${
+                      isT1Dark ? 'text-slate-400' : 'text-neutral-600'
+                    }`}
+                  >
+                    {isTexas
+                      ? '(512) 471-4441 • www.utexas.edu'
+                      : `${studentInfo.phone || ''}${studentInfo.phone && studentInfo.website ? ' • ' : ''}${studentInfo.website || ''}`}
+                  </SingleLineText>
                 </div>
               </div>
 
-              {/* Signature Strip & Barcode */}
-              <div className="w-24 flex flex-col items-center flex-shrink-0">
-                <div className="w-full h-6 bg-white border border-neutral-300 rounded-[2px] flex items-center justify-center relative overflow-hidden shadow-inner">
-                  <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#000_1px,transparent_1px)] [background-size:4px_4px]" />
-                  <span className="font-serif italic text-[7.5px] text-neutral-400 select-none">
-                    Authorized Signature
+              {/* Signature Strip & Scannable Barcode Column */}
+              <div className="w-[96px] flex flex-col justify-between items-center flex-shrink-0">
+                <div className="w-full flex flex-col items-center">
+                  <div
+                    className={`w-full h-6 border rounded-[2px] flex items-center justify-center px-1.5 relative overflow-hidden ${
+                      isT1Dark
+                        ? 'bg-slate-900 border-slate-700'
+                        : 'bg-white border-neutral-300'
+                    }`}
+                  >
+                    <div
+                      className={`absolute inset-0 opacity-10 [background-size:4px_4px] ${
+                        isT1Dark
+                          ? 'bg-[radial-gradient(#ffffff_1px,transparent_1px)]'
+                          : 'bg-[radial-gradient(#000000_1px,transparent_1px)]'
+                      }`}
+                    />
+                    <SingleLineText
+                      fontSize={8.2}
+                      minFontSize={6.2}
+                      className={`font-serif italic leading-snug text-center relative z-10 ${
+                        isT1Dark ? 'text-slate-300' : 'text-neutral-500'
+                      }`}
+                    >
+                      {studentInfo.studentName || 'Authorized Signature'}
+                    </SingleLineText>
+                  </div>
+                  <span
+                    className={`text-[5.2px] font-bold uppercase tracking-[0.12em] mt-0.5 leading-none ${
+                      isT1Dark ? 'text-slate-400' : 'text-neutral-500'
+                    }`}
+                  >
+                    Cardholder Signature
                   </span>
                 </div>
-                <div className="w-full mt-1.5 flex flex-col items-center">
-                  <T1Barcode value={studentId} className="w-full h-3.5" fill="#1F2421" />
-                  <span className="font-mono text-[6px] tracking-widest text-neutral-600 mt-0.5 leading-none">
+
+                <div className="w-full flex flex-col items-center mt-1">
+                  <T1Barcode value={studentId} className="w-full h-[16px]" fill={isT1Dark ? '#FFFFFF' : '#1F2421'} />
+                  <SingleLineText
+                    fontSize={7.2}
+                    minFontSize={5.8}
+                    className={`font-mono font-bold tabular-nums tracking-wider leading-snug text-center mt-0.5 ${
+                      isT1Dark ? 'text-slate-300' : 'text-neutral-700'
+                    }`}
+                  >
                     {studentId}
-                  </span>
+                  </SingleLineText>
                 </div>
               </div>
             </div>
 
             {/* Bottom Footer Bar */}
-            <div className="flex justify-between items-center border-t border-neutral-200/80 pt-1 mt-1 text-[6px] font-medium text-neutral-500">
-              <span className="uppercase tracking-wider">Official Student Credential</span>
-              <span className="font-bold text-neutral-700 tracking-wider">
-                VALID THROUGH: {validUntil}
+            <div
+              className={`flex justify-between items-center border-t pt-1 text-[6px] font-bold tracking-[0.12em] uppercase ${
+                isT1Dark
+                  ? 'border-slate-800 text-slate-400'
+                  : 'border-neutral-200/90 text-neutral-500'
+              }`}
+            >
+              <span>{mainTitle} • Official Student Credential</span>
+              <span className={`font-mono tabular-nums ${isT1Dark ? 'text-slate-200' : 'text-neutral-800'}`}>
+                SESSION {academicYearFormatted}
               </span>
             </div>
           </div>
@@ -971,7 +1197,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
       );
     }
     if (template === 'd2') {
-      const uLabel = (studentInfo.universityName || 'NORTHWOOD ACADEMY').trim().toUpperCase();
+      const uLabel = formatCardSchoolTitle(studentInfo.universityName, 'NORTHWOOD ACADEMY').toUpperCase();
       const grade = getD2Grade();
       const studentId = studentInfo.studentId || '987654';
       const expiry = getD2Expiry();
@@ -1181,7 +1407,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                   {displayUniversityName}
                 </span>
               </div>
-              <span className="font-sans font-bold text-[6px] tracking-widest text-[#2B5842]">STUDENT IDENTIFICATION</span>
+              <span className="font-sans font-bold text-[6px] tracking-widest text-[#2B5842]">STUDENT IDENTIFICATION CARD</span>
             </div>
             <div className="text-left text-[#2B5842] text-[6.5px] font-medium leading-tight space-y-1">
               <p>• This card is the property of <span className="font-black">{displayUniversityName}</span>. It must be presented upon request by school administration.</p>
@@ -1208,7 +1434,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                 <p className="text-[7.5px] font-mono tracking-widest text-[#2B5842] font-black leading-none mt-0.5">{studentInfo.studentId}</p>
               </div>
               <div className="text-right">
-                <span className="text-[#2B5842] text-[5px] font-bold uppercase leading-none">VALID UNTIL</span>
+                <span className="text-[#2B5842] text-[5px] font-bold uppercase leading-none">VALID THROUGH</span>
                 <p className="text-[7.5px] font-bold text-[#2B5842] mt-0.5">{studentInfo.validUntil}</p>
               </div>
             </div>
@@ -1575,99 +1801,180 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
     );
   }
 
-  // T3 BRAC University Student ID Card Template (Front View)
+  // T3 Signature Guilloche Sky-Blue & Vertical Role Strip Template (Front View)
   if (template === 't3') {
-    const uFull = (studentInfo.universityName || 'BRAC University').trim();
+    const uFull = formatCardSchoolTitle(studentInfo.universityName, 'BRAC University');
     const rawName = (studentInfo.studentName || 'SHAMSIL ARAFIN ULLAH').trim().toUpperCase();
-    const studentId = studentInfo.studentId || '19101164';
-    const bloodGroup = studentInfo.bloodGroup || 'AB+ve';
-    const validityFormatted = formatT3Date(studentInfo.validUntil || '02-01-2023');
+    const studentId = (studentInfo.studentId || '19101164').trim();
+    const bloodGroup = (studentInfo.bloodGroup || 'AB+').trim();
+    const t3Exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 5);
+    const validityFormatted = `${String(t3Exp.day).padStart(2, '0')}-${String(t3Exp.monthIndex + 1).padStart(2, '0')}-${t3Exp.year}`;
+    const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
+
+    // Clean institutional role classification for the vertical side strip (never dump "Currently Enrolled")
+    const rawStatusUpper = (studentInfo.status || '').trim().toUpperCase();
+    const verticalRoleLabel = rawStatusUpper.includes('STAFF')
+      ? 'STAFF'
+      : rawStatusUpper.includes('FACULTY')
+      ? 'FACULTY'
+      : rawStatusUpper.includes('FELLOW')
+      ? 'FELLOW'
+      : rawStatusUpper.includes('POSTGRAD')
+      ? 'POSTGRAD'
+      : 'STUDENT';
 
     return (
       <div 
         ref={ref} 
-        className="id-card-container shadow-xl bg-white overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 !flex-col text-neutral-900"
+        className="id-card-container shadow-xl bg-white overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 !flex-col text-[#0F172A]"
       >
         {/* Overall Card Surface Sheen Overlay */}
         <div className="absolute inset-0 bg-gradient-to-tr from-black/[0.015] via-transparent to-white/40 pointer-events-none z-30" />
 
-        {/* Top Header Bar: Pure White, School Logo & Name */}
-        <div className="h-[42px] w-full bg-white border-b border-neutral-200/90 px-3 flex items-center justify-between relative z-20 flex-shrink-0">
-          <div className="flex items-center gap-2.5">
-            <T3BracLogo className="w-7 h-7 flex-shrink-0" />
-            <span
-              className="font-sans font-black tracking-tight text-[#0F172A] leading-tight"
-              style={{ fontSize: '14px' }}
-            >
-              {uFull}
-            </span>
+        {/* Top Header Bar: Pure White, Institutional Seal & Auto-Fitted School Title */}
+        <div className="h-[38px] w-full bg-white border-b-2 border-[#7CC4F8] px-3 flex items-center justify-between gap-2 relative z-20 flex-shrink-0">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            {studentInfo.logo ? (
+              <img
+                src={studentInfo.logo}
+                alt="School Seal"
+                className="w-7 h-7 object-contain flex-shrink-0"
+                referrerPolicy="no-referrer"
+              />
+            ) : (
+              <T3BracLogo className="w-7 h-7 flex-shrink-0" schoolName={uFull} idPrefix="t3-front-seal" />
+            )}
+            <div className="flex-1 min-w-0 text-left">
+              <SingleLineText
+                fontSize={uFull.length > 24 ? 12.5 : 14.5}
+                minFontSize={8.5}
+                className="font-sans font-black tracking-tight text-[#0F172A] leading-snug text-left"
+              >
+                {uFull}
+              </SingleLineText>
+            </div>
           </div>
+          {studentInfo.academicYear && (
+            <div className="flex flex-col items-end flex-shrink-0 pl-2 border-l border-slate-200">
+              <span className="text-[5px] font-bold text-[#0369A1] uppercase tracking-[0.14em] leading-none">
+                SESSION
+              </span>
+              <span className="font-mono font-extrabold text-[8px] text-[#0F172A] tabular-nums leading-none mt-0.5">
+                {studentInfo.academicYear}
+              </span>
+            </div>
+          )}
         </div>
 
-        {/* Lower Card Body: Light Blue Pattern Background with Left White STUDENT Strip */}
-        <div className="flex-1 w-full flex flex-row relative overflow-hidden bg-gradient-to-b from-[#cae4f9] via-[#d6ebfc] to-[#bddff7]">
-          {/* Left Vertical White Strip with "STUDENT" */}
-          <div className="w-[28px] flex-shrink-0 bg-white border-r border-neutral-200/80 flex items-center justify-center relative z-20">
-            <span className="text-neutral-700 font-extrabold text-[9.5px] tracking-[0.24em] -rotate-90 origin-center whitespace-nowrap select-none uppercase">
-              {studentInfo.status?.toUpperCase().includes('STUDENT') ? 'STUDENT' : (studentInfo.status || 'STUDENT')}
+        {/* Lower Card Body: Signature Sky-Blue Guilloche Security Field + Vertical White Role Strip */}
+        <div
+          className={`flex-1 w-full flex relative overflow-hidden bg-gradient-to-b from-[#cae4f9] via-[#d8edfc] to-[#bddff7] min-h-0 ${
+            isAvatarLeft ? 'flex-row-reverse' : 'flex-row'
+          }`}
+        >
+          {/* Signature Vertical White Side Strip with Role Label */}
+          <div
+            className={`w-[24px] flex-shrink-0 bg-white flex items-center justify-center relative z-20 ${
+              isAvatarLeft ? 'border-l border-sky-900/15' : 'border-r border-sky-900/15'
+            }`}
+          >
+            <span
+              className={`text-[#0F172A] font-black text-[9px] tracking-[0.26em] origin-center whitespace-nowrap select-none uppercase ${
+                isAvatarLeft ? 'rotate-90' : '-rotate-90'
+              }`}
+            >
+              {verticalRoleLabel}
             </span>
           </div>
 
-          {/* Center & Right Body Area */}
-          <div className="flex-1 h-full flex flex-row relative z-10 overflow-hidden">
+          {/* Center Info & Portrait Body Area */}
+          <div
+            className={`flex-1 h-full flex relative z-10 overflow-hidden min-w-0 ${
+              isAvatarLeft ? 'flex-row-reverse' : 'flex-row'
+            }`}
+          >
             {/* Background Guilloche Wave Pattern */}
             <T3GuillochePattern />
-            {/* Holographic Iridescent Sheen & BRAC Watermark */}
+            {/* Holographic Iridescent Diffraction Sheen & Rings */}
             <T3HologramOverlay />
 
             {/* Center Student Information Column */}
-            <div className="flex-1 h-full flex flex-col justify-between py-2.5 px-3 relative z-10">
-              <div>
-                <h2 className="font-sans font-black text-[14px] sm:text-[14.5px] leading-tight text-[#0F172A] tracking-tight uppercase line-clamp-1">
+            <div className="flex-1 min-w-0 h-full flex flex-col justify-between py-2 px-2.5 relative z-10 text-left">
+              {/* Student Name + Program Block */}
+              <div className="min-w-0 border-b border-sky-900/15 pb-1">
+                <SingleLineText
+                  fontSize={13.8}
+                  minFontSize={9}
+                  className="font-sans font-black leading-snug text-[#0F172A] tracking-tight uppercase text-left"
+                >
                   {rawName}
-                </h2>
-                <div className="text-[9px] sm:text-[9.5px] leading-[1.3] text-neutral-800 font-semibold mt-1 max-w-[170px]">
+                </SingleLineText>
+                <div className="mt-0.5 w-full min-w-0">
                   {renderT3Course(studentInfo.course || 'Bachelor of Science in Computer Science and Engineering')}
                 </div>
               </div>
 
-              {/* Key Student Details with uniform spacing and " : " separator */}
-              <div className="space-y-1.5 font-sans text-neutral-800 my-auto py-0.5">
-                <div className="flex items-center">
-                  <span className="font-bold text-neutral-800" style={{ width: '74px', fontSize: '11px' }}>Student ID</span>
-                  <span className="font-semibold text-neutral-700 mx-1">:</span>
-                  <span className="font-bold text-neutral-900 tracking-tight" style={{ fontSize: '10px' }}>{studentId}</span>
+              {/* Signature T3 Colon-Aligned Student Detail Rows */}
+              <div className="space-y-1 font-sans text-[#0F172A] my-auto py-0.5 min-w-0">
+                <div className="flex items-center min-w-0">
+                  <span className="font-bold text-slate-700 text-[8.5px] w-[56px] flex-shrink-0 leading-snug">
+                    Student ID
+                  </span>
+                  <span className="font-bold text-slate-600 text-[8.5px] mx-1 flex-shrink-0">:</span>
+                  <div className="flex-1 min-w-0">
+                    <SingleLineText
+                      fontSize={10.5}
+                      minFontSize={7.8}
+                      className="font-mono font-extrabold text-[#0F172A] tabular-nums tracking-tight leading-snug text-left"
+                    >
+                      {studentId}
+                    </SingleLineText>
+                  </div>
                 </div>
-                <div className="flex items-center">
-                  <span className="font-bold text-neutral-800" style={{ width: '74px', fontSize: '11px' }}>Blood Group</span>
-                  <span className="font-semibold text-neutral-700 mx-1">:</span>
-                  <span className="font-bold text-neutral-900 tracking-tight" style={{ fontSize: '10px' }}>{bloodGroup}</span>
+                <div className="flex items-center min-w-0">
+                  <span className="font-bold text-slate-700 text-[8.5px] w-[56px] flex-shrink-0 leading-snug">
+                    Blood Group
+                  </span>
+                  <span className="font-bold text-slate-600 text-[8.5px] mx-1 flex-shrink-0">:</span>
+                  <span className="font-mono font-extrabold text-[10.5px] text-[#0F172A] tabular-nums tracking-tight leading-snug">
+                    {bloodGroup}
+                  </span>
                 </div>
-                <div className="flex items-center">
-                  <span className="font-bold text-neutral-800" style={{ width: '74px', fontSize: '11px' }}>Validity</span>
-                  <span className="font-semibold text-neutral-700 mx-1">:</span>
-                  <span className="font-bold text-neutral-900 tracking-tight" style={{ fontSize: '10px' }}>{validityFormatted}</span>
+                <div className="flex items-center min-w-0">
+                  <span className="font-bold text-slate-700 text-[8.5px] w-[56px] flex-shrink-0 leading-snug">
+                    Valid Thru
+                  </span>
+                  <span className="font-bold text-slate-600 text-[8.5px] mx-1 flex-shrink-0">:</span>
+                  <span className="font-mono font-extrabold text-[10.5px] text-[#0F172A] tabular-nums tracking-tight leading-snug">
+                    {validityFormatted}
+                  </span>
                 </div>
               </div>
 
-              {/* Faint Bottom Motto */}
-              <div className="text-[7.5px] tracking-[0.2em] text-sky-950/50 uppercase font-extrabold text-center mt-auto pb-0.5">
+              {/* Subtle Institutional Motto */}
+              <div className="text-[6.8px] tracking-[0.2em] text-sky-950/60 uppercase font-extrabold text-left mt-auto leading-none">
                 Inspiring Excellence
               </div>
             </div>
 
-            {/* Right Student Photo Column */}
-            <div className="w-[33%] h-full flex items-center justify-center p-2 relative z-10 flex-shrink-0">
-              <div className="w-full h-full bg-neutral-100 rounded-[3px] overflow-hidden border border-neutral-300/90 shadow-sm relative">
-                <img
-                  src={studentInfo.photo || '/assets/avatars/t3_headshot.jpg'}
-                  alt={rawName}
-                  className="w-full h-full object-cover object-center"
-                  referrerPolicy="no-referrer"
-                  onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/t3_headshot.jpg'; }}
-                />
-                {/* Photo inner subtle sheen */}
-                <div className="absolute inset-0 bg-gradient-to-tr from-black/[0.03] via-transparent to-white/20 pointer-events-none" />
+            {/* Portrait Photo & Compact Barcode Column */}
+            <div className="w-[94px] h-full flex flex-col items-center justify-between py-2 px-2 relative z-10 flex-shrink-0">
+              <div className="w-[80px] h-[106px] bg-white p-[2.5px] rounded-[3px] border border-sky-900/20 shadow-xs flex-shrink-0">
+                <div className="w-full h-full bg-neutral-100 rounded-[2px] overflow-hidden relative">
+                  <img
+                    src={studentInfo.photo || '/assets/avatars/t3_headshot.jpg'}
+                    alt={rawName}
+                    className="w-full h-full object-cover object-top"
+                    referrerPolicy="no-referrer"
+                    onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/t3_headshot.jpg'; }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-tr from-black/[0.03] via-transparent to-white/20 pointer-events-none" />
+                </div>
+              </div>
+
+              {/* Clean White-Backed Scannable Barcode Strip */}
+              <div className="w-[80px] bg-white/92 px-1 py-[3px] rounded-[2px] border border-sky-900/15 shadow-2xs flex-shrink-0 overflow-hidden">
+                <T3Barcode className="w-full h-[18px]" />
               </div>
             </div>
           </div>
@@ -1676,329 +1983,422 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
     );
   }
 
-  // T2 Cranbourne East Secondary College Card Template (Front View)
+  // T2 Institutional Dark-Navy Student Identification Card Template (Front View)
   if (template === 't2') {
-    const uFull = (studentInfo.universityName || 'Cranbourne East Secondary College').trim();
-    const isCranbourne = uFull.toLowerCase().includes('cranbourne');
-    
-    // Header lines: Line 1 = "CRANBOURNE EAST", Line 2 = "SECONDARY COLLEGE"
-    let line1 = 'CRANBOURNE EAST';
-    let line2 = 'SECONDARY COLLEGE';
-    if (!isCranbourne) {
-      const words = uFull.split(/\s+/);
-      if (words.length > 2) {
-        const mid = Math.ceil(words.length / 2);
-        line1 = words.slice(0, mid).join(' ').toUpperCase();
-        line2 = words.slice(mid).join(' ').toUpperCase();
-      } else if (words.length === 2) {
-        line1 = words[0].toUpperCase();
-        line2 = words[1].toUpperCase();
-      } else {
-        line1 = uFull.toUpperCase();
-        line2 = 'SECONDARY COLLEGE';
-      }
-    }
+    const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
+    const uFull = formatCardSchoolTitle(studentInfo.universityName, 'Cranbourne East Secondary College');
+    const studentId = (studentInfo.studentId || 'CESC-2025-481920').trim();
+    const courseLabel = (studentInfo.course || '').trim();
 
-    // Student Name parsing:
-    // First Name: Title Case (e.g. "Triciamae")
-    // Last Name: UPPERCASE BOLD (e.g. "MALABANAN")
+    // Clean authoritative role label (never render raw "Currently Enrolled" clutter)
+    const rawStatusUpper = (studentInfo.status || '').trim().toUpperCase();
+    const roleLabel = rawStatusUpper.includes('STAFF')
+      ? 'STAFF'
+      : rawStatusUpper.includes('FACULTY')
+      ? 'FACULTY'
+      : rawStatusUpper.includes('POSTGRAD') || rawStatusUpper.includes('GRADUATE')
+      ? 'GRADUATE'
+      : 'STUDENT';
+
+    // Student Name parsing: Title Case First Name + Bold UPPERCASE Last Name (signature T2 hierarchy)
     const rawName = (studentInfo.studentName || 'Triciamae Malabanan').trim();
     const nameParts = rawName.split(/\s+/);
     const rawFirst = nameParts[0] || 'Triciamae';
     const rawLast = nameParts.slice(1).join(' ');
-
-    // Convert rawFirst to Title Case
     const titleFirst = rawFirst.length > 0
       ? rawFirst.charAt(0).toUpperCase() + rawFirst.slice(1).toLowerCase()
       : 'Triciamae';
-    const upperLast = rawLast.length > 0 ? rawLast.toUpperCase() : (nameParts.length === 1 ? '' : 'MALABANAN');
+    const upperLast = rawLast.length > 0 ? rawLast.toUpperCase() : '';
 
-    // Expiry Date formatting (DD/MM/YYYY)
-    const rawExpiry = studentInfo.validUntil || '24/09/2027';
-    let formattedExpiry = rawExpiry;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(rawExpiry)) {
-      const [y, m, d] = rawExpiry.split('-');
-      formattedExpiry = `${d}/${m}/${y}`;
-    } else if (/^\d{2}[-/]\d{2}[-/]\d{4}$/.test(rawExpiry)) {
-      formattedExpiry = rawExpiry.replace(/-/g, '/');
-    } else {
-      const parsedDate = new Date(rawExpiry);
-      if (!isNaN(parsedDate.getTime()) && rawExpiry.includes(' ')) {
-        const d = String(parsedDate.getDate()).padStart(2, '0');
-        const m = String(parsedDate.getMonth() + 1).padStart(2, '0');
-        const y = parsedDate.getFullYear();
-        formattedExpiry = `${d}/${m}/${y}`;
-      }
-    }
+    // Synchronized Expiry Date (MM/DD/YYYY) matching the back side
+    const t2Exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 24, 8);
+    const formattedExpiry = `${String(t2Exp.monthIndex + 1).padStart(2, '0')}/${String(t2Exp.day).padStart(2, '0')}/${t2Exp.year}`;
 
-    // Year Issued
-    const issueStr = studentInfo.issueDate || '2025';
+    // Year Issued & Academic Session
+    const issueStr = studentInfo.issueDate || '';
     const yearMatch = issueStr.match(/\b(20\d\d)\b/);
-    const yearIssued = yearMatch ? yearMatch[1] : '2025';
+    const yearIssued = yearMatch ? yearMatch[1] : String(Math.max(2024, t2Exp.year - 2));
+    const academicSpan = (studentInfo.academicYear && studentInfo.academicYear.trim())
+      ? studentInfo.academicYear.trim()
+      : `${yearIssued}/${Number(yearIssued) + 1}`;
 
     return (
-      <div 
-        ref={ref} 
-        className="id-card-container shadow-2xl bg-[#0F172A] overflow-hidden relative rounded-xl border border-slate-700/80 font-sans select-none animate-in fade-in duration-300 flex flex-row p-3.5 text-white"
+      <div
+        ref={ref}
+        className="id-card-container shadow-2xl bg-[#0B1324] overflow-hidden relative rounded-xl border border-slate-700/85 font-sans select-none animate-in fade-in duration-300 !flex-col justify-between text-white"
       >
-        {/* Card Surface Sheen Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-tr from-white/[0.03] via-transparent to-white/[0.07] pointer-events-none" />
+        {/* Subtle Architectural Security Sheen & Radial Glow */}
+        <div className="absolute inset-0 bg-gradient-to-tr from-[#070D1A]/70 via-transparent to-[#38BDF8]/[0.07] pointer-events-none" />
+        <div className="absolute -right-8 -bottom-10 w-36 h-36 rounded-full bg-[#38BDF8]/[0.04] blur-2xl pointer-events-none" />
 
-        {/* Left Column: Portrait Photo & Barcode directly below */}
-        <div className="w-[32%] h-full flex flex-col items-center justify-start flex-shrink-0 relative z-10 px-1 pt-2.5 pb-1">
-          {/* Photo Frame with clean dark slate border */}
-          <div className="w-full h-[105px] border border-slate-700 bg-slate-800 overflow-hidden shadow-sm flex items-center justify-center rounded-[2px] mx-auto">
-            <img
-              src={studentInfo.photo || '/assets/avatars/female_1.webp'} onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/female_1.webp'; }}
-              alt={rawName}
-              className="w-full h-full object-cover object-center"
-              referrerPolicy="no-referrer"
-            />
-          </div>
+        {/* Top Institutional Header Band */}
+        <div className="w-full h-[47px] bg-gradient-to-r from-[#0F1E3D] via-[#13264D] to-[#0D1A35] border-b border-[#EAB308]/55 px-3.5 flex items-center gap-2.5 flex-shrink-0 relative z-10">
+          {/* Realistic Heraldic Academic Crest (or Uploaded School Logo) */}
+          {studentInfo.logo ? (
+            <div className="w-[32px] h-[34px] rounded-[4px] bg-white p-[2px] border border-[#EAB308]/80 shadow-xs flex items-center justify-center flex-shrink-0 overflow-hidden">
+              <img
+                src={studentInfo.logo}
+                alt={uFull}
+                className="w-full h-full object-contain"
+              />
+            </div>
+          ) : (
+            <T2AcademicCrest className="w-[31px] h-[36px] flex-shrink-0 drop-shadow-xs" idPrefix="t2-front-crest" />
+          )}
 
-          {/* Barcode directly under the photo frame - positioned closer to the image */}
-          <div className="w-full mt-2 flex flex-col items-center">
-            <T2Barcode className="w-full h-4" fill="#FFFFFF" />
+          {/* Institution Title & Student Identification Card Designation */}
+          <div className="flex-1 min-w-0 flex flex-col justify-center text-left">
+            <SingleLineText
+              fontSize={12.4}
+              minFontSize={8}
+              className="font-sans font-black text-white tracking-[0.03em] uppercase leading-snug text-left"
+            >
+              {uFull}
+            </SingleLineText>
+            <div className="flex items-center gap-1.5 mt-0.5">
+              <span className="h-[1.5px] w-3 bg-[#38BDF8] flex-shrink-0" />
+              <span className="font-sans font-extrabold text-[6.4px] uppercase tracking-[0.2em] text-[#FACC15] leading-none whitespace-nowrap">
+                Student Identification Card
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Right Column: Top Right Header + Logo, Student Name, Expiry Date, Year Issued */}
-        <div className="flex-1 h-full flex flex-col justify-between pl-2 relative z-10">
-          {/* Top Right Header & Logo */}
-          <div className="flex justify-end items-center gap-2">
-            <div className="flex flex-col text-right">
-              <span className="font-sans font-black text-white text-[11px] sm:text-[12px] leading-tight tracking-tight uppercase">
-                {line1}
-              </span>
-              <span className="font-sans font-bold text-slate-300 text-[9.5px] sm:text-[10px] leading-tight tracking-tight uppercase">
-                {line2}
-              </span>
+        {/* Main Body: Swappable Portrait/Barcode Column + Student Identity Details */}
+        <div
+          className={`flex-1 min-h-0 px-3.5 py-2 flex items-center gap-3 relative z-10 ${
+            isAvatarLeft ? 'flex-row' : 'flex-row-reverse'
+          }`}
+        >
+          {/* Portrait & High-Contrast Scannable Barcode Column */}
+          <div className="w-[84px] flex-shrink-0 flex flex-col items-center justify-center gap-1.5">
+            {/* Double-Framed Portrait Photo */}
+            <div className="w-[82px] h-[91px] bg-white/95 p-[2px] rounded-[4px] border border-[#38BDF8]/60 shadow-md">
+              <div className="w-full h-full rounded-[2px] overflow-hidden bg-slate-800">
+                <img
+                  src={studentInfo.photo || '/assets/avatars/female_1.webp'}
+                  onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/female_1.webp'; }}
+                  alt={rawName}
+                  className="w-full h-full object-cover object-top"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
             </div>
-            <CranbourneEastLogo className="w-10 h-7 flex-shrink-0" />
-          </div>
 
-          {/* Center Student Info */}
-          <div className="my-auto flex flex-col justify-center py-1">
-            <span className="font-sans font-semibold text-white text-[15px] sm:text-[16px] leading-none tracking-normal">
-              {titleFirst}
-            </span>
-            {upperLast ? (
-              <span className="font-sans font-black text-white text-[16px] sm:text-[17px] leading-tight tracking-tight mt-0.5">
-                {upperLast}
-              </span>
-            ) : null}
-            <div className="mt-2 font-sans font-bold text-[11px] sm:text-[11.5px] text-white tracking-wide">
-              Expiry Date: <span className="font-semibold text-slate-200">{formattedExpiry}</span>
+            {/* Scannable Code 128 Barcode on Crisp White Strip */}
+            <div className="w-[82px] bg-white rounded-[2px] px-1 py-[2px] shadow-xs">
+              <T2Barcode className="w-full h-[14px]" fill="#0B1324" />
             </div>
           </div>
 
-          {/* Bottom Right Year Issued */}
-          <div className="flex justify-end items-end pb-0.5">
-            <span className="font-sans font-bold text-[10.5px] sm:text-[11px] text-slate-300 tracking-tight">
-              Year Issued {yearIssued}
-            </span>
+          {/* Right/Left Details Column */}
+          <div className="flex-1 min-w-0 h-full flex flex-col justify-between py-0.5 text-left">
+            {/* Cardholder Name Block */}
+            <div className="min-w-0">
+              <div className="text-[5.5px] font-bold uppercase tracking-[0.16em] text-[#38BDF8] leading-none mb-0.5">
+                Cardholder
+              </div>
+              <SingleLineText
+                fontSize={13.5}
+                minFontSize={9.5}
+                className="font-sans font-semibold text-slate-100 leading-snug text-left"
+              >
+                {titleFirst}
+              </SingleLineText>
+              {upperLast && (
+                <SingleLineText
+                  fontSize={14.8}
+                  minFontSize={9.8}
+                  className="font-sans font-black text-white tracking-[0.02em] uppercase leading-snug text-left -mt-0.5"
+                >
+                  {upperLast}
+                </SingleLineText>
+              )}
+              {courseLabel && (
+                <SingleLineText
+                  fontSize={8.6}
+                  minFontSize={7.2}
+                  className="font-sans font-medium text-slate-300 leading-snug text-left mt-0.5"
+                >
+                  {courseLabel}
+                </SingleLineText>
+              )}
+            </div>
+
+            {/* Hairline-Separated ID & Valid Thru Row */}
+            <div className="pt-1.5 border-t border-slate-700/80 flex items-end justify-between gap-2 min-w-0">
+              <div className="flex-1 min-w-0">
+                <div className="text-[5.4px] font-bold uppercase tracking-[0.15em] text-slate-400 leading-none mb-0.5">
+                  Student ID
+                </div>
+                <SingleLineText
+                  fontSize={10.2}
+                  minFontSize={7.8}
+                  className="font-mono font-bold text-white tabular-nums leading-snug text-left"
+                >
+                  {studentId}
+                </SingleLineText>
+              </div>
+
+              <div className="flex items-center gap-1.5 flex-shrink-0 pb-[1px]">
+                <div className="flex flex-col text-[5.2px] font-sans font-bold text-[#FACC15] leading-[1.05] text-right uppercase tracking-[0.06em]">
+                  <span>VALID</span>
+                  <span>THRU</span>
+                </div>
+                <span className="font-mono font-extrabold text-[10.2px] text-white tabular-nums leading-none">
+                  {formattedExpiry}
+                </span>
+              </div>
+            </div>
           </div>
+        </div>
+
+        {/* Bottom Institutional Footer Strip */}
+        <div className="w-full h-[20px] px-3.5 bg-[#060B17] border-t border-slate-800/90 flex items-center justify-between flex-shrink-0 relative z-10">
+          <span className="font-mono text-[6.2px] font-bold uppercase tracking-[0.12em] text-slate-400 tabular-nums">
+            ISSUED {yearIssued}
+          </span>
+          <span className="font-sans text-[6.2px] font-bold uppercase tracking-[0.14em] text-slate-300 tabular-nums">
+            {roleLabel} · {academicSpan}
+          </span>
         </div>
       </div>
     );
   }
 
-  // T1 Texas Student ID Card Template (Front View)
+  // T1 Signature Burnt-Orange Editorial Student ID Card Template (Front View — White & Dark)
   if (template === 't1') {
     const isT1Dark = (t1Variant === 'dark') || (studentInfo?.t1Variant === 'dark');
-    const uFull = (studentInfo.universityName || 'The University of Texas at Austin').trim();
-    const isTexas = uFull.toLowerCase().includes('texas');
-    const mainTitle = isTexas ? 'TEXAS' : (uFull.split(/\s+/)[0] || 'TEXAS').toUpperCase();
-    
-    // Dynamic student name
+    const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
+    const uFull = formatCardSchoolTitle(studentInfo.universityName, 'The University of Texas at Austin');
+    const mainTitle = getT1PrimaryWordmark(uFull);
     const rawName = (studentInfo.studentName || 'JULIA HENDRIX').trim().toUpperCase();
-    let nameSizeClass = 'text-[16px] sm:text-[17px] leading-tight';
-    if (rawName.length > 25) {
-      nameSizeClass = 'text-[11.5px] leading-tight';
-    } else if (rawName.length > 19) {
-      nameSizeClass = 'text-[13px] leading-tight';
-    } else if (rawName.length > 14) {
-      nameSizeClass = 'text-[14.5px] leading-tight';
-    }
+    const courseLabel = (studentInfo.course || '').trim();
 
-    // Status: STUDENT (or STAFF if status is Staff)
-    const statusText = (studentInfo.status && studentInfo.status.toLowerCase().includes('staff')) 
-      ? 'STAFF' 
+    // Clean authoritative role label (never dump "Currently Enrolled")
+    const rawStatusUpper = (studentInfo.status || '').trim().toUpperCase();
+    const roleLabel = rawStatusUpper.includes('STAFF')
+      ? 'STAFF'
+      : rawStatusUpper.includes('FACULTY')
+      ? 'FACULTY'
+      : rawStatusUpper.includes('FELLOW')
+      ? 'FELLOW'
       : 'STUDENT';
 
-    // Numbers: 600861 + Student ID (default: 9008356046)
-    const campusCode = '600861';
-    const cleanId = (studentInfo.studentId || '9008356046').replace(/[^0-9A-Za-z]/g, '');
-    const displayStudentId = cleanId.length > 0 ? cleanId : '9008356046';
+    // Crisp Student ID (preserve hyphens/slashes for international formats) + UT campus code when numeric
+    const rawId = (studentInfo.studentId || '9008356046').trim();
+    const barcodeValue = rawId.replace(/\s+/g, '') || '9008356046';
+    const isNumericId = /^\d+$/.test(rawId);
+    const displayIdLine = isNumericId ? `600861  ${rawId}` : rawId;
 
-    // Format date into mm/yyyy
-    const formatMmYyyy = (dateStr?: string): string => {
-      if (!dateStr) return '08/2028';
-      const trimmed = dateStr.trim();
-      const m1 = trimmed.match(/^(\d{1,2})\/(\d{4})$/);
-      if (m1) {
-        return `${m1[1].padStart(2, '0')}/${m1[2]}`;
-      }
-      const m2 = trimmed.match(/^\d{1,2}\/(\d{1,2})\/(\d{4})$/);
-      if (m2) {
-        return `${m2[1].padStart(2, '0')}/${m2[2]}`;
-      }
-      const m3 = trimmed.match(/^(\d{4})-(\d{1,2})-\d{1,2}$/);
-      if (m3) {
-        return `${m3[2].padStart(2, '0')}/${m3[1]}`;
-      }
-      const d = new Date(trimmed);
-      if (!isNaN(d.getTime())) {
-        const mm = String(d.getMonth() + 1).padStart(2, '0');
-        const yyyy = d.getFullYear();
-        return `${mm}/${yyyy}`;
-      }
-      return trimmed || '08/2028';
-    };
-
-    const validThroughFormatted = formatMmYyyy(studentInfo.validUntil);
+    // Synchronized expiry date (MM/YYYY) matching the back side
+    const t1Exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
+    const validThroughFormatted = `${String(t1Exp.monthIndex + 1).padStart(2, '0')}/${t1Exp.year}`;
     const academicYearFormatted = (studentInfo.academicYear && studentInfo.academicYear.trim())
       ? studentInfo.academicYear.trim()
-      : '2026/2027';
+      : `${t1Exp.year - 1}/${t1Exp.year}`;
 
-    if (isT1Dark) {
-      return (
-        <div 
-          ref={ref} 
-          className="id-card-container shadow-2xl bg-[#0F172A] overflow-hidden relative rounded-xl border border-slate-700/80 font-sans select-none animate-in fade-in duration-300 flex flex-row justify-between text-white"
+    return (
+      <div
+        ref={ref}
+        className={`id-card-container overflow-hidden relative rounded-xl border font-sans select-none animate-in fade-in duration-300 justify-between ${
+          isAvatarLeft ? '!flex-row-reverse' : '!flex-row'
+        } ${
+          isT1Dark
+            ? 'shadow-2xl bg-[#0F172A] border-slate-700/80 text-white'
+            : 'shadow-xl bg-[#FAF8F5] border-neutral-300 text-[#1F2421]'
+        }`}
+      >
+        {/* Subtle Realistic Surface Sheen Overlay */}
+        <div
+          className={`absolute inset-0 pointer-events-none z-20 ${
+            isT1Dark
+              ? 'bg-gradient-to-tr from-white/[0.04] via-transparent to-white/[0.07]'
+              : 'bg-gradient-to-tr from-black/[0.015] via-transparent to-white/40'
+          }`}
+        />
+
+        {/* Subtle Top Burnt-Orange Hairline Accent Bar (signature T1 touch) */}
+        <div
+          className={`absolute top-0 left-0 right-0 h-[3px] z-20 ${
+            isT1Dark ? 'bg-[#FF7A00]' : 'bg-[#BF5700]'
+          }`}
+        />
+
+        {/* Main Information Column (~66%) */}
+        <div
+          className={`flex-1 min-w-0 h-full pt-3.5 pb-2.5 flex flex-col justify-between relative z-10 text-left ${
+            isAvatarLeft ? 'pr-3.5 pl-2' : 'pl-3.5 pr-2'
+          }`}
         >
-          {/* Subtle realistic sheen overlay for dark theme */}
-          <div className="absolute inset-0 bg-gradient-to-tr from-white/[0.04] via-transparent to-white/[0.07] pointer-events-none" />
-
-          {/* Left 66% Information Area */}
-          <div className="w-[66%] h-full p-3 sm:p-3.5 flex flex-col justify-between relative z-10">
-            {/* Header Row: Seal + Texas Wordmark */}
-            <div className="flex items-center gap-2">
-              <UTAustinSealSVG className="w-9 h-9 flex-shrink-0" isDark={true} />
-              <div className="flex flex-col min-w-0 pr-1">
-                <span className="font-serif font-black text-[#FF7A00] text-[22px] sm:text-[23px] leading-none tracking-wider uppercase">
-                  {mainTitle}
-                </span>
-                <span className="font-serif text-[8.5px] text-slate-300 leading-tight font-medium tracking-normal mt-0.5 truncate">
-                  {uFull}
-                </span>
-              </div>
-            </div>
-
-            {/* Student Information - proportioned and evenly distributed vertically */}
-            <div className="flex-1 flex flex-col justify-evenly py-1 my-0.5">
-              <div>
-                <h2 className={`font-sans font-black text-[#FF7A00] ${nameSizeClass} tracking-wide uppercase break-words`}>
-                  {rawName}
-                </h2>
-                <p className="font-sans font-bold text-[10px] sm:text-[10.5px] text-slate-200 uppercase tracking-widest mt-0.5">
-                  {statusText}
-                </p>
-              </div>
-
-              <div className="font-mono text-[10px] sm:text-[10.5px] font-bold text-white tracking-wider flex items-center gap-2.5">
-                <span>{campusCode}</span>
-                <span>{displayStudentId}</span>
-              </div>
-
-              <div className="flex items-center gap-1.5 text-[9px] sm:text-[9.5px] font-sans font-bold text-slate-200 leading-tight">
-                <span className="tracking-wider text-slate-400 font-semibold">VALID THROUGH:</span>
-                <span className="font-mono font-bold text-white">{validThroughFormatted}</span>
-              </div>
-
-              <div className="flex items-center gap-1.5 text-[9px] sm:text-[9.5px] font-sans font-bold text-slate-200 leading-tight">
-                <span className="tracking-wider text-slate-400 font-semibold">ACADEMIC YEAR:</span>
-                <span className="font-mono font-bold text-white">{academicYearFormatted}</span>
-              </div>
-            </div>
-
-            {/* Barcode at bottom left */}
-            <div className="pt-1 w-[98%]">
-              <T1Barcode value={displayStudentId} className="w-full h-5" fill="#FFFFFF" />
+          {/* Header Row: Circular Heraldic Seal + Burnt-Orange Serif Wordmark + Full School Name */}
+          <div
+            className={`flex items-center gap-2 pb-1.5 border-b min-w-0 ${
+              isT1Dark ? 'border-[#FF7A00]/25' : 'border-[#BF5700]/20'
+            }`}
+          >
+            {studentInfo.logo ? (
+              <img
+                src={studentInfo.logo}
+                alt="School Seal"
+                className="w-9 h-9 object-contain flex-shrink-0"
+                referrerPolicy="no-referrer"
+              />
+            ) : (
+              <UTAustinSealSVG className="w-9 h-9 flex-shrink-0" isDark={isT1Dark} idPrefix="t1-front-seal" />
+            )}
+            <div className="flex-1 flex flex-col min-w-0">
+              <SingleLineText
+                fontSize={mainTitle.length > 10 ? 17.5 : 21}
+                minFontSize={11.5}
+                className={`font-serif font-black leading-none tracking-wider uppercase text-left ${
+                  isT1Dark ? 'text-[#FF7A00]' : 'text-[#BF5700]'
+                }`}
+              >
+                {mainTitle}
+              </SingleLineText>
+              <SingleLineText
+                fontSize={8.5}
+                minFontSize={6.8}
+                className={`font-serif font-semibold leading-snug tracking-normal mt-0.5 text-left ${
+                  isT1Dark ? 'text-slate-300' : 'text-neutral-700'
+                }`}
+              >
+                {uFull}
+              </SingleLineText>
             </div>
           </div>
 
-          {/* Right 34% Portrait Photo Area */}
-          <div className="w-[34%] h-full p-2.5 sm:p-3 pl-0 flex items-center justify-center relative z-10">
-            <div className="w-full h-full max-h-[115px] sm:max-h-[120px] max-w-[85px] sm:max-w-[90px] rounded-[3px] overflow-hidden bg-slate-800 border border-slate-700 shadow-md">
+          {/* Student Identity Details */}
+          <div className="flex-1 flex flex-col justify-evenly py-1 min-w-0">
+            {/* Student Name + Role / Program */}
+            <div className="min-w-0">
+              <SingleLineText
+                fontSize={14.5}
+                minFontSize={9.5}
+                className={`font-sans font-black tracking-wide uppercase leading-snug text-left ${
+                  isT1Dark ? 'text-[#FF7A00]' : 'text-[#BF5700]'
+                }`}
+              >
+                {rawName}
+              </SingleLineText>
+              <SingleLineText
+                fontSize={8.8}
+                minFontSize={7.2}
+                className={`font-sans font-bold leading-snug text-left mt-0.5 ${
+                  isT1Dark ? 'text-slate-200' : 'text-neutral-800'
+                }`}
+              >
+                {courseLabel ? `${roleLabel}  ·  ${courseLabel}` : roleLabel}
+              </SingleLineText>
+            </div>
+
+            {/* Monospace Student ID Line */}
+            <div className="min-w-0">
+              <span
+                className={`block text-[5.5px] font-bold uppercase tracking-[0.14em] leading-none ${
+                  isT1Dark ? 'text-slate-400' : 'text-neutral-500'
+                }`}
+              >
+                STUDENT ID
+              </span>
+              <SingleLineText
+                fontSize={10.5}
+                minFontSize={8}
+                className={`font-mono font-extrabold tabular-nums tracking-wider leading-snug text-left mt-0.5 ${
+                  isT1Dark ? 'text-white' : 'text-neutral-900'
+                }`}
+              >
+                {displayIdLine}
+              </SingleLineText>
+            </div>
+
+            {/* Paired Metadata Row: VALID THRU & ACADEMIC YEAR (Tabular Monospace) */}
+            <div className="flex items-center gap-4 min-w-0">
+              <div className="flex flex-col flex-shrink-0">
+                <span
+                  className={`text-[5.5px] font-bold uppercase tracking-[0.12em] leading-none ${
+                    isT1Dark ? 'text-slate-400' : 'text-neutral-500'
+                  }`}
+                >
+                  VALID THRU
+                </span>
+                <span
+                  className={`font-mono font-extrabold text-[10.5px] tabular-nums leading-snug mt-0.5 ${
+                    isT1Dark ? 'text-white' : 'text-neutral-950'
+                  }`}
+                >
+                  {validThroughFormatted}
+                </span>
+              </div>
+
+              <div
+                className={`w-[1px] h-5 flex-shrink-0 ${
+                  isT1Dark ? 'bg-slate-700' : 'bg-neutral-300'
+                }`}
+              />
+
+              <div className="flex flex-col min-w-0">
+                <span
+                  className={`text-[5.5px] font-bold uppercase tracking-[0.12em] leading-none ${
+                    isT1Dark ? 'text-slate-400' : 'text-neutral-500'
+                  }`}
+                >
+                  ACADEMIC YEAR
+                </span>
+                <span
+                  className={`font-mono font-extrabold text-[10.5px] tabular-nums leading-snug mt-0.5 ${
+                    isT1Dark ? 'text-white' : 'text-neutral-950'
+                  }`}
+                >
+                  {academicYearFormatted}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Wide Scannable Code 128 Barcode */}
+          <div className="pt-0.5 w-full overflow-hidden flex-shrink-0">
+            <T1Barcode value={barcodeValue} className="w-full h-[20px]" fill={isT1Dark ? '#FFFFFF' : '#1F2421'} />
+          </div>
+        </div>
+
+        {/* Portrait Photo Column (~34%) */}
+        <div
+          className={`w-[104px] h-full pt-3.5 pb-2.5 flex flex-col items-center justify-center relative z-10 flex-shrink-0 ${
+            isAvatarLeft ? 'pl-3 pr-1' : 'pr-3 pl-1'
+          }`}
+        >
+          <div
+            className={`w-[86px] h-[112px] p-[2.5px] rounded-[4px] border flex-shrink-0 ${
+              isT1Dark
+                ? 'bg-slate-800 border-[#FF7A00]/45 shadow-md'
+                : 'bg-white border-[#BF5700]/35 shadow-sm'
+            }`}
+          >
+            <div
+              className={`w-full h-full rounded-[2px] overflow-hidden ${
+                isT1Dark ? 'bg-slate-900' : 'bg-[#D7E2EC]'
+              }`}
+            >
               <img
-                src={studentInfo.photo || '/assets/avatars/female_1.webp'} onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/female_1.webp'; }}
+                src={studentInfo.photo || '/assets/avatars/female_1.webp'}
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = '/assets/avatars/female_1.webp';
+                }}
                 alt={rawName}
-                className="w-full h-full object-cover object-center"
+                className="w-full h-full object-cover object-top"
                 referrerPolicy="no-referrer"
               />
             </div>
           </div>
-        </div>
-      );
-    }
 
-    return (
-      <div 
-        ref={ref} 
-        className="id-card-container shadow-xl bg-[#FAF8F5] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex flex-row justify-between text-neutral-900"
-      >
-        {/* Subtle realistic sheen overlay */}
-        <div className="absolute inset-0 bg-gradient-to-tr from-black/[0.015] via-transparent to-white/40 pointer-events-none" />
-
-        {/* Left 65% Information Area */}
-        <div className="w-[66%] h-full p-3 sm:p-3.5 flex flex-col justify-between relative z-10">
-          {/* Header Row: Seal + Texas Wordmark */}
-          <div className="flex items-center gap-2">
-            <UTAustinSealSVG className="w-9 h-9 flex-shrink-0" isDark={false} />
-            <div className="flex flex-col min-w-0 pr-1">
-              <span className="font-serif font-black text-[#BF5700] text-[22px] sm:text-[23px] leading-none tracking-wider uppercase">
-                {mainTitle}
-              </span>
-              <span className="font-serif text-[8.5px] text-neutral-800 leading-tight font-medium tracking-normal mt-0.5 truncate">
-                {uFull}
-              </span>
-            </div>
-          </div>
-
-          {/* Student Information - proportioned and evenly distributed vertically to eliminate dead space */}
-          <div className="flex-1 flex flex-col justify-evenly py-1 my-0.5">
-            <div>
-              <h2 className={`font-sans font-black text-[#BF5700] ${nameSizeClass} tracking-wide uppercase break-words`}>
-                {rawName}
-              </h2>
-              <p className="font-sans font-bold text-[10px] sm:text-[10.5px] text-neutral-800 uppercase tracking-widest mt-0.5">
-                {statusText}
-              </p>
-            </div>
-
-            <div className="font-mono text-[10px] sm:text-[10.5px] font-bold text-neutral-900 tracking-wider flex items-center gap-2.5">
-              <span>{campusCode}</span>
-              <span>{displayStudentId}</span>
-            </div>
-
-            <div className="flex items-center gap-1.5 text-[9px] sm:text-[9.5px] font-sans font-bold text-neutral-800 leading-tight">
-              <span className="tracking-wider text-neutral-600 font-semibold">VALID THROUGH:</span>
-              <span className="font-mono font-bold text-neutral-900">{validThroughFormatted}</span>
-            </div>
-
-            <div className="flex items-center gap-1.5 text-[9px] sm:text-[9.5px] font-sans font-bold text-neutral-800 leading-tight">
-              <span className="tracking-wider text-neutral-600 font-semibold">ACADEMIC YEAR:</span>
-              <span className="font-mono font-bold text-neutral-900">{academicYearFormatted}</span>
-            </div>
-          </div>
-
-          {/* Barcode at bottom left */}
-          <div className="pt-1 w-[98%]">
-            <T1Barcode value={displayStudentId} className="w-full h-5" fill="#1F2421" />
-          </div>
-        </div>
-
-        {/* Right 34% Portrait Photo Area */}
-        <div className="w-[34%] h-full p-2.5 sm:p-3 pl-0 flex items-center justify-center relative z-10">
-          <div className="w-full h-full max-h-[115px] sm:max-h-[120px] max-w-[85px] sm:max-w-[90px] rounded-[3px] overflow-hidden bg-[#C8D8E6] border border-neutral-300 shadow-[inset_0_1px_2px_rgba(0,0,0,0.12)]">
-            <img
-              src={studentInfo.photo || '/assets/avatars/female_1.webp'} onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/female_1.webp'; }}
-              alt={rawName}
-              className="w-full h-full object-cover object-center"
-              referrerPolicy="no-referrer"
-            />
-          </div>
+          {/* Crisp Signature Burnt-Orange Rule Beneath Portrait */}
+          <div
+            className={`w-[86px] h-[2.5px] rounded-full mt-2 flex-shrink-0 ${
+              isT1Dark ? 'bg-[#FF7A00]/80' : 'bg-[#BF5700]/75'
+            }`}
+          />
         </div>
       </div>
     );
@@ -2006,7 +2406,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
 
   // Westdale Card Design Template (Front View)
   if (template === 'westdale') {
-    const uRaw = (studentInfo.universityName || 'WESTDALE').trim().toUpperCase();
+    const uRaw = formatCardSchoolTitle(studentInfo.universityName, 'WESTDALE').toUpperCase();
     let westdaleTitle = uRaw;
     if (uRaw.includes('SECONDARY SCHOOL')) {
       westdaleTitle = uRaw.replace('SECONDARY SCHOOL', '').trim();
@@ -2125,7 +2525,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
 
   // D2 Card Design Template (Front View - Northwood Academy Style)
   if (template === 'd2') {
-    const uLabel = (studentInfo.universityName || 'NORTHWOOD ACADEMY').trim().toUpperCase();
+    const uLabel = formatCardSchoolTitle(studentInfo.universityName, 'NORTHWOOD ACADEMY').toUpperCase();
 
     let uniFontSize = '18px';
     let uniTracking = '-0.01em';
@@ -2240,7 +2640,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
 
   // D1 Card Design Template (Front View)
   if (template === 'd1') {
-    const uLabel = (studentInfo.universityName || 'SHEPHERD SCHOOL').trim().toUpperCase();
+    const uLabel = formatCardSchoolTitle(studentInfo.universityName, 'SHEPHERD SCHOOL').toUpperCase();
 
     let uniFontSize = '15px';
     let uniTracking = '0.01em';
@@ -2383,7 +2783,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
 
   // Shepherd School / Classic Parchment Template (Front View)
   if (template === 'shepherd') {
-    const uLabel = (studentInfo.universityName || 'SHEPHERD SCHOOL').trim().toUpperCase();
+    const uLabel = formatCardSchoolTitle(studentInfo.universityName, 'SHEPHERD SCHOOL').toUpperCase();
 
     let uniFontSize = '21px';
     let uniTracking = '0.02em';
@@ -2441,6 +2841,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
     }
 
     const expDate = studentInfo.validUntil || '05/2028';
+    const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
 
     return (
       <div ref={ref} className="id-card-container shadow-xl bg-[#F8F6ED] overflow-hidden relative rounded-xl border-2 border-[#2B5842] flex flex-col font-sans select-none animate-in fade-in duration-300">
@@ -2452,7 +2853,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
             <ShepherdShieldLogo className="w-11 h-13" />
           </div>
 
-          {/* Center / Right: School Name & Address */}
+          {/* Center / Right: School Name, Address & Card Title */}
           <div className="flex-1 flex flex-col items-center justify-center text-center overflow-hidden px-1">
             <h1 
               style={{ fontSize: uniFontSize, letterSpacing: uniTracking }}
@@ -2466,6 +2867,9 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
             >
               {addressText}
             </p>
+            <p className="font-sans font-extrabold tracking-[0.16em] text-[#2B5842] uppercase whitespace-nowrap leading-none mt-1 text-[7px]">
+              STUDENT IDENTIFICATION CARD
+            </p>
           </div>
         </div>
 
@@ -2473,9 +2877,9 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
         <div className="w-full border-t-2 border-[#2B5842]" />
 
         {/* MAIN BODY AREA */}
-        <div className="flex-1 flex px-4 pt-3 pb-1 justify-between items-start relative z-10">
-          {/* Left Side: Student Details */}
-          <div className="flex-1 flex flex-col justify-start overflow-hidden pr-2 pt-1">
+        <div className={`flex-1 flex ${isAvatarLeft ? 'flex-row-reverse' : 'flex-row'} px-4 pt-3 pb-1 justify-between items-start relative z-10`}>
+          {/* Student Details */}
+          <div className={`flex-1 flex flex-col justify-start overflow-hidden ${isAvatarLeft ? 'pl-2' : 'pr-2'} pt-1`}>
             {/* Student Name */}
             <h2 
               style={{ fontSize: nameFontSize, letterSpacing: nameTracking }}
@@ -2496,14 +2900,18 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
               <div className="flex-1 h-[1px] bg-[#2B5842]" />
             </div>
 
-            {/* Expiry Date */}
-            <p className="font-sans font-extrabold text-[#2B5842] uppercase text-[11.5px] tracking-wider leading-none mt-2">
-              EXPIRES: {expDate}
-            </p>
+            {/* Valid Through Date */}
+            <SingleLineText
+              fontSize={11}
+              minFontSize={7}
+              className="font-sans font-extrabold text-[#2B5842] uppercase tracking-wider leading-none mt-2 text-left"
+            >
+              VALID THROUGH: {expDate}
+            </SingleLineText>
           </div>
 
-          {/* Right Side: Photo with 2px Dark Green Frame & Light Grey Background */}
-          <div className="flex-shrink-0 ml-2">
+          {/* Photo with 2px Dark Green Frame & Light Grey Background */}
+          <div className={`flex-shrink-0 ${isAvatarLeft ? 'mr-2' : 'ml-2'}`}>
             <div className="w-[102px] h-[126px] bg-[#E0E0E0] border-2 border-[#2B5842] rounded-md overflow-hidden shadow-sm">
               <img 
                 src={studentInfo.photo || '/assets/avatars/female_1.webp'} onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/female_1.webp'; }} 
@@ -2527,7 +2935,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
 
   // Northfield Template (Front View)
   if (template === 'northfield') {
-    const uLabel = (studentInfo.universityName || 'NORTHFIELD UNIVERSITY').trim().toUpperCase();
+    const uLabel = formatCardSchoolTitle(studentInfo.universityName, 'NORTHFIELD UNIVERSITY').toUpperCase();
     const maxTextLen = uLabel.length;
     
     // Scale school name font size dynamically for maximum legibility without overflow

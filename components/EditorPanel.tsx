@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { StudentInfo, IdCardTemplate, ToastType, GenerationHistoryItem } from '../types';
 import InputField from './InputField';
-import { getRandomValidUntilDate } from '../lib/sampleData';
+import { getRandomValidUntilDate, formatCardSchoolTitle } from '../lib/sampleData';
 import { GenerationHistory } from './GenerationHistory';
 import { QRCodeGenerator } from './QRCodeGenerator';
 import {
@@ -269,7 +269,13 @@ const SCHOOL_DATA = {
         'Leeds School of Art',
         'Bath School of Art',
         'Hull School of Art',
-        'Oxford School of Art'
+        'Oxford School of Art',
+        'Mayfield Girls',
+        'Mayfield School (Portsmouth)',
+        'Mayfield School (Whitehaven)',
+        'Mayfield School (Dagenham)',
+        'Mayfield School (Ilford)',
+        'Mayfield School (Birmingham)'
     ],
     'Kenya': [
         'Kenya Medical Training College (Kakamega)',
@@ -398,7 +404,24 @@ const SCHOOL_DATA = {
         'Hiloza',
         'Ecole Kienz',
         'MFR Vernines',
-        'Next Advance'
+        'Next Advance',
+        'School of Arts and Technology',
+        'School of Art of Lorraine',
+        'College Le college autrement',
+        'SAAN College',
+        'Wani College',
+        'Plum College',
+        'Yate College',
+        'Titan College',
+        'Bebel College',
+        'Collège Titan',
+        'Paris School of Business',
+        'EKLYA School of Business',
+        'National School of Business',
+        'IGENSIA School of Business',
+        'Rennes School of Business',
+        'School of La Monne',
+        'School Of La Fraternité'
     ],
     'Italy': [
         'Università di Bologna',
@@ -669,8 +692,9 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
   };
 
   const handleCopySchool = () => {
-    if (studentInfo.universityName) {
-      navigator.clipboard.writeText(studentInfo.universityName)
+    const cleanSchoolName = formatCardSchoolTitle(studentInfo.universityName);
+    if (cleanSchoolName) {
+      navigator.clipboard.writeText(cleanSchoolName)
         .then(() => showToast("School name copied to clipboard!", "success"))
         .catch(() => showToast("Failed to copy school name.", "error"));
     }
@@ -1166,7 +1190,7 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
         )}
 
         {/* One-Click Switch Avatar Side Button */}
-        {(template === 'utas' || template === 'eastbridge' || template === 'durham' || template === 'brunel' || template === 'hws' || template === 'hcu' || template === 'nsu' || template === 'glasgow' || template === 'williampenn' || template === 'stanford' || template === 'modern' || template === 'm1' || template === 'm2' || template === 'm3' || template === 'm4' || template === 'm5' || template === 'm6' || template === 'm7') && (
+        {(template === 'shepherd' || template === 'utas' || template === 'eastbridge' || template === 'durham' || template === 'brunel' || template === 'hws' || template === 'hcu' || template === 'nsu' || template === 'glasgow' || template === 'williampenn' || template === 'stanford' || template === 'modern' || template === 'g1' || template === 'g2' || template === 'g3' || template === 'g4' || template === 'm1' || template === 'm2' || template === 'm3' || template === 'm4' || template === 'm5' || template === 'm6' || template === 'm7') && (
           <div className={`mt-3 p-3 rounded-xl border flex flex-col sm:flex-row items-center justify-between gap-3 animate-in fade-in duration-200 ${
             isDark ? 'bg-zinc-900/90 border-zinc-800' : 'bg-indigo-50/70 border-indigo-200'
           }`}>

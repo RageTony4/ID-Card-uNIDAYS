@@ -19,6 +19,9 @@ interface PreviewPanelProps {
   autoTrigger?: number;
   setActiveTab: (tab: 'edit' | 'preview') => void;
   activeTab: 'edit' | 'preview';
+  onGenerateSample?: () => void;
+  onGenerateAiAvatarNow?: () => void;
+  isGeneratingAvatar?: boolean;
 }
 
 const MOCKUP_SCENES = [
@@ -70,7 +73,10 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
   showToast, 
   autoTrigger = 0, 
   setActiveTab, 
-  activeTab 
+  activeTab,
+  onGenerateSample,
+  onGenerateAiAvatarNow,
+  isGeneratingAvatar = false
 }) => {
   const frontCardRef = useRef<HTMLDivElement>(null);
   const backCardRef = useRef<HTMLDivElement>(null);
@@ -93,8 +99,20 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
 
   // Cropper Modal State
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isFullscreenPreviewOpen, setIsFullscreenPreviewOpen] = useState(false);
   const editorImageRef = useRef<HTMLImageElement>(null);
   const cropperRef = useRef<any>(null);
+
+  useEffect(() => {
+    if (!isFullscreenPreviewOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsFullscreenPreviewOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isFullscreenPreviewOpen]);
 
   // Filename Option State ('id' or 'name')
   const [fileNameOption, setFileNameOption] = useState<'id' | 'name'>('id');
@@ -424,6 +442,46 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
     }
   };
 
+  const handleDownloadFullImage = async () => {
+    if (!mockupImage) return;
+    try {
+      showToast("Preparing full image download...", "info");
+      let downloadUrl = mockupImage;
+      let ext: 'png' | 'jpg' = 'png';
+
+      if (mockupImage.startsWith('data:image/jpeg') || mockupImage.startsWith('data:image/jpg')) {
+        ext = 'jpg';
+      } else if (!mockupImage.startsWith('data:image/png')) {
+        const img = editorImageRef.current && editorImageRef.current.complete
+          ? editorImageRef.current
+          : await loadImage(mockupImage);
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || img.width || 1200;
+        canvas.height = img.naturalHeight || img.height || 900;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          showToast("Could not prepare full image for download.", "error");
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        downloadUrl = canvas.toDataURL('image/png');
+        ext = 'png';
+      }
+
+      const fileName = getExportFileName(undefined, ext, false);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast("Full image downloaded!", "success");
+    } catch (err) {
+      console.error("Failed to download full image:", err);
+      showToast("Error downloading full image.", "error");
+    }
+  };
+
   const handleReferenceUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -695,7 +753,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
       )}
 
       {/* One-Click Avatar Side Switcher */}
-      {(template === 'utas' || template === 'eastbridge' || template === 'durham' || template === 'brunel' || template === 'hws' || template === 'hcu' || template === 'nsu' || template === 'glasgow' || template === 'williampenn' || template === 'stanford' || template === 'modern' || template === 'm1' || template === 'm2' || template === 'm3' || template === 'm4' || template === 'm5' || template === 'm6' || template === 'm7') && (
+      {(template === 'shepherd' || template === 'utas' || template === 'eastbridge' || template === 'durham' || template === 'brunel' || template === 'hws' || template === 'hcu' || template === 'nsu' || template === 'glasgow' || template === 'williampenn' || template === 'stanford' || template === 'byu' || template === 'modern' || template === 't1' || template === 't2' || template === 't3' || template === 'm1' || template === 'm2' || template === 'm3' || template === 'm4' || template === 'm5' || template === 'm6' || template === 'm7') && (
         <div className={`mb-5 p-1.5 px-3 rounded-full border flex items-center gap-3 shadow-xs transition-all animate-in fade-in duration-200 ${
           isDark ? 'bg-zinc-900/90 border-zinc-800' : 'bg-white/90 border-neutral-300 backdrop-blur-sm'
         }`}>
@@ -792,11 +850,23 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
         <button onClick={handleCopySchool} className="modern-button text-xs">
           Copy School
         </button>
-        <button onClick={() => handleDownloadImage('front', 'jpg')} className="modern-button-purple text-xs font-semibold">
-          Download Front JPG (iPhone EXIF)
+        <button
+          type="button"
+          onClick={onGenerateSample}
+          disabled={isGeneratingAvatar || !onGenerateSample}
+          className="modern-button-green text-xs font-semibold disabled:opacity-60 disabled:cursor-wait"
+          title="Randomize student details directly from preview"
+        >
+          {isGeneratingAvatar ? 'Generating AI Face...' : 'Randomize Data'}
         </button>
-        <button onClick={() => handleDownloadImage('back', 'jpg')} className="modern-button-purple text-xs font-semibold">
-          Download Back JPG (iPhone EXIF)
+        <button
+          type="button"
+          onClick={onGenerateAiAvatarNow}
+          disabled={isGeneratingAvatar || !onGenerateAiAvatarNow}
+          className="modern-button-purple text-xs font-semibold disabled:opacity-60 disabled:cursor-wait"
+          title="Generate a new AI avatar face matching the current student"
+        >
+          {isGeneratingAvatar ? 'Generating Face...' : 'Generate Avatar Face'}
         </button>
         <button onClick={() => handleDownloadImage('front', 'png')} className="modern-button text-xs">
           Front PNG
@@ -982,7 +1052,14 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
                     </button>
                 </div>
                 <div className={`rounded-lg overflow-hidden shadow-lg border transition-colors duration-300 ${isDark ? 'border-zinc-800' : 'border-gray-200'}`}>
-                    <img src={mockupImage} alt="AI Mockup" className="w-full h-auto" referrerPolicy="no-referrer" />
+                    <img
+                        src={mockupImage}
+                        alt="AI Mockup"
+                        onClick={() => setIsFullscreenPreviewOpen(true)}
+                        title="Click to view full screen"
+                        className="w-full h-auto cursor-zoom-in"
+                        referrerPolicy="no-referrer"
+                    />
                 </div>
             </div>
         )}
@@ -1059,15 +1136,57 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
                              Download PNG
                          </button>
                          <button 
-                             onClick={() => handleDownloadCrop('iphone_jpg')} 
+                             onClick={handleDownloadFullImage} 
                              className="modern-button-purple text-xs px-5 py-2 font-bold shadow-md flex items-center gap-1.5"
                          >
-                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                             Download iPhone Photo (.JPG)
+                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                             Download Full Image
                          </button>
                      </div>
                 </div>
             </div>
+        </div>
+      )}
+
+      {isFullscreenPreviewOpen && mockupImage && (
+        <div
+          onClick={() => setIsFullscreenPreviewOpen(false)}
+          className="fixed inset-0 z-[60] bg-black/95 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150 cursor-zoom-out"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="fixed top-4 right-4 z-10 flex items-center gap-2"
+          >
+            <button
+              type="button"
+              onClick={handleDownloadFullImage}
+              className="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold backdrop-blur-md border border-white/15 transition-colors flex items-center gap-1.5 cursor-pointer"
+              title="Download Full Image"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              Download
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsFullscreenPreviewOpen(false)}
+              className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white backdrop-blur-md border border-white/15 transition-colors cursor-pointer"
+              aria-label="Close full screen preview"
+              title="Close (Esc)"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <img
+            src={mockupImage}
+            alt="AI Mockup Full Screen"
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-[96vw] max-h-[94vh] w-auto h-auto object-contain rounded-lg shadow-2xl select-none cursor-default"
+            referrerPolicy="no-referrer"
+          />
         </div>
       )}
     </div>

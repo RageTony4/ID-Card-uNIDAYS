@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { StudentInfo, ToastMessage, ToastType, IdCardTemplate, GenerationHistoryItem } from './types';
 import EditorPanel from './components/EditorPanel';
 import PreviewPanel from './components/PreviewPanel';
@@ -12,7 +12,9 @@ import {
   AvatarGenderOption,
   GeneratedAvatarItem,
   RECRAFT_FREE_CUTOFF,
-  generateUniqueStudentAvatar
+  generateUniqueStudentAvatar,
+  inferNameGender,
+  inferStudentGender
 } from './lib/avatarGenerator';
 
 const App: React.FC = () => {
@@ -92,9 +94,10 @@ const App: React.FC = () => {
   });
 
   const [aiAvatarGender, setAiAvatarGender] = useState<AvatarGenderOption>(() => {
-    const saved = localStorage.getItem('id_gen_ai_avatar_gender');
-    return (saved === 'random' || saved === 'male' || saved === 'female') ? saved : 'random';
+    return inferStudentGender(studentInfo);
   });
+
+  const hasManualGenderOverrideRef = useRef<boolean>(false);
 
   const [isGeneratingAvatar, setIsGeneratingAvatar] = useState<boolean>(false);
 
@@ -465,14 +468,24 @@ const App: React.FC = () => {
     setTheme(prev => prev === 'light' ? 'dark' : 'light');
   };
 
-  const triggerAiAvatarForStudent = async (targetStudent: StudentInfo, tpl?: IdCardTemplate): Promise<StudentInfo> => {
+  const handleAiAvatarGenderChange = (nextGender: AvatarGenderOption) => {
+    hasManualGenderOverrideRef.current = true;
+    setAiAvatarGender(nextGender);
+  };
+
+  const triggerAiAvatarForStudent = async (
+    targetStudent: StudentInfo,
+    tpl?: IdCardTemplate,
+    genderOverride?: AvatarGenderOption
+  ): Promise<StudentInfo> => {
     setIsGeneratingAvatar(true);
     try {
+      const effectiveGender = genderOverride ?? aiAvatarGender;
       const generated = await generateUniqueStudentAvatar(
         targetStudent,
         aiAvatarBg,
         aiAvatarProvider,
-        aiAvatarGender
+        effectiveGender
       );
       const updatedWithFace: StudentInfo = {
         ...targetStudent,
@@ -539,7 +552,9 @@ const App: React.FC = () => {
     
     // If the university is changed, auto-populate details for the selected school while keeping the student's name (and dates if locked)
     if (name === 'universityName') {
-      const newInfo = generateRandomStudentInfo(value);
+      const preservedGender = isNameLocked ? inferStudentGender(studentInfo) : undefined;
+      const newInfo = generateRandomStudentInfo(value, preservedGender);
+      const nextGender = studentInfo.gender || newInfo.gender;
 
       const updatedInfo: StudentInfo = { 
         ...newInfo, 
@@ -548,14 +563,32 @@ const App: React.FC = () => {
         validUntil: isDateLocked ? studentInfo.validUntil : newInfo.validUntil,
         dob: isDateLocked ? studentInfo.dob : newInfo.dob,
         photo: studentInfo.photo || newInfo.photo,
+        gender: nextGender,
         logo: null
       };
+
+      let effectiveAiGender = aiAvatarGender;
+      if (!hasManualGenderOverrideRef.current && nextGender) {
+        effectiveAiGender = nextGender;
+        setAiAvatarGender(nextGender);
+      }
 
       setStudentInfo(updatedInfo);
       recordGeneration(updatedInfo, template);
 
       if (isAiAvatarEnabled) {
-        triggerAiAvatarForStudent(updatedInfo, template);
+        triggerAiAvatarForStudent(updatedInfo, template, effectiveAiGender);
+      }
+    } else if (name === 'studentName') {
+      const detected = inferNameGender(value);
+      setStudentInfo(prev => ({
+        ...prev,
+        studentName: value,
+        gender: detected ?? prev.gender
+      }));
+      if (detected) {
+        hasManualGenderOverrideRef.current = false;
+        setAiAvatarGender(detected);
       }
     } else {
       setStudentInfo(prev => ({ ...prev, [name]: value }));
@@ -589,21 +622,59 @@ const App: React.FC = () => {
     recordGeneration(studentInfo, newTemplate);
   };
 
+  const detectPhotoGender = (url: string): 'male' | 'female' | null => {
+    const matchedGenerated = generatedAvatars.find(item => item.url === url);
+    if (matchedGenerated) return matchedGenerated.gender;
+    const lower = url.toLowerCase();
+    if (lower.includes('female_')) return 'female';
+    if (lower.includes('male_') || lower.includes('t3_headshot')) return 'male';
+    try {
+      const rawFemale = localStorage.getItem('id_gen_saved_female_avatars');
+      if (rawFemale && JSON.parse(rawFemale).includes(url)) return 'female';
+      const rawMale = localStorage.getItem('id_gen_saved_male_avatars');
+      if (rawMale && JSON.parse(rawMale).includes(url)) return 'male';
+    } catch {
+      // ignore storage read error
+    }
+    return null;
+  };
+
   const handlePhotoSelect = (url: string) => {
-    setStudentInfo(prev => ({ ...prev, photo: url }));
+    const photoGender = detectPhotoGender(url);
+    setStudentInfo(prev => ({
+      ...prev,
+      photo: url,
+      gender: photoGender ?? prev.gender
+    }));
+    if (photoGender) {
+      hasManualGenderOverrideRef.current = false;
+      setAiAvatarGender(photoGender);
+    }
   };
 
   const handleGenerateSample = async () => {
-    const newInfo = generateRandomStudentInfo(studentInfo.universityName);
+    const lockedGender = isNameLocked ? inferStudentGender(studentInfo) : undefined;
+    const newInfo = generateRandomStudentInfo(studentInfo.universityName, lockedGender);
     const finalName = isNameLocked ? studentInfo.studentName : newInfo.studentName;
+    const finalGender = isNameLocked ? (lockedGender || inferStudentGender(newInfo)) : inferStudentGender(newInfo);
     const finalInfo: StudentInfo = { 
       ...newInfo, 
       studentName: finalName,
       issueDate: isDateLocked ? studentInfo.issueDate : newInfo.issueDate,
       validUntil: isDateLocked ? studentInfo.validUntil : newInfo.validUntil,
       dob: isDateLocked ? studentInfo.dob : newInfo.dob,
+      gender: finalGender,
       logo: null
     };
+
+    let targetAiGender: AvatarGenderOption;
+    if (!isNameLocked || !hasManualGenderOverrideRef.current) {
+      hasManualGenderOverrideRef.current = false;
+      targetAiGender = finalGender;
+      setAiAvatarGender(finalGender);
+    } else {
+      targetAiGender = aiAvatarGender;
+    }
 
     setStudentInfo(finalInfo);
     recordGeneration(finalInfo, template);
@@ -630,21 +701,33 @@ const App: React.FC = () => {
     }
 
     if (isAiAvatarEnabled) {
-      await triggerAiAvatarForStudent(finalInfo, template);
+      await triggerAiAvatarForStudent(finalInfo, template, targetAiGender);
     }
   };
 
   const handleAutoTrigger = async () => {
-    const newInfo = generateRandomStudentInfo(studentInfo.universityName);
+    const lockedGender = isNameLocked ? inferStudentGender(studentInfo) : undefined;
+    const newInfo = generateRandomStudentInfo(studentInfo.universityName, lockedGender);
     const finalName = isNameLocked ? studentInfo.studentName : newInfo.studentName;
+    const finalGender = isNameLocked ? (lockedGender || inferStudentGender(newInfo)) : inferStudentGender(newInfo);
     let finalInfo: StudentInfo = { 
       ...newInfo, 
       studentName: finalName,
       issueDate: isDateLocked ? studentInfo.issueDate : newInfo.issueDate,
       validUntil: isDateLocked ? studentInfo.validUntil : newInfo.validUntil,
       dob: isDateLocked ? studentInfo.dob : newInfo.dob,
+      gender: finalGender,
       logo: null
     };
+
+    let targetAiGender: AvatarGenderOption;
+    if (!isNameLocked || !hasManualGenderOverrideRef.current) {
+      hasManualGenderOverrideRef.current = false;
+      targetAiGender = finalGender;
+      setAiAvatarGender(finalGender);
+    } else {
+      targetAiGender = aiAvatarGender;
+    }
 
     setStudentInfo(finalInfo);
     recordGeneration(finalInfo, template);
@@ -661,7 +744,7 @@ const App: React.FC = () => {
     }
 
     if (isAiAvatarEnabled) {
-      finalInfo = await triggerAiAvatarForStudent(finalInfo, template);
+      finalInfo = await triggerAiAvatarForStudent(finalInfo, template, targetAiGender);
     }
 
     setAutoTrigger(prev => prev + 1);
@@ -669,6 +752,9 @@ const App: React.FC = () => {
 
   const handleRestoreHistory = async (item: GenerationHistoryItem) => {
     setStudentInfo(item.studentInfo);
+    const restoredGender = inferStudentGender(item.studentInfo);
+    hasManualGenderOverrideRef.current = false;
+    setAiAvatarGender(restoredGender);
     if (item.template) {
       setTemplate(item.template);
     }
@@ -694,16 +780,27 @@ const App: React.FC = () => {
   return (
     <div className={`min-h-screen flex flex-col items-center justify-center p-0 md:p-4 transition-colors duration-300 ${theme === 'dark' ? 'bg-zinc-950' : 'bg-gray-100'}`}>
       {/* Mobile Tab Switcher */}
-      <div className="lg:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex bg-zinc-900/80 backdrop-blur-xl border border-white/10 rounded-full p-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.4)]">
+      <div className="lg:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1 max-w-[calc(100vw-24px)] bg-zinc-900/85 backdrop-blur-xl border border-white/10 rounded-full p-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.4)]">
         <button 
+          type="button"
           onClick={() => setActiveTab('edit')}
-          className={`px-8 py-2.5 rounded-full text-xs font-black uppercase tracking-widest transition-all duration-300 ${activeTab === 'edit' ? 'bg-white text-black shadow-lg scale-105' : 'text-zinc-500 hover:text-zinc-300'}`}
+          className={`px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-wider whitespace-nowrap transition-all duration-300 ${activeTab === 'edit' ? 'bg-white text-black shadow-lg scale-105' : 'text-zinc-400 hover:text-zinc-200'}`}
         >
           Edit
         </button>
         <button 
+          type="button"
+          onClick={handleGenerateSample}
+          disabled={isGeneratingAvatar}
+          className="px-4 py-2.5 rounded-full text-xs font-black uppercase tracking-wider whitespace-nowrap transition-all duration-200 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white shadow-md disabled:opacity-60 disabled:cursor-wait"
+          title="Randomize student data"
+        >
+          {isGeneratingAvatar ? 'Generating...' : 'Randomize Data'}
+        </button>
+        <button 
+          type="button"
           onClick={() => setActiveTab('preview')}
-          className={`px-8 py-2.5 rounded-full text-xs font-black uppercase tracking-widest transition-all duration-300 ${activeTab === 'preview' ? 'bg-white text-black shadow-lg scale-105' : 'text-zinc-500 hover:text-zinc-300'}`}
+          className={`px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-wider whitespace-nowrap transition-all duration-300 ${activeTab === 'preview' ? 'bg-white text-black shadow-lg scale-105' : 'text-zinc-400 hover:text-zinc-200'}`}
         >
           Preview
         </button>
@@ -733,7 +830,7 @@ const App: React.FC = () => {
             aiAvatarProvider={aiAvatarProvider}
             onAiAvatarProviderChange={setAiAvatarProvider}
             aiAvatarGender={aiAvatarGender}
-            onAiAvatarGenderChange={setAiAvatarGender}
+            onAiAvatarGenderChange={handleAiAvatarGenderChange}
             isGeneratingAvatar={isGeneratingAvatar}
             onGenerateAiAvatarNow={handleGenerateAiAvatarNow}
             generatedAvatars={generatedAvatars}
@@ -767,6 +864,9 @@ const App: React.FC = () => {
             autoTrigger={autoTrigger}
             setActiveTab={setActiveTab}
             activeTab={activeTab}
+            onGenerateSample={handleGenerateSample}
+            onGenerateAiAvatarNow={handleGenerateAiAvatarNow}
+            isGeneratingAvatar={isGeneratingAvatar}
           />
         </div>
       </div>

@@ -2,6 +2,7 @@ import React from 'react';
 import { StudentInfo } from '../../types';
 import { ScannableQRCode } from '../ScannableQRCode';
 import { ScannableBarcode } from '../ScannableBarcode';
+import { formatCardSchoolTitle } from '../../lib/sampleData';
 
 interface SainikTemplateProps {
   studentInfo: StudentInfo;
@@ -128,7 +129,7 @@ const CadetSilhouette = () => (
 );
 
 export const SainikTemplate: React.FC<SainikTemplateProps> = ({ studentInfo, side, forwardedRef }) => {
-  const schoolName = (studentInfo.universityName || 'SAINIK SCHOOL').trim().toUpperCase();
+  const schoolName = formatCardSchoolTitle(studentInfo.universityName, 'SAINIK SCHOOL').toUpperCase();
   const studentName = (studentInfo.studentName || 'ADITYA SINGH').trim().toUpperCase();
   const studentId = studentInfo.studentId || 'SS/2023/0456';
   const barcodeValue = `SSX${studentId.replace(/[^a-zA-Z0-9]/g, '').slice(-8) || '23VIII0456'}`;

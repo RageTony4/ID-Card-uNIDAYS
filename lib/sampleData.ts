@@ -1016,6 +1016,13 @@ const SCHOOL_ADDRESS_MAP: Record<string, { city: string, address: string, postco
   'Bath School of Art': { city: 'Bath, UK', address: 'Locksbrook Road, Bath', postcode: 'BA1 3EL', country: 'UK' },
   'Hull School of Art': { city: 'Lincoln, UK', address: 'Queens Gardens, Wilberforce Drive, Lincoln', postcode: 'HU1 3DG', country: 'UK' },
   'Oxford School of Art': { city: 'Oxford, UK', address: 'Headington Campus, Gipsy Lane, Oxford', postcode: 'OX3 0BP', country: 'UK' },
+  'Mayfield Girls': { city: 'Mayfield, East Sussex, UK', address: 'The Old Palace, High Street, Mayfield, East Sussex', postcode: 'TN20 6PH', country: 'UK' },
+  'Mayfield School (Portsmouth)': { city: 'Portsmouth, UK', address: 'Mayfield Road, North End, Portsmouth, Hampshire', postcode: 'PO2 0RH', country: 'UK' },
+  'Mayfield School (Whitehaven)': { city: 'Whitehaven, UK', address: 'Campus Whitehaven, Red Lonning, Whitehaven, Cumbria', postcode: 'CA28 8UG', country: 'UK' },
+  'Mayfield School (Dagenham)': { city: 'Dagenham, UK', address: 'Pedley Road, Dagenham, Essex', postcode: 'RM8 1XE', country: 'UK' },
+  'Mayfield School (Ilford)': { city: 'Ilford, UK', address: 'Pedley Road, Goodmayes, Ilford, Essex', postcode: 'RM8 1XE', country: 'UK' },
+  'Mayfield School (Birmingham)': { city: 'Birmingham, UK', address: 'Wheeler Street, Lozells, Birmingham', postcode: 'B19 2ET', country: 'UK' },
+  'Mayfield School': { city: 'Ilford, UK', address: 'Pedley Road, Goodmayes, Ilford, Essex', postcode: 'RM8 1XE', country: 'UK' },
   'University of Limerick': { city: 'Limerick, Ireland', address: 'Castletroy, Limerick', postcode: 'V94 T9PX', country: 'Ireland' },
   'University of Galway': { city: 'Galway, Ireland', address: 'University Rd, Galway', postcode: 'H91 TK33', country: 'Ireland' },
   'National University of Ireland': { city: 'Dublin, Ireland', address: '49 Merrion Square E, Dublin 2', postcode: 'D02 V632', country: 'Ireland' },
@@ -1140,6 +1147,23 @@ const SCHOOL_ADDRESS_MAP: Record<string, { city: string, address: string, postco
   'Ecole Kienz': { city: 'Marcq-en-Baroeul, France', address: '8 Rue de Marcq, Marcq-en-Baroeul', postcode: '59700', country: 'France' },
   'MFR Vernines': { city: 'Vernines, France', address: 'Le Bourg, Vernines', postcode: '63210', country: 'France' },
   'Next Advance': { city: 'Paris, France', address: '15 Rue de Paris, Paris', postcode: '75000', country: 'France' },
+  'School of Arts and Technology': { city: 'Paris, France', address: '10 Rue de Penthièvre, Paris', postcode: '75008', country: 'France' },
+  'School of Art of Lorraine': { city: 'Metz, France', address: '1 Rue de la Citadelle, Metz', postcode: '57000', country: 'France' },
+  'College Le college autrement': { city: 'Larmor-Baden, France', address: '2 Rue du Moulin, Larmor-Baden', postcode: '56870', country: 'France' },
+  'SAAN College': { city: 'Goyave, France', address: 'Route de Moreau, Goyave', postcode: '97128', country: 'France' },
+  'Wani College': { city: 'Houailou, France', address: 'BP 12, Route Territoriale, Houaïlou', postcode: '98816', country: 'France' },
+  'Plum College': { city: 'Mont-Dore, France', address: 'Rue des Écoles, Plum, Le Mont-Dore', postcode: '98809', country: 'France' },
+  'Yate College': { city: 'Yate, France', address: 'Route Tribale, Yaté', postcode: '98834', country: 'France' },
+  'Titan College': { city: 'Le Port, France', address: 'Rue Ambroise Croizat, Le Port', postcode: '97420', country: 'France' },
+  'Bebel College': { city: 'Sainte-Rose, France', address: 'Cité Bébel, Sainte-Rose', postcode: '97115', country: 'France' },
+  'Collège Titan': { city: 'Le Port, France', address: '14 Avenue de la Commune de Paris, Le Port', postcode: '97420', country: 'France' },
+  'Paris School of Business': { city: 'Paris, France', address: '59 Rue Nationale, Paris', postcode: '75013', country: 'France' },
+  'EKLYA School of Business': { city: 'Lyon, France', address: '23 Avenue Guy de Collongue, Écully, Lyon', postcode: '69130', country: 'France' },
+  'National School of Business': { city: 'Paris, France', address: '45 Avenue de la Grande Armée, Paris', postcode: '75016', country: 'France' },
+  'IGENSIA School of Business': { city: 'Paris, France', address: '12 Rue Alexandre Parodi, Paris', postcode: '75010', country: 'France' },
+  'Rennes School of Business': { city: 'Rennes, France', address: '2 Rue Robert d\'Arbrissel, Rennes', postcode: '35065', country: 'France' },
+  'School of La Monne': { city: 'Saint-Saturnin, France', address: '6 Place de la Monne, Saint-Saturnin', postcode: '63450', country: 'France' },
+  'School Of La Fraternité': { city: 'Ambilly, France', address: '24 Rue de la Fraternité, Ambilly', postcode: '74100', country: 'France' },
   'Farmacia Bologna Unibo': { city: 'Bologna, Italy', address: 'Via Irnerio, 48', postcode: '40126', country: 'Italy' },
   'LICEO MINGHETTI Bologna': { city: 'Bologna, Italy', address: 'Via Nazario Sauro, 18', postcode: '40121', country: 'Italy' },
   'Università di Bologna': { city: 'Bologna, Italy', address: 'Via Zamboni, 33', postcode: '40126', country: 'Italy' },
@@ -1356,6 +1380,23 @@ const getRandomId = (university: string): string => {
   if (university === 'Ecole Kienz') return `EK-FR-${year}-${randomNum}`;
   if (university === 'MFR Vernines') return `MFR-FR-${year}-${randomNum}`;
   if (university === 'Next Advance') return `NA-FR-${year}-${randomNum}`;
+  if (university === 'School of Arts and Technology') return `SAT-FR-${year}-${randomNum}`;
+  if (university === 'School of Art of Lorraine') return `ESAL-FR-${year}-${randomNum}`;
+  if (university === 'College Le college autrement') return `LCA-FR-${year}-${randomNum}`;
+  if (university === 'SAAN College') return `SAAN-FR-${year}-${randomNum}`;
+  if (university === 'Wani College') return `WANI-FR-${year}-${randomNum}`;
+  if (university === 'Plum College') return `PLUM-FR-${year}-${randomNum}`;
+  if (university === 'Yate College') return `YATE-FR-${year}-${randomNum}`;
+  if (university === 'Titan College') return `TITAN-FR-${year}-${randomNum}`;
+  if (university === 'Bebel College') return `BEBEL-FR-${year}-${randomNum}`;
+  if (university === 'Collège Titan') return `CTITAN-FR-${year}-${randomNum}`;
+  if (university === 'Paris School of Business') return `PSB-FR-${year}-${randomNum}`;
+  if (university === 'EKLYA School of Business') return `EKLYA-FR-${year}-${randomNum}`;
+  if (university === 'National School of Business') return `NSB-FR-${year}-${randomNum}`;
+  if (university === 'IGENSIA School of Business') return `IGENSIA-FR-${year}-${randomNum}`;
+  if (university === 'Rennes School of Business') return `RSB-FR-${year}-${randomNum}`;
+  if (university === 'School of La Monne') return `SLM-FR-${year}-${randomNum}`;
+  if (university === 'School Of La Fraternité') return `SLF-FR-${year}-${randomNum}`;
   if (university === 'Farmacia Bologna Unibo') return `FBU-IT-${year}-${randomNum}`;
   if (university === 'LICEO MINGHETTI Bologna') return `LMB-IT-${year}-${randomNum}`;
   if (university === 'Università di Bologna') return `UNIBO-IT-${year}-${randomNum}`;
@@ -1382,6 +1423,13 @@ const getRandomId = (university: string): string => {
   if (university === 'Bath School of Art') return `BSOA-UK-${year}-${randomNum}`;
   if (university === 'Hull School of Art') return `HSOA-UK-${year}-${randomNum}`;
   if (university === 'Oxford School of Art') return `OSOA-UK-${year}-${randomNum}`;
+  if (university === 'Mayfield Girls') return `MG-UK-${year}-${randomNum}`;
+  if (university === 'Mayfield School (Portsmouth)') return `MSP-UK-${year}-${randomNum}`;
+  if (university === 'Mayfield School (Whitehaven)') return `MSW-UK-${year}-${randomNum}`;
+  if (university === 'Mayfield School (Dagenham)') return `MSD-UK-${year}-${randomNum}`;
+  if (university === 'Mayfield School (Ilford)') return `MSI-UK-${year}-${randomNum}`;
+  if (university === 'Mayfield School (Birmingham)') return `MSB-UK-${year}-${randomNum}`;
+  if (university === 'Mayfield School') return `MS-UK-${year}-${randomNum}`;
   if (university === 'University of Limerick') return `UL-IE-${year}-${randomNum}`;
   if (university === 'University of Galway') return `UOG-IE-${year}-${randomNum}`;
   if (university === 'National University of Ireland') return `NUI-IE-${year}-${randomNum}`;
@@ -1425,7 +1473,10 @@ export const getRandomValidUntilDate = (): string => {
   return `${dd}/${mm}/${yyyy}`;
 };
 
-export const generateRandomStudentInfo = (fixedUniversity?: string): StudentInfo => {
+export const generateRandomStudentInfo = (
+  fixedUniversity?: string,
+  preferredGender?: 'male' | 'female'
+): StudentInfo => {
   const university = fixedUniversity || getRandomElement(Object.keys(SCHOOL_ADDRESS_MAP));
   
   // Robust case-insensitive and alias matching for school address
@@ -1441,7 +1492,10 @@ export const generateRandomStudentInfo = (fixedUniversity?: string): StudentInfo
   }
   
   const countryType = details.country;
-  const gender = cryptoRandom() > 0.5 ? 'male' : 'female';
+  const gender: 'male' | 'female' =
+    uniClean === 'mayfield girls'
+      ? 'female'
+      : preferredGender || (cryptoRandom() > 0.5 ? 'male' : 'female');
   
   const lastNamePool = countryType === 'Kenya' ? KENYA_LAST_NAMES : countryType === 'Germany' ? GERMANY_LAST_NAMES : countryType === 'Australia' ? AUSTRALIA_LAST_NAMES : countryType === 'USA' ? US_LAST_NAMES : countryType === 'Canada' ? CANADA_LAST_NAMES : countryType === 'India' ? INDIA_LAST_NAMES : countryType === 'France' ? FRANCE_LAST_NAMES : countryType === 'Italy' ? ITALY_LAST_NAMES : countryType === 'Ireland' ? IRELAND_LAST_NAMES : countryType === 'Austria' ? AUSTRIA_LAST_NAMES : countryType === 'Malaysia' ? MALAYSIA_LAST_NAMES : countryType === 'Bangladesh' ? BANGLADESH_LAST_NAMES : countryType === 'Taiwan' ? TAIWAN_LAST_NAMES : UK_LAST_NAMES;
   
@@ -1493,6 +1547,7 @@ export const generateRandomStudentInfo = (fixedUniversity?: string): StudentInfo
   const isAirUni = uniClean.includes('air') && (uniClean.includes('univ') || uniClean.includes('us'));
   const isArtSchool = uniClean.includes('school of art');
   const isBusinessLawSchool = university === 'School of Business and Law';
+  const isFrenchBusinessSchool = countryType === 'France' && uniClean.includes('school of business');
   const airUniCourses = [
     'Air & Space Power Strategy',
     'Master of Military Operational Art & Science',
@@ -1516,6 +1571,13 @@ export const generateRandomStudentInfo = (fixedUniversity?: string): StudentInfo
     'BA (Hons) International Business',
     'LLM Corporate and Commercial Law'
   ];
+  const frenchBusinessCourses = [
+    'Bachelor in International Business',
+    'Master in Management (Grande École)',
+    'MSc in International Finance',
+    'BBA Global Marketing & Luxury',
+    'MSc Digital Strategy & Innovation'
+  ];
 
   return {
     universityName: university,
@@ -1534,6 +1596,8 @@ export const generateRandomStudentInfo = (fixedUniversity?: string): StudentInfo
       ? getRandomElement(artSchoolCourses)
       : isBusinessLawSchool
       ? getRandomElement(businessLawCourses)
+      : isFrenchBusinessSchool
+      ? getRandomElement(frenchBusinessCourses)
       : getRandomElement(COURSES),
     status: 'Currently Enrolled',
     issueDate: '01 Sep 2026',
@@ -1608,6 +1672,20 @@ export const generateRandomStudentInfo = (fixedUniversity?: string): StudentInfo
       ? 'www.hullcollege.ac.uk'
       : university === 'Oxford School of Art'
       ? 'www.brookes.ac.uk'
+      : university === 'Mayfield Girls'
+      ? 'www.mayfieldgirls.org'
+      : university === 'Mayfield School (Portsmouth)'
+      ? 'www.mayfield.portsmouth.sch.uk'
+      : university === 'Mayfield School (Whitehaven)'
+      ? 'www.mayfield.cumbria.sch.uk'
+      : university === 'Mayfield School (Dagenham)'
+      ? 'www.mayfieldschool.net'
+      : university === 'Mayfield School (Ilford)'
+      ? 'www.mayfieldschool.net'
+      : university === 'Mayfield School (Birmingham)'
+      ? 'www.mayfield.bham.sch.uk'
+      : university === 'Mayfield School'
+      ? 'www.mayfieldschool.net'
       : university === 'Ottawa School of Art'
       ? 'www.artottawa.ca'
       : university.toLowerCase() === 'victoria school of the arts'
@@ -1624,6 +1702,38 @@ export const generateRandomStudentInfo = (fixedUniversity?: string): StudentInfo
       ? 'www.vcc.ca'
       : university === 'Northwest Community College'
       ? 'www.coastmountaincollege.ca'
+      : university === 'School of Arts and Technology'
+      ? 'www.esat-paris.fr'
+      : university === 'School of Art of Lorraine'
+      ? 'www.esalorraine.fr'
+      : university === 'College Le college autrement'
+      ? 'www.lecollegeautrement.fr'
+      : university === 'SAAN College'
+      ? 'www.saan-college.fr'
+      : university === 'Wani College'
+      ? 'www.wani-college.nc'
+      : university === 'Plum College'
+      ? 'www.plum-college.nc'
+      : university === 'Yate College'
+      ? 'www.yate-college.nc'
+      : university === 'Titan College' || university === 'Collège Titan'
+      ? 'www.clg-titan.ac-reunion.fr'
+      : university === 'Bebel College'
+      ? 'www.clg-bebel.ac-guadeloupe.fr'
+      : university === 'Paris School of Business'
+      ? 'www.psbedu.paris'
+      : university === 'EKLYA School of Business'
+      ? 'www.eklya.fr'
+      : university === 'National School of Business'
+      ? 'www.nsb-paris.fr'
+      : university === 'IGENSIA School of Business'
+      ? 'www.igensia-business-school.fr'
+      : university === 'Rennes School of Business'
+      ? 'www.rennes-sb.com'
+      : university === 'School of La Monne'
+      ? 'www.saint-saturnin.fr'
+      : university === 'School Of La Fraternité'
+      ? 'www.ambilly.fr'
       : university === 'University and cultural institutions'
       ? 'www.must.edu.tw'
       : university === 'University of Kang Ning'
@@ -1660,6 +1770,8 @@ export const generateRandomStudentInfo = (fixedUniversity?: string): StudentInfo
       ? 'www.vhs-haar.de'
       : countryType === 'Taiwan'
       ? `www.${university.toLowerCase().replace(/[^a-z0-9]/g, '-')}.edu.tw`
+      : countryType === 'France'
+      ? `www.${university.toLowerCase().replace(/[^a-z0-9]/g, '-')}.fr`
       : countryType === 'Germany'
       ? `www.${university.toLowerCase().replace(/[^a-z0-9]/g, '-')}.de`
       : countryType === 'UK'
@@ -1669,5 +1781,16 @@ export const generateRandomStudentInfo = (fixedUniversity?: string): StudentInfo
     logo: null,
     bloodGroup: getRandomElement(bloodGroups),
     emergencyContact: getRandomPhoneNumber(countryType),
+    gender,
   };
+};
+
+/**
+ * Strip trailing disambiguation brackets like "(Portsmouth)" or "(Ilford)" from a school name
+ * when rendering the school title on an ID card, while keeping compound names untouched.
+ */
+export const formatCardSchoolTitle = (rawName?: string, fallback = ''): string => {
+  const cleaned = (rawName || fallback).replace(/\*$/, '').trim();
+  const match = cleaned.match(/^([^(]+?)\s*\([^)]+\)\s*$/);
+  return match ? match[1].trim() : cleaned;
 };

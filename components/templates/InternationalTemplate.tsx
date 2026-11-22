@@ -1,5 +1,6 @@
 import React from 'react';
 import { StudentInfo } from '../../types';
+import { formatCardSchoolTitle } from '../../lib/sampleData';
 import { ScannableBarcode } from '../ScannableBarcode';
 
 interface InternationalTemplateProps {
@@ -68,7 +69,7 @@ const IntlBottomBarcodeLine = ({ className = "w-full h-3.5" }: { className?: str
 };
 
 export const InternationalTemplate: React.FC<InternationalTemplateProps> = ({ studentInfo, side, forwardedRef }) => {
-  const university = (studentInfo.universityName || 'INTERNATIONAL UNIVERSITY').trim().toUpperCase();
+  const university = formatCardSchoolTitle(studentInfo.universityName, 'INTERNATIONAL UNIVERSITY').toUpperCase();
   const fullName = (studentInfo.studentName || 'JOHN DOE').trim().toUpperCase();
   const dob = studentInfo.dob || '08/03/2000';
   const rawId = studentInfo.studentId || '0123456789';

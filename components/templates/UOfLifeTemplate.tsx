@@ -1,6 +1,7 @@
 import React from 'react';
 import { StudentInfo } from '../../types';
 import { ScannableBarcode } from '../ScannableBarcode';
+import { formatCardSchoolTitle } from '../../lib/sampleData';
 
 interface UOfLifeTemplateProps {
   studentInfo: StudentInfo;
@@ -36,7 +37,7 @@ export const UOfLifeTemplate: React.FC<UOfLifeTemplateProps> = ({ studentInfo, s
   const surname = nameParts.length > 1 ? nameParts.slice(1).join(' ').toUpperCase() : fullName.toUpperCase();
   const firstNames = nameParts.length > 1 ? nameParts[0].toUpperCase() : 'ALEX';
   
-  const university = (studentInfo.universityName || 'UNIVERSITY OF LIFE').trim().toUpperCase();
+  const university = formatCardSchoolTitle(studentInfo.universityName, 'UNIVERSITY OF LIFE').toUpperCase();
   const studentId = studentInfo.studentId || '100012345-12345';
   const dob = studentInfo.dob || '01-01-2005';
   const validUntil = studentInfo.validUntil || '31/08/2027';

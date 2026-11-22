@@ -2,6 +2,7 @@ import React from 'react';
 import { StudentInfo, IdCardTemplate } from '../../types';
 import { ScannableBarcode } from '../ScannableBarcode';
 import { SingleLineText } from '../SingleLineText';
+import { formatCardSchoolTitle } from '../../lib/sampleData';
 
 interface NewReferenceTemplateProps {
   studentInfo: StudentInfo;
@@ -407,52 +408,131 @@ const ByuSealSvg = ({
   className = "w-24 h-24",
   schoolName = "BRIGHAM YOUNG UNIVERSITY",
   location = "PROVO, UTAH",
-  acronym = "BYU"
+  acronym = "BYU",
+  idPrefix = "byu-seal"
 }: {
   className?: string;
   schoolName?: string;
   location?: string;
   acronym?: string;
+  idPrefix?: string;
 }) => {
-  const topText = (schoolName || 'BRIGHAM YOUNG UNIVERSITY').toUpperCase().slice(0, 28);
+  const cleanName = (schoolName || 'BRIGHAM YOUNG UNIVERSITY').trim();
+  const topText = cleanName.toUpperCase().slice(0, 28);
   const botText = `• ${(location || 'PROVO, UTAH').toUpperCase().slice(0, 20)} •`;
   const centerCode = (acronym || 'BYU').toUpperCase().slice(0, 4);
+  const isByu = cleanName.toLowerCase().includes('brigham') || cleanName.toLowerCase().includes('byu');
+  const topArcId = `${idPrefix}-top-arc`;
+  const botArcId = `${idPrefix}-bot-arc`;
 
   return (
     <svg className={className} viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="70" cy="70" r="66" fill="#FAF8F2" stroke="#D4AF37" strokeWidth="2.5" />
-      <circle cx="70" cy="70" r="59" fill="#181C24" stroke="#B68D40" strokeWidth="2" />
+      <circle cx="70" cy="70" r="66" fill="#FAF8F2" stroke="#C9A44C" strokeWidth="2.5" />
+      <circle cx="70" cy="70" r="59" fill="#161920" stroke="#B68D40" strokeWidth="2" />
       <circle cx="70" cy="70" r="41" fill="#FAF8F2" stroke="#B68D40" strokeWidth="2" />
-      <path id="byu-top-arc" d="M 22,70 A 48,48 0 1,1 118,70" fill="none" />
-      <path id="byu-bot-arc" d="M 118,72 A 48,48 0 1,1 22,72" fill="none" />
-      <text fill="#E2E8F0" fontSize={topText.length > 22 ? "6.8" : "8.2"} fontFamily="serif" fontWeight="bold" letterSpacing="0.11em">
-        <textPath href="#byu-top-arc" startOffset="50%" textAnchor="middle">
+      <circle cx="70" cy="70" r="36.5" fill="none" stroke="#C9A44C" strokeWidth="0.75" strokeDasharray="2 2" />
+      <path id={topArcId} d="M 22,70 A 48,48 0 1,1 118,70" fill="none" />
+      <path id={botArcId} d="M 118,72 A 48,48 0 1,1 22,72" fill="none" />
+      <text fill="#F1F5F9" fontSize={topText.length > 22 ? "6.6" : "8"} fontFamily="serif" fontWeight="bold" letterSpacing="0.11em">
+        <textPath href={`#${topArcId}`} startOffset="50%" textAnchor="middle">
           {topText}
         </textPath>
       </text>
-      <text fill="#E2E8F0" fontSize="7.5" fontFamily="serif" fontWeight="bold" letterSpacing="0.14em">
-        <textPath href="#byu-bot-arc" startOffset="50%" textAnchor="middle">
+      <text fill="#E8D5A3" fontSize="7.2" fontFamily="serif" fontWeight="bold" letterSpacing="0.14em">
+        <textPath href={`#${botArcId}`} startOffset="50%" textAnchor="middle">
           {botText}
         </textPath>
       </text>
-      <text x="70" y="53" textAnchor="middle" fill="#181C24" fontSize="6.5" fontFamily="sans-serif" fontWeight="800" letterSpacing="0.08em">
-        FOUNDED
+      <text x="70" y="53" textAnchor="middle" fill="#6B4E23" fontSize="6.2" fontFamily="sans-serif" fontWeight="800" letterSpacing="0.12em">
+        {isByu ? 'FOUNDED' : 'OFFICIAL'}
       </text>
       <text
         x="70"
         y="77"
         textAnchor="middle"
-        fill="#181C24"
-        fontSize={centerCode.length > 3 ? "17" : "22"}
+        fill="#161920"
+        fontSize={centerCode.length > 3 ? "16.5" : "22"}
         fontFamily="serif"
         fontWeight="900"
         letterSpacing="0.04em"
       >
         {centerCode}
       </text>
-      <text x="70" y="94" textAnchor="middle" fill="#181C24" fontSize="8" fontFamily="serif" fontWeight="bold" letterSpacing="0.08em">
-        1875
+      <text x="70" y="94" textAnchor="middle" fill="#161920" fontSize={isByu ? "8.2" : "6.8"} fontFamily="serif" fontWeight="bold" letterSpacing="0.12em">
+        {isByu ? '1875' : 'SEAL'}
       </text>
+    </svg>
+  );
+};
+
+// ============================================================================
+// 10. HOUSTON CHRISTIAN UNIVERSITY (hcu) CREST SVG
+// ============================================================================
+const HcuCrestSvg = ({
+  className = "w-8 h-9",
+  acronym = "HCU",
+  idPrefix = "hcu-crest"
+}: {
+  className?: string;
+  acronym?: string;
+  idPrefix?: string;
+}) => {
+  const shieldGradId = `${idPrefix}-shield-grad`;
+  const accentGradId = `${idPrefix}-accent-grad`;
+  const code = (acronym || 'HCU').toUpperCase().slice(0, 4);
+
+  return (
+    <svg className={className} viewBox="0 0 80 92" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id={shieldGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#1D38B8" />
+          <stop offset="100%" stopColor="#091352" />
+        </linearGradient>
+        <linearGradient id={accentGradId} x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#FDBA74" />
+          <stop offset="50%" stopColor="#F47B20" />
+          <stop offset="100%" stopColor="#EA580C" />
+        </linearGradient>
+      </defs>
+      {/* Outer Shield */}
+      <path
+        d="M40 4 L72 14 V46 C72 67 40 86 40 86 C40 86 8 67 8 46 V14 L40 4 Z"
+        fill={`url(#${shieldGradId})`}
+        stroke="#FFFFFF"
+        strokeWidth="2.6"
+      />
+      {/* Inner Husky Orange Accent Border */}
+      <path
+        d="M40 8.5 L67 17 V45.5 C67 63.5 40 80.5 40 80.5 C40 80.5 13 63.5 13 45.5 V17 L40 8.5 Z"
+        stroke={`url(#${accentGradId})`}
+        strokeWidth="1.3"
+        fill="none"
+      />
+      {/* Top Arch & Cross/Star */}
+      <path d="M40 14 V32 M33 21 H47" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="40" cy="21" r="2.1" fill="#F47B20" />
+      {/* Architectural Divider */}
+      <path d="M18 37 H62" stroke={`url(#${accentGradId})`} strokeWidth="1.2" opacity="0.95" />
+      {/* Center Acronym */}
+      <text
+        x="40"
+        y="53"
+        textAnchor="middle"
+        fill="#FFFFFF"
+        fontSize={code.length > 3 ? "11.5" : "14"}
+        fontFamily="serif"
+        fontWeight="900"
+        letterSpacing="0.06em"
+      >
+        {code}
+      </text>
+      {/* Open Academic Book Motif at Base */}
+      <path
+        d="M24 60 C29 58 36 59 40 62 C44 59 51 58 56 60 V70 C51 68 44 69 40 72 C36 69 29 68 24 70 Z"
+        fill="#FFFFFF"
+        opacity="0.92"
+      />
+      <path d="M40 62 V72" stroke="#0E1D78" strokeWidth="1.3" />
     </svg>
   );
 };
@@ -468,11 +548,215 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
   const { firstNames, lastName } = splitFirstAndLastName(fullName);
   const rawId = (studentInfo.studentId || '219443').trim();
   const photoUrl = studentInfo.photo || '/assets/avatars/female_1.webp';
-  const cleanUniName = (studentInfo.universityName || 'University').replace(/\*$/, '').trim();
+  const cleanUniName = formatCardSchoolTitle(studentInfo.universityName, 'University');
   const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
 
   // Common clean back side for all 9 new templates, with matching expiry date, current school details, and barcode
   if (side === 'back') {
+    if (template === 'byu') {
+      const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 24, 6);
+      const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
+      const displayId = rawId || '879797141 01';
+      const sealAcronym = getSchoolAcronym(cleanUniName, 'BYU');
+
+      return (
+        <div
+          ref={forwardedRef}
+          className="id-card-container id-card-back shadow-xl bg-[#FAF9F5] overflow-hidden relative rounded-xl border border-[#D4CBB8] font-sans select-none animate-in fade-in duration-300 !flex-col justify-between text-neutral-900"
+        >
+          {/* Top Obsidian Magnetic Stripe with Gold Hairline */}
+          <div className="w-full h-[30px] bg-[#161920] border-b-[1.5px] border-[#C9A44C] relative flex-shrink-0 flex items-center justify-between px-4">
+            <span className="font-serif text-[6px] font-bold uppercase tracking-[0.2em] text-[#E8D5A3]/90">
+              Official Campus Credential
+            </span>
+            <div className="h-1.5 w-14 bg-white/10 rounded-full" />
+          </div>
+
+          {/* Back Body Content */}
+          <div className="px-4 py-2 flex-1 min-h-0 flex flex-col justify-between text-left">
+            <div>
+              <div className="flex items-center justify-between border-b border-[#DFD6C2] pb-1 mb-1 gap-2">
+                <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                  {studentInfo.logo ? (
+                    <div className="w-6 h-6 rounded-full bg-white border border-[#C9A44C] p-[1.5px] flex items-center justify-center flex-shrink-0 overflow-hidden">
+                      <img src={studentInfo.logo} alt={cleanUniName} className="w-full h-full object-contain rounded-full" />
+                    </div>
+                  ) : (
+                    <ByuSealSvg
+                      className="w-6 h-6 flex-shrink-0"
+                      schoolName={cleanUniName}
+                      location={studentInfo.location || 'PROVO, UTAH'}
+                      acronym={sealAcronym}
+                      idPrefix="byu-back-seal"
+                    />
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <SingleLineText fontSize={9.2} minFontSize={7} className="font-serif font-bold uppercase tracking-wider text-[#161920] leading-snug text-left">
+                      {cleanUniName}
+                    </SingleLineText>
+                  </div>
+                </div>
+                <span className="font-mono text-[7.8px] font-extrabold text-[#6B4E23] tabular-nums flex-shrink-0">
+                  VALID THRU {expiryFormatted}
+                </span>
+              </div>
+              <p className="text-[6.5px] text-neutral-700 leading-[1.3]">
+                This card is the property of <span className="font-semibold text-[#161920]">{cleanUniName}</span> and is non-transferable. It must be carried on campus and presented to authorized officials upon request.
+              </p>
+              {studentInfo.course && (
+                <SingleLineText fontSize={6.3} minFontSize={5.5} className="font-semibold text-[#6B4E23] mt-0.5 leading-snug text-left">
+                  {`Program: ${studentInfo.course}${studentInfo.academicYear ? ` • ${studentInfo.academicYear}` : ''}`}
+                </SingleLineText>
+              )}
+            </div>
+
+            <div className="flex items-end justify-between gap-2.5 my-1">
+              <div className="flex-1 bg-[#F3EFE4] border border-[#DFD6C2] rounded-[4px] p-1.5 min-w-0">
+                <p className="text-[5.8px] font-bold uppercase tracking-[0.12em] text-[#6B4E23] leading-none mb-0.5">
+                  If found, please return to:
+                </p>
+                <SingleLineText fontSize={6.2} minFontSize={5.4} className="text-neutral-700 leading-snug text-left">
+                  {studentInfo.address || 'ID Center & Campus Security Office'}
+                </SingleLineText>
+                <SingleLineText fontSize={5.9} minFontSize={5.2} className="text-neutral-500 leading-snug text-left">
+                  {`Tel: ${studentInfo.phone || '+1 (801) 422-4636'} • ${studentInfo.website || 'www.byu.edu'}`}
+                </SingleLineText>
+              </div>
+
+              <div className="w-24 flex flex-col items-center flex-shrink-0">
+                <div className="w-full h-6 bg-white border border-[#D4CBB8] rounded-[3px] flex items-center justify-center px-1">
+                  <SingleLineText fontSize={8.8} minFontSize={6.5} className="font-serif italic text-neutral-700 leading-snug text-center">
+                    {`${firstNames.charAt(0)}. ${toTitleCase(lastName)}`}
+                  </SingleLineText>
+                </div>
+                <span className="text-[5.3px] uppercase tracking-[0.14em] text-neutral-500 mt-0.5 font-semibold">
+                  Cardholder Signature
+                </span>
+              </div>
+            </div>
+
+            {/* Bottom Scannable Barcode */}
+            <div className="pt-1 border-t border-[#DFD6C2] flex items-center justify-between gap-2">
+              <ScannableBarcode
+                value={displayId}
+                className="h-4 w-36 flex-shrink-0"
+                fill="#161920"
+                showValue={false}
+              />
+              <div className="flex-1 min-w-0 text-right">
+                <SingleLineText fontSize={6.9} minFontSize={5.6} className="font-mono font-bold text-[#161920] tabular-nums leading-snug text-right">
+                  {`ID: ${displayId} • ${expiryFormatted}`}
+                </SingleLineText>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (template === 'hcu') {
+      const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
+      const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
+      const displayId = rawId && /^H\d+/i.test(rawId) ? rawId.toUpperCase() : `H${deriveDigits(rawId || '01312123', 8, '013')}`;
+      const crestAcronym = getSchoolAcronym(cleanUniName, 'HCU');
+
+      return (
+        <div
+          ref={forwardedRef}
+          className="id-card-container id-card-back shadow-xl bg-[#FAFBFD] overflow-hidden relative rounded-xl border border-[#1E3A8A]/45 font-sans select-none animate-in fade-in duration-300 !flex-col justify-between text-[#0A155E]"
+        >
+          {/* Subtle Crest Watermark */}
+          <div className="absolute inset-0 z-0 pointer-events-none flex items-center justify-center opacity-[0.045]">
+            <HcuCrestSvg className="w-36 h-40" acronym={crestAcronym} idPrefix="hcu-back-wm" />
+          </div>
+
+          {/* Top Royal Cobalt Magnetic Stripe with Husky Orange Hairline */}
+          <div className="w-full h-[30px] bg-[#0B1761] border-b-[2px] border-[#F47B20] relative flex-shrink-0 flex items-center justify-between px-4 z-10">
+            <span className="font-sans text-[6.2px] font-bold uppercase tracking-[0.2em] text-white/95">
+              Student Identification Card
+            </span>
+            <div className="h-1.5 w-14 bg-white/15 rounded-full" />
+          </div>
+
+          {/* Back Body Content */}
+          <div className="relative z-10 px-4 py-2 flex-1 min-h-0 flex flex-col justify-between text-left">
+            <div>
+              <div className="flex items-center justify-between border-b border-[#1E3A8A]/20 pb-1 mb-1 gap-2">
+                <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                  {studentInfo.logo ? (
+                    <div className="w-6 h-6 rounded-md bg-white border border-[#1E3A8A]/40 p-[1.5px] flex items-center justify-center flex-shrink-0 overflow-hidden">
+                      <img src={studentInfo.logo} alt={cleanUniName} className="w-full h-full object-contain" />
+                    </div>
+                  ) : (
+                    <HcuCrestSvg className="w-5 h-6 flex-shrink-0" acronym={crestAcronym} idPrefix="hcu-back-crest" />
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <SingleLineText fontSize={9.2} minFontSize={7} className="font-serif font-bold uppercase tracking-wide text-[#0E1D78] leading-snug text-left">
+                      {cleanUniName}
+                    </SingleLineText>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 flex-shrink-0">
+                  <span className="text-[5.2px] font-bold uppercase tracking-[0.08em] text-[#EA580C]">VALID THRU</span>
+                  <span className="font-mono text-[8.2px] font-extrabold text-[#0A155E] tabular-nums">
+                    {expiryFormatted}
+                  </span>
+                </div>
+              </div>
+              <p className="text-[6.5px] text-neutral-700 leading-[1.3]">
+                This card is the official property of <span className="font-semibold text-[#0E1D78]">{cleanUniName}</span> and is non-transferable. It must be carried on campus and presented to authorized university officials upon request.
+              </p>
+              {studentInfo.course && (
+                <SingleLineText fontSize={6.3} minFontSize={5.5} className="font-semibold text-[#0E1D78] mt-0.5 leading-snug text-left">
+                  {`Program: ${studentInfo.course}${studentInfo.academicYear ? ` • ${studentInfo.academicYear}` : ''}`}
+                </SingleLineText>
+              )}
+            </div>
+
+            <div className="flex items-end justify-between gap-2.5 my-1">
+              <div className="flex-1 bg-[#F1F4FA] border border-[#1E3A8A]/20 rounded-[4px] p-1.5 min-w-0">
+                <p className="text-[5.8px] font-bold uppercase tracking-[0.12em] text-[#0E1D78] leading-none mb-0.5">
+                  If found, please return to:
+                </p>
+                <SingleLineText fontSize={6.2} minFontSize={5.4} className="text-neutral-700 leading-snug text-left">
+                  {studentInfo.address || '7502 Fondren Rd, Houston, TX 77074'}
+                </SingleLineText>
+                <SingleLineText fontSize={5.9} minFontSize={5.2} className="text-neutral-500 leading-snug text-left">
+                  {`Tel: ${studentInfo.phone || '+1 (281) 649-3000'} • ${studentInfo.website || 'www.hc.edu'}`}
+                </SingleLineText>
+              </div>
+
+              <div className="w-24 flex flex-col items-center flex-shrink-0">
+                <div className="w-full h-6 bg-white border border-[#1E3A8A]/25 rounded-[3px] flex items-center justify-center px-1">
+                  <SingleLineText fontSize={8.8} minFontSize={6.5} className="font-serif italic text-neutral-700 leading-snug text-center">
+                    {`${firstNames.charAt(0)}. ${toTitleCase(lastName)}`}
+                  </SingleLineText>
+                </div>
+                <span className="text-[5.3px] uppercase tracking-[0.14em] text-neutral-500 mt-0.5 font-semibold">
+                  Cardholder Signature
+                </span>
+              </div>
+            </div>
+
+            {/* Bottom Scannable Barcode */}
+            <div className="pt-1 border-t border-[#1E3A8A]/20 flex items-center justify-between gap-2">
+              <ScannableBarcode
+                value={displayId}
+                className="h-4 w-36 flex-shrink-0"
+                fill="#09090B"
+                showValue={false}
+              />
+              <div className="flex-1 min-w-0 text-right">
+                <SingleLineText fontSize={6.9} minFontSize={5.6} className="font-mono font-bold text-[#0A155E] tabular-nums leading-snug text-right">
+                  {`ID: ${displayId} • ${expiryFormatted}`}
+                </SingleLineText>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     const parsedExp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear);
     const expStr = `${String(parsedExp.day).padStart(2, '0')}/${String(parsedExp.monthIndex + 1).padStart(2, '0')}/${parsedExp.year}`;
 
@@ -1308,97 +1592,160 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
   // ==========================================================================
   if (template === 'byu') {
     const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 24, 6);
-    const expiryFormatted = `${String(exp.day).padStart(2, '0')}-${MONTHS_SHORT[exp.monthIndex]}-${exp.year}`;
+    const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
     const displayId = rawId || '879797141 01';
     const { line1: byuLine1, line2: byuLine2 } = splitTwoBalancedLines(cleanUniName);
     const bannerTop = byuLine1.toUpperCase();
     const bannerBot = byuLine2.toUpperCase();
     const sealAcronym = getSchoolAcronym(cleanUniName, 'BYU');
-    const microRepeat = Array(5).fill(cleanUniName.toUpperCase()).join(' • ');
+    const microRepeat = Array(6).fill(cleanUniName.toUpperCase()).join(' • ');
+    const rawStatus = (studentInfo.status || '').trim();
+    const normalizedStatus = rawStatus.toLowerCase();
     const roleLabel =
-      studentInfo.status && !studentInfo.status.toLowerCase().includes('currently enrolled')
-        ? toTitleCase(studentInfo.status)
+      rawStatus &&
+      !normalizedStatus.includes('currently enrolled') &&
+      !normalizedStatus.includes('active student') &&
+      !normalizedStatus.includes('enrolled')
+        ? toTitleCase(rawStatus)
         : 'Student';
 
     return (
       <div
         ref={forwardedRef}
-        className="id-card-container shadow-xl bg-[#FAF9F5] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-neutral-900"
+        className="id-card-container shadow-xl bg-[#FAF9F5] overflow-hidden relative rounded-xl border border-[#D4CBB8] font-sans select-none animate-in fade-in duration-300 !flex-col justify-between text-neutral-900"
       >
-        {/* Top Dark Navy/Black Banner */}
-        <div className="w-full h-[64px] bg-[#161920] relative flex items-start justify-center pr-4 pt-2 flex-shrink-0 pl-[118px]">
-          <div className="text-center leading-tight w-full min-w-0">
-            <div
-              className={`font-serif font-bold text-slate-100 tracking-[0.11em] uppercase truncate ${
-                bannerTop.length > 18 ? 'text-[10.5px]' : 'text-[13px]'
-              }`}
+        {/* Top Obsidian-Navy Banner with Gold Hairline Accent */}
+        <div
+          className={`w-full h-[56px] bg-[#161920] border-b-[1.5px] border-[#C9A44C] relative flex items-center justify-center pt-1 pb-2 flex-shrink-0 ${
+            isAvatarLeft ? 'pl-[108px] pr-3.5' : 'pr-[108px] pl-3.5'
+          }`}
+        >
+          <div className="text-center w-full min-w-0 flex flex-col items-center justify-center">
+            <SingleLineText
+              fontSize={bannerBot ? 12.2 : 14}
+              minFontSize={8.2}
+              className="font-serif font-bold text-slate-100 tracking-[0.11em] uppercase leading-snug text-center"
             >
               {bannerTop}
-            </div>
+            </SingleLineText>
             {bannerBot && (
-              <div
-                className={`font-serif font-bold text-slate-200 tracking-[0.2em] uppercase mt-0.5 truncate ${
-                  bannerBot.length > 18 ? 'text-[9.5px]' : 'text-[11.5px]'
-                }`}
+              <SingleLineText
+                fontSize={10.2}
+                minFontSize={7.6}
+                className="font-serif font-semibold text-[#E8D5A3] tracking-[0.18em] uppercase leading-snug text-center -mt-0.5"
               >
                 {bannerBot}
-              </div>
+              </SingleLineText>
             )}
           </div>
         </div>
 
-        {/* Microtext Security Line Below Banner */}
-        <div className="w-full bg-[#FAF9F5] border-t border-neutral-400 text-[4px] font-serif uppercase tracking-[0.15em] text-neutral-600 whitespace-nowrap overflow-hidden leading-none py-[1px]">
+        {/* Microtext Security Line Directly Below Banner */}
+        <div className="w-full h-[9px] bg-[#F5F2E9] border-b border-[#E5DEC9] text-[4.1px] font-serif uppercase tracking-[0.16em] text-neutral-500/90 whitespace-nowrap overflow-hidden flex items-center flex-shrink-0">
           {microRepeat}
         </div>
 
-        {/* Overlapping Circular University Seal in the Right Space */}
-        <div className="absolute top-[42px] right-[46px] z-20 drop-shadow-xs">
-          <ByuSealSvg
-            className="w-[82px] h-[82px]"
-            schoolName={cleanUniName}
-            location={studentInfo.location || 'PROVO, UTAH'}
-            acronym={sealAcronym}
-          />
+        {/* Overlapping Circular University Seal (Bridging Banner & Archival Body) */}
+        <div
+          className={`absolute top-[47px] z-20 drop-shadow-xs pointer-events-none ${
+            isAvatarLeft ? 'right-[50px]' : 'left-[50px]'
+          }`}
+        >
+          {studentInfo.logo ? (
+            <div className="w-[70px] h-[70px] rounded-full bg-[#FAF8F2] border-[2px] border-[#C9A44C] ring-2 ring-[#161920] p-1.5 flex items-center justify-center overflow-hidden shadow-xs">
+              <img
+                src={studentInfo.logo}
+                alt={cleanUniName}
+                className="w-full h-full object-contain rounded-full"
+              />
+            </div>
+          ) : (
+            <ByuSealSvg
+              className="w-[70px] h-[70px]"
+              schoolName={cleanUniName}
+              location={studentInfo.location || 'PROVO, UTAH'}
+              acronym={sealAcronym}
+              idPrefix="byu-front-seal"
+            />
+          )}
         </div>
 
-        {/* Portrait Photo on Left */}
-        <div className="absolute top-[22px] left-4 w-[98px] h-[102px] bg-white border border-neutral-200 shadow-xs overflow-hidden z-10">
-          <img
-            src={photoUrl}
-            alt={fullName}
-            className="w-full h-full object-cover object-top"
-            referrerPolicy="no-referrer"
-            onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/male_4.webp'; }}
-          />
+        {/* Overlapping Double-Framed Portrait Photo */}
+        <div
+          className={`absolute top-[15px] w-[86px] h-[102px] bg-white p-[2.5px] rounded-[4px] border border-[#C9A44C]/70 shadow-sm z-20 ${
+            isAvatarLeft ? 'left-3.5' : 'right-3.5'
+          }`}
+        >
+          <div className="w-full h-full rounded-[2px] overflow-hidden bg-neutral-100">
+            <img
+              src={photoUrl}
+              alt={fullName}
+              className="w-full h-full object-cover object-top"
+              referrerPolicy="no-referrer"
+              onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/male_4.webp'; }}
+            />
+          </div>
         </div>
 
-        {/* Vertical Right-Edge Red Security Text */}
-        <div className="absolute right-1.5 bottom-3 top-[68px] flex items-center justify-center pointer-events-none z-20">
+        {/* Vertical Outer-Edge Crimson Security Text */}
+        <div
+          className={`absolute bottom-2.5 top-[68px] flex items-center justify-center pointer-events-none z-20 ${
+            isAvatarLeft ? 'right-1.5' : 'left-1.5'
+          }`}
+        >
           <span
-            className="font-sans font-extrabold text-[6.5px] text-[#B91C1C] uppercase tracking-wider whitespace-nowrap"
+            className="font-sans font-extrabold text-[6.1px] text-[#B91C1C] uppercase tracking-[0.1em] whitespace-nowrap"
             style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
           >
             VALID FOR CAMPUS USE ONLY
           </span>
         </div>
 
-        {/* Bottom Body Details: Name, Student/Course (Full Width), ID & EXP Date */}
-        <div className="flex-1 flex flex-col justify-end px-4 pb-2.5 pt-14 relative z-10">
-          <div className="text-left leading-[1.18] min-w-0 w-full pr-4">
-            <SingleLineText fontSize={13.5} className="font-sans font-extrabold text-neutral-950 tracking-wide leading-tight text-left">
+        {/* Bottom Identity & Validity Block */}
+        <div
+          className={`flex-1 flex flex-col justify-end pb-2.5 pt-[56px] relative z-10 min-w-0 ${
+            isAvatarLeft ? 'pl-3.5 pr-6' : 'pl-6 pr-3.5'
+          }`}
+        >
+          <div className="text-left min-w-0 w-full">
+            <SingleLineText
+              fontSize={13.5}
+              minFontSize={9.5}
+              className="font-sans font-extrabold text-neutral-950 tracking-[0.01em] leading-snug text-left"
+            >
               {toTitleCase(fullName)}
             </SingleLineText>
-            <SingleLineText fontSize={10} className="font-sans font-bold text-[#6B4E23] text-left">
+            <SingleLineText
+              fontSize={9.2}
+              minFontSize={7.4}
+              className="font-sans font-bold text-[#6B4E23] leading-snug text-left"
+            >
               {studentInfo.course ? `${roleLabel} • ${studentInfo.course}` : roleLabel}
             </SingleLineText>
-            <div className="flex items-baseline justify-between gap-2 mt-0.5">
-              <span className="font-sans font-bold text-[10.5px] text-neutral-950 tabular-nums">
-                {displayId}
-              </span>
-              <span className="font-sans font-extrabold text-[11px] text-neutral-950 tabular-nums flex-shrink-0">
-                EXP {expiryFormatted}
-              </span>
+
+            {/* Hairline-Separated ID & Valid Thru Strip */}
+            <div className="mt-1.5 pt-1.5 border-t border-[#C9A44C]/45 flex items-end justify-between gap-3">
+              <div className="flex-1 min-w-0">
+                <div className="text-[5.5px] font-bold uppercase tracking-[0.15em] text-neutral-500 leading-none mb-0.5">
+                  Student ID
+                </div>
+                <SingleLineText
+                  fontSize={10.5}
+                  minFontSize={7.8}
+                  className="font-mono font-extrabold text-neutral-950 tabular-nums leading-snug text-left"
+                >
+                  {displayId}
+                </SingleLineText>
+              </div>
+              <div className="flex items-center gap-1.5 flex-shrink-0 pb-[1px]">
+                <div className="flex flex-col text-[5.5px] font-sans font-bold text-[#6B4E23] leading-[1.05] text-right uppercase tracking-[0.06em]">
+                  <span>VALID</span>
+                  <span>THRU</span>
+                </div>
+                <div className="font-mono font-extrabold text-[10.8px] text-neutral-950 tabular-nums leading-none">
+                  {expiryFormatted}
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -1526,7 +1873,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
   }
 
   // ==========================================================================
-  // FRONT 10: HOUSTON CHRISTIAN UNIVERSITY (hcu) — 52426q1b6r.png
+  // FRONT 10: HOUSTON CHRISTIAN UNIVERSITY (hcu) — Royal Cobalt Split Design
   // ==========================================================================
   if (template === 'hcu') {
     const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
@@ -1538,17 +1885,22 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
     const line1 = isHcu ? 'Houston' : (primaryWords[0] || 'Houston');
     const line2 = isHcu ? 'Christian' : (primaryWords.slice(1).join(' ') || '');
     const line3 = (isHcu ? 'UNIVERSITY' : hcuSecondary).toUpperCase();
+    const crestAcronym = getSchoolAcronym(cleanUniName, 'HCU');
+    const rawStatusLower = (studentInfo.status || '').trim().toLowerCase();
     const roleLabel =
-      studentInfo.status && !studentInfo.status.toLowerCase().includes('currently enrolled')
-        ? studentInfo.status.toUpperCase()
+      rawStatusLower &&
+      !rawStatusLower.includes('currently enrolled') &&
+      !rawStatusLower.includes('active student') &&
+      !rawStatusLower.includes('enrolled')
+        ? studentInfo.status!.trim().toUpperCase()
         : 'UNDERGRADUATE';
 
     return (
       <div
         ref={forwardedRef}
-        className="id-card-container shadow-xl bg-[#102182] overflow-hidden relative rounded-xl border border-[#1E3A8A] font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-white"
+        className="id-card-container shadow-xl bg-[#102182] overflow-hidden relative rounded-xl border border-[#1E3A8A] font-sans select-none animate-in fade-in duration-300 !flex-col justify-between text-white"
         style={{
-          background: 'linear-gradient(155deg, #162B9C 0%, #0E1D78 55%, #0A155E 100%)'
+          background: 'linear-gradient(155deg, #162B9C 0%, #0E1D78 58%, #091352 100%)'
         }}
       >
         {/* Subtle Glossy PVC Diagonal Highlight */}
@@ -1559,65 +1911,136 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
           }}
         />
 
+        {/* Subtle Architectural Crest Watermark in Sapphire Field */}
+        <div
+          className={`absolute top-1/2 -translate-y-1/2 pointer-events-none z-0 opacity-[0.055] ${
+            isAvatarLeft ? 'right-6' : 'left-6'
+          }`}
+        >
+          <HcuCrestSvg className="w-32 h-36" acronym={crestAcronym} idPrefix="hcu-front-wm" />
+        </div>
+
         <div className={`relative z-10 flex-1 flex items-stretch justify-between min-h-0 ${isAvatarLeft ? 'flex-row' : 'flex-row-reverse'}`}>
           {/* Portrait + Student ID Column */}
-          <div className="w-[118px] flex flex-col justify-between pt-3 pb-2.5 px-3 flex-shrink-0">
-            <div className="w-full h-[142px] bg-[#7CB2EE] overflow-hidden border border-white/25 shadow-sm">
-              <img
-                src={photoUrl}
-                alt={fullName}
-                className="w-full h-full object-cover object-top"
-                referrerPolicy="no-referrer"
-                onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/male_5.webp'; }}
-              />
+          <div className="w-[114px] flex flex-col justify-between pt-2.5 pb-2 px-2.5 flex-shrink-0">
+            <div className="w-full h-[134px] bg-white/90 p-[2px] rounded-[5px] border border-sky-200/70 shadow-sm">
+              <div className="w-full h-full rounded-[3px] overflow-hidden bg-[#7CB2EE]">
+                <img
+                  src={photoUrl}
+                  alt={fullName}
+                  className="w-full h-full object-cover object-top"
+                  referrerPolicy="no-referrer"
+                  onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/male_5.webp'; }}
+                />
+              </div>
             </div>
-            <div className="w-full pt-1.5 text-center">
-              <SingleLineText fontSize={14.5} className="font-sans font-medium text-white tracking-wider tabular-nums text-center">
+            <div className="w-full pt-1 text-center min-w-0">
+              <div className="text-[5.2px] font-bold uppercase tracking-[0.16em] text-sky-200/85 leading-none mb-0.5">
+                Student ID
+              </div>
+              <SingleLineText
+                fontSize={12.5}
+                minFontSize={8.8}
+                className="font-mono font-extrabold text-white tracking-wider tabular-nums leading-snug text-center"
+              >
                 {displayId}
               </SingleLineText>
             </div>
           </div>
 
-          {/* Right Header, Role, Single-Line Bold Name & White Barcode Strip */}
+          {/* Institutional Header, Identity Block & Signature White Barcode Strip */}
           <div className="flex-1 flex flex-col justify-between pt-2.5 min-w-0">
-            {/* Top Centered & Bolded School Name */}
-            <div className="px-2.5 flex items-center justify-center text-center min-w-0">
-              <div className="flex flex-col items-center justify-center leading-[1.02] min-w-0 w-full">
-                <SingleLineText fontSize={line1.length > 12 ? 17 : 22} className="font-serif font-extrabold text-white tracking-tight text-center">
-                  {toTitleCase(line1)}
-                </SingleLineText>
-                {line2 && (
-                  <SingleLineText fontSize={line2.length > 12 ? 16 : 21} className="font-serif font-extrabold text-white tracking-tight text-center">
-                    {toTitleCase(line2)}
-                  </SingleLineText>
+            {/* Top School Lockup with Heraldic Crest / Uploaded Logo */}
+            <div className="px-2.5 min-w-0">
+              <div className="flex items-center justify-center gap-2 min-w-0">
+                {studentInfo.logo ? (
+                  <div className="w-7 h-7 rounded-md bg-white p-[1.5px] border border-[#F47B20] shadow-xs flex items-center justify-center flex-shrink-0 overflow-hidden">
+                    <img src={studentInfo.logo} alt={cleanUniName} className="w-full h-full object-contain" />
+                  </div>
+                ) : (
+                  <HcuCrestSvg
+                    className="w-[26px] h-[30px] flex-shrink-0 drop-shadow-xs"
+                    acronym={crestAcronym}
+                    idPrefix="hcu-front-crest"
+                  />
                 )}
-                {line3 && (
-                  <SingleLineText fontSize={10.5} className="font-serif font-bold text-white/95 tracking-[0.22em] uppercase mt-1 text-center">
-                    {line3}
+                <div className="flex flex-col items-start justify-center min-w-0 flex-1">
+                  <SingleLineText
+                    fontSize={line1.length > 11 ? 15 : 18}
+                    minFontSize={10}
+                    className="font-serif font-extrabold text-white tracking-tight leading-[1.06] text-left"
+                  >
+                    {toTitleCase(line1)}
                   </SingleLineText>
-                )}
+                  {line2 && (
+                    <SingleLineText
+                      fontSize={line2.length > 11 ? 14 : 17}
+                      minFontSize={9.5}
+                      className="font-serif font-extrabold text-white tracking-tight leading-[1.06] text-left"
+                    >
+                      {toTitleCase(line2)}
+                    </SingleLineText>
+                  )}
+                  {line3 && (
+                    <SingleLineText
+                      fontSize={8.5}
+                      minFontSize={6.5}
+                      className="font-serif font-bold text-sky-100/95 tracking-[0.2em] uppercase leading-snug mt-0.5 text-left"
+                    >
+                      {line3}
+                    </SingleLineText>
+                  )}
+                </div>
+              </div>
+              {/* Husky Orange & Ice-Blue Divider + Credential Designation */}
+              <div className="mt-1.5 pt-1 border-t border-white/20 flex items-center justify-between gap-1.5">
+                <span className="text-[5.4px] font-extrabold uppercase tracking-[0.16em] text-[#FDBA74] leading-none">
+                  Student ID Card
+                </span>
+                <span className="h-[1.5px] flex-1 bg-gradient-to-r from-[#F47B20]/80 to-transparent rounded-full" />
               </div>
             </div>
 
-            {/* Middle Role + Bold Single-Line Student Name */}
-            <div className="px-2.5 my-auto flex flex-col items-center justify-center text-center min-w-0">
-              <SingleLineText fontSize={10.5} className="font-sans font-extrabold text-white uppercase tracking-[0.09em] text-center">
-                {roleLabel}
+            {/* Middle Cardholder Name, Role/Program & Harvard-style VALID THRU */}
+            <div className="px-2.5 my-auto flex flex-col justify-center min-w-0">
+              <SingleLineText
+                fontSize={14}
+                minFontSize={9.5}
+                className="font-serif font-extrabold text-white uppercase tracking-[0.03em] leading-snug text-left"
+              >
+                {fullName.toUpperCase()}
               </SingleLineText>
-              {studentInfo.course && (
-                <SingleLineText fontSize={7.5} className="font-sans font-semibold text-sky-200/90 tracking-wide mt-0.5 text-center">
-                  {`${studentInfo.course} • EXP ${expiryFormatted}`}
-                </SingleLineText>
-              )}
-              <div className="w-full mt-1">
-                <SingleLineText fontSize={13.5} className="font-serif font-extrabold text-white uppercase tracking-wide text-center">
-                  {fullName.toUpperCase()}
-                </SingleLineText>
+              <SingleLineText
+                fontSize={8.8}
+                minFontSize={7}
+                className="font-sans font-semibold text-sky-100/95 tracking-wide leading-snug mt-0.5 text-left"
+              >
+                {studentInfo.course ? `${roleLabel} • ${studentInfo.course}` : roleLabel}
+              </SingleLineText>
+              <div className="mt-1.5 flex items-center justify-between gap-2 pt-1 border-t border-white/15">
+                <div className="flex items-center gap-1.5 flex-shrink-0">
+                  <div className="flex flex-col text-[5px] font-sans font-bold text-[#FDBA74] leading-[1.05] text-right uppercase tracking-[0.06em]">
+                    <span>VALID</span>
+                    <span>THRU</span>
+                  </div>
+                  <span className="font-mono font-extrabold text-[10px] text-white tabular-nums leading-none">
+                    {expiryFormatted}
+                  </span>
+                </div>
+                {studentInfo.academicYear && (
+                  <SingleLineText
+                    fontSize={7.2}
+                    minFontSize={6}
+                    className="font-sans font-semibold text-sky-200/85 tabular-nums leading-snug text-right"
+                  >
+                    {studentInfo.academicYear}
+                  </SingleLineText>
+                )}
               </div>
             </div>
 
-            {/* Bottom White Barcode Box */}
-            <div className="w-full bg-white px-3 py-1.5 h-[42px] flex items-center justify-center shadow-inner">
+            {/* Bottom Signature White Barcode Strip with Husky Orange Accent Border */}
+            <div className="w-full bg-white border-t-[2px] border-[#F47B20] px-3 py-1.5 h-[36px] flex items-center justify-center shadow-inner flex-shrink-0">
               <ScannableBarcode
                 value={displayId}
                 className="h-full w-full"

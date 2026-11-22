@@ -4,6 +4,7 @@ import { ScannableBarcode } from '../ScannableBarcode';
 import { SingleLineText } from '../SingleLineText';
 import { UniversityCrest } from '../UniversityCrest';
 import { parseMatchingExpiryDate } from './NewReferenceTemplates';
+import { formatCardSchoolTitle } from '../../lib/sampleData';
 
 interface MSeriesTemplateProps {
   studentInfo: StudentInfo;
@@ -69,7 +70,7 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
   const displayId = (studentInfo.studentId || '910251654').trim();
   const barcodeValue = displayId.replace(/[^A-Za-z0-9-]/g, '') || '910251654';
   const photoUrl = studentInfo.photo || '/assets/avatars/male_1.webp';
-  const cleanUniName = (studentInfo.universityName || 'Bates College').replace(/\*$/, '').trim();
+  const cleanUniName = formatCardSchoolTitle(studentInfo.universityName, 'Bates College');
 
   const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 5);
   const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;

@@ -4,11 +4,13 @@ import { ScannableBarcode } from '../ScannableBarcode';
 import { ScannableQRCode } from '../ScannableQRCode';
 import { SingleLineText } from '../SingleLineText';
 import { parseMatchingExpiryDate } from './NewReferenceTemplates';
+import { formatCardSchoolTitle } from '../../lib/sampleData';
 
 interface GSeriesTemplateProps {
   studentInfo: StudentInfo;
   side: 'front' | 'back';
   template: Extract<IdCardTemplate, 'g1' | 'g2' | 'g3' | 'g4'>;
+  avatarSide?: 'left' | 'right';
   forwardedRef: React.ForwardedRef<HTMLDivElement>;
 }
 
@@ -39,14 +41,14 @@ const HarvardValidThruBadge: React.FC<{
       <span>VALID</span>
       <span>THRU</span>
     </div>
-    <span className={`${dateFontClass} font-bold text-[11px] ${dateColorClass} tabular-nums leading-none`}>
+    <span className={`${dateFontClass} font-bold text-[10.8px] ${dateColorClass} tabular-nums leading-none`}>
       {expiryFormatted}
     </span>
   </div>
 );
 
 // G1 Heraldic Shield + Torch + Open Book + 3 Stars + Laurel Wreath
-const G1ShieldCrestSvg = ({ className = 'w-11 h-11' }: { className?: string }) => (
+const G1ShieldCrestSvg = ({ className = 'w-10 h-10' }: { className?: string }) => (
   <svg className={className} viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
     {/* Three Top Stars */}
     <polygon points="50,5 52,11 58,11 53,15 55,21 50,17 45,21 47,15 42,11 48,11" fill="#D9B04C" />
@@ -107,7 +109,7 @@ const G3CyberCrestPaths = () => (
   </>
 );
 
-const G3CyberCrestSvg = ({ className = 'w-9 h-10' }: { className?: string }) => (
+const G3CyberCrestSvg = ({ className = 'w-8 h-9' }: { className?: string }) => (
   <svg className={className} viewBox="0 0 80 92" fill="none" xmlns="http://www.w3.org/2000/svg">
     <G3CyberCrestPaths />
   </svg>
@@ -127,14 +129,19 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
   studentInfo,
   side,
   template,
+  avatarSide = 'left',
   forwardedRef
 }) => {
+  const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
   const fullName = (studentInfo.studentName || 'ALEXANDER JOHNSON').trim();
   const displayId = (studentInfo.studentId || 'YSN2026-00125').trim();
+  const barcodeValue = displayId.replace(/\s+/g, '') || 'YSN202600125';
+  const courseLabel = (studentInfo.course || 'General Studies').trim();
   const photoUrl = studentInfo.photo || '/assets/avatars/male_1.webp';
-  const cleanUniName = (studentInfo.universityName || 'YOUR SCHOOL NAME').replace(/\*$/, '').trim();
+  const cleanUniName = formatCardSchoolTitle(studentInfo.universityName, 'YOUR SCHOOL NAME');
   const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
   const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
+  const academicSpan = studentInfo.academicYear || `${exp.year - 1}/${exp.year}`;
 
   // Cohesive Back Side for G1 - G4 (with matching Harvard VALID THRU format)
   if (side === 'back') {
@@ -148,20 +155,22 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
     return (
       <div
         ref={forwardedRef}
-        className="id-card-container id-card-back shadow-xl bg-[#FAFAFA] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-neutral-900"
+        className="id-card-container id-card-back shadow-xl bg-[#FAFAFA] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 !flex-col justify-between text-neutral-900"
       >
-        <div className={`w-full h-8 ${themeMap.stripe} relative flex-shrink-0 flex items-center justify-between px-4`}>
-          <span className="text-[8px] font-bold uppercase tracking-[0.16em] text-white/85 truncate max-w-[200px]">
+        <div className={`w-full h-7 ${themeMap.stripe} relative flex-shrink-0 flex items-center justify-between px-4 border-b-2 ${themeMap.border}`}>
+          <span className="text-[7.5px] font-bold uppercase tracking-[0.16em] text-white/90 truncate max-w-[210px]">
             {cleanUniName}
           </span>
-          <div className="h-1.5 w-14 bg-white/20 rounded-full" />
+          <span className="font-mono text-[7px] font-bold text-white/80 tabular-nums">
+            {academicSpan}
+          </span>
         </div>
 
-        <div className="px-4 py-2 flex-1 flex flex-col justify-between text-left">
+        <div className="px-4 py-2 flex-1 flex flex-col justify-between text-left min-h-0">
           <div>
             <div className="flex items-center justify-between border-b border-neutral-200 pb-1 mb-1 gap-2">
               <div className="flex-1 min-w-0">
-                <SingleLineText fontSize={9.5} className={`font-bold uppercase tracking-wider ${themeMap.accentText} text-left`}>
+                <SingleLineText fontSize={9.5} minFontSize={7.5} className={`font-bold uppercase tracking-wider ${themeMap.accentText} leading-snug text-left`}>
                   {cleanUniName}
                 </SingleLineText>
               </div>
@@ -176,9 +185,9 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
             <p className="text-[6.8px] text-neutral-600 leading-[1.32]">
               This card is the official property of <span className="font-semibold text-neutral-800">{cleanUniName}</span> and is non-transferable. It must be carried on campus at all times and surrendered upon request by authorized officials.
             </p>
-            {studentInfo.course && (
-              <SingleLineText fontSize={6.4} className="font-semibold text-neutral-700 mt-0.5 text-left">
-                {`Program: ${studentInfo.course}${studentInfo.academicYear ? ` • Session: ${studentInfo.academicYear}` : ''}`}
+            {courseLabel && (
+              <SingleLineText fontSize={6.5} minFontSize={5.8} className="font-semibold text-neutral-700 leading-snug mt-0.5 text-left">
+                {`Program: ${courseLabel}${academicSpan ? ` • Session: ${academicSpan}` : ''}`}
               </SingleLineText>
             )}
           </div>
@@ -188,17 +197,17 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
               <p className="text-[6px] font-bold uppercase tracking-wider text-neutral-700">
                 If found, please return to:
               </p>
-              <SingleLineText fontSize={6.2} className="text-neutral-600 text-left">
+              <SingleLineText fontSize={6.2} minFontSize={5.5} className="text-neutral-600 leading-snug text-left">
                 {studentInfo.address || 'Student Services & Campus Security Office'}
               </SingleLineText>
-              <SingleLineText fontSize={6} className="text-neutral-500 text-left">
+              <SingleLineText fontSize={6} minFontSize={5.4} className="text-neutral-500 leading-snug text-left">
                 {`Tel: ${studentInfo.phone || '+1 (800) 555-0199'} • ${studentInfo.website || 'www.university.edu'}`}
               </SingleLineText>
             </div>
 
             <div className="w-24 flex flex-col items-center flex-shrink-0">
               <div className="w-full h-6 bg-white border border-neutral-300 rounded-[2px] flex items-center justify-center px-1">
-                <SingleLineText fontSize={9} className="font-serif italic text-neutral-600 text-center">
+                <SingleLineText fontSize={9} minFontSize={7} className="font-serif italic text-neutral-600 leading-snug text-center">
                   {toTitleCase(fullName)}
                 </SingleLineText>
               </div>
@@ -210,14 +219,14 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
 
           <div className="pt-1 border-t border-neutral-200 flex items-center justify-between gap-2">
             <ScannableBarcode
-              value={displayId}
+              value={barcodeValue}
               className="h-4 w-36 flex-shrink-0"
               fill="#111827"
               showValue={false}
             />
             <div className="flex-1 min-w-0 text-right">
-              <SingleLineText fontSize={7} className="font-mono font-bold text-neutral-700 text-right">
-                {`ID: ${displayId} • ${template.toUpperCase()}`}
+              <SingleLineText fontSize={7} minFontSize={6} className="font-mono font-bold text-neutral-700 leading-snug text-right">
+                {`ID: ${displayId}`}
               </SingleLineText>
             </div>
           </div>
@@ -233,44 +242,57 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
     return (
       <div
         ref={forwardedRef}
-        className="id-card-container shadow-xl bg-[#F6F7F9] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-[#061E3E]"
+        className="id-card-container shadow-xl bg-[#F6F7F9] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 !flex-col justify-between text-[#061E3E]"
       >
-        {/* Top Navy Curved Wave Header SVG */}
+        {/* Top Navy & Gold Curved Wave Header SVG (Proportioned cleanly so it never collides with body content) */}
         <svg
-          className="absolute top-0 left-0 w-full h-[94px] pointer-events-none z-0"
-          viewBox="0 0 340 94"
+          className="absolute top-0 left-0 w-full h-[64px] pointer-events-none z-0"
+          viewBox="0 0 340 64"
           preserveAspectRatio="none"
         >
-          {/* Gold Wave Accent Border */}
-          <path d="M0,0 H340 V48 C255,82 120,88 0,74 Z" fill="#D9B04C" />
-          {/* Deep Navy Main Header */}
-          <path d="M0,0 H340 V42 C255,76 120,82 0,68 Z" fill="#061E3E" />
+          {/* Gold Wave Accent Rim */}
+          <path d="M0,0 H340 V48 C255,63 118,65 0,55 Z" fill="#D9B04C" />
+          {/* Deep Navy Main Header Wave */}
+          <path d="M0,0 H340 V44 C255,59 118,61 0,51 Z" fill="#061E3E" />
           {/* Subtle Inner Highlight Curve */}
-          <path d="M0,12 C95,4 220,26 340,14 V0 H0 Z" fill="#0B2A54" opacity="0.55" />
+          <path d="M0,10 C95,3 220,20 340,10 V0 H0 Z" fill="#0C2E5C" opacity="0.6" />
         </svg>
 
-        {/* Faint Watermark Shield on Right White Body */}
-        <div className="absolute right-2 bottom-9 opacity-[0.09] pointer-events-none z-0">
+        {/* Faint Watermark Shield on Light Body */}
+        <div
+          className={`absolute ${isAvatarLeft ? 'right-2.5' : 'left-2.5'} bottom-8 opacity-[0.075] pointer-events-none z-0`}
+        >
           <G1ShieldCrestSvg className="w-24 h-24 grayscale" />
         </div>
 
-        {/* Top Header Content: Crest Left + School Title / Motto / Pill Right */}
-        <div className="relative z-10 px-3.5 pt-2 flex items-center gap-2.5 h-[68px]">
+        {/* Top Header Content: Heraldic Crest / Uploaded Logo + School Title & Gold Ribbon */}
+        <div className="relative z-10 px-3.5 pt-1.5 pb-1 flex items-center gap-2.5 h-[54px] flex-shrink-0">
           <div className="flex items-center gap-2 flex-shrink-0">
-            <G1ShieldCrestSvg className="w-11 h-11 drop-shadow-xs" />
-            <div className="w-[1.5px] h-11 bg-[#D9B04C]/85 rounded-full" />
+            {studentInfo.logo ? (
+              <div className="w-9 h-9 rounded-md bg-white/10 border border-[#D9B04C]/50 p-0.5 flex items-center justify-center flex-shrink-0">
+                <img
+                  src={studentInfo.logo}
+                  alt="School Crest"
+                  className="w-full h-full object-contain"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+            ) : (
+              <G1ShieldCrestSvg className="w-10 h-10 drop-shadow-xs flex-shrink-0" />
+            )}
+            <div className="w-[1.5px] h-8 bg-[#D9B04C]/85 rounded-full flex-shrink-0" />
           </div>
 
           <div className="flex-1 flex flex-col items-start justify-center min-w-0 text-left">
             <SingleLineText
-              fontSize={cleanUniName.length > 22 ? 12 : 15}
+              fontSize={cleanUniName.length > 22 ? 12.5 : 14.5}
               minFontSize={8.5}
-              className="font-sans font-black text-white uppercase tracking-wide leading-none text-left"
+              className="font-sans font-black text-white uppercase tracking-wide leading-snug text-left"
             >
               {cleanUniName.toUpperCase()}
             </SingleLineText>
             <div
-              className="mt-1.5 bg-[#D9B04C] px-2.5 py-[2px] text-[7px] font-sans font-extrabold text-[#061E3E] uppercase tracking-[0.09em] leading-none shadow-2xs"
+              className="mt-0.5 bg-[#D9B04C] px-2.5 py-[2px] text-[6.5px] font-sans font-extrabold text-[#061E3E] uppercase tracking-[0.11em] leading-none shadow-2xs"
               style={{ clipPath: 'polygon(0 0, 100% 0, 96% 100%, 0% 100%)' }}
             >
               STUDENT IDENTIFICATION CARD
@@ -278,11 +300,15 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
           </div>
         </div>
 
-        {/* Middle Row: Gold-Bordered Rounded Portrait + Name, ID & Barcode */}
-        <div className="relative z-10 flex-1 px-4 flex items-center gap-3.5 min-h-0">
-          {/* Portrait Photo */}
-          <div className="w-[78px] h-[94px] rounded-xl bg-white p-[2.5px] border-[1.5px] border-[#D9B04C] shadow-md flex-shrink-0 translate-y-1.5">
-            <div className="w-full h-full rounded-[9px] overflow-hidden bg-neutral-200 border border-neutral-300">
+        {/* Middle Body: Gold-Framed Portrait + High-Legibility Name, ID, Program & Barcode */}
+        <div
+          className={`relative z-10 flex-1 px-3.5 pt-2.5 pb-1.5 flex items-center gap-3.5 min-h-0 ${
+            isAvatarLeft ? 'flex-row' : 'flex-row-reverse'
+          }`}
+        >
+          {/* Double-Framed Gold Portrait Photo */}
+          <div className="w-[78px] h-[94px] rounded-xl bg-white p-[2.5px] border-[1.5px] border-[#D9B04C] shadow-sm flex-shrink-0">
+            <div className="w-full h-full rounded-[9px] overflow-hidden bg-neutral-200 border border-[#061E3E]/20">
               <img
                 src={photoUrl}
                 alt={fullName}
@@ -293,49 +319,81 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
             </div>
           </div>
 
-          {/* Student Name, ID & Barcode */}
-          <div className="flex-1 flex flex-col justify-center min-w-0 text-left pt-4">
-            <span className="text-[6.2px] font-bold uppercase tracking-[0.1em] text-neutral-500 leading-none">
-              STUDENT NAME
-            </span>
-            <SingleLineText
-              fontSize={13.5}
-              minFontSize={9}
-              className="font-sans font-black text-[#061E3E] uppercase tracking-tight leading-tight mt-0.5 text-left"
-            >
-              {fullName.toUpperCase()}
-            </SingleLineText>
+          {/* Streamlined Student Identity Details */}
+          <div className="flex-1 flex flex-col justify-between h-full py-0.5 min-w-0 text-left">
+            {/* Student Name */}
+            <div className="border-b border-[#061E3E]/12 pb-1">
+              <span className="text-[5.8px] font-extrabold uppercase tracking-[0.12em] text-[#061E3E]/60 leading-none block">
+                STUDENT NAME
+              </span>
+              <SingleLineText
+                fontSize={13.5}
+                minFontSize={9}
+                className="font-sans font-black text-[#061E3E] uppercase tracking-tight leading-snug mt-0.5 text-left"
+              >
+                {fullName.toUpperCase()}
+              </SingleLineText>
+            </div>
 
-            <span className="text-[6.2px] font-bold uppercase tracking-[0.1em] text-neutral-500 leading-none mt-1.5">
-              STUDENT ID
-            </span>
-            <SingleLineText
-              fontSize={10.5}
-              minFontSize={8}
-              className="font-sans font-bold text-[#061E3E] tabular-nums tracking-wide leading-tight mt-0.5 text-left"
-            >
-              {displayId}
-            </SingleLineText>
+            {/* Student ID & Program Row */}
+            <div className="grid grid-cols-12 gap-2 my-0.5">
+              <div className="col-span-5 min-w-0">
+                <span className="text-[5.6px] font-extrabold uppercase tracking-[0.1em] text-[#061E3E]/60 leading-none block">
+                  STUDENT ID
+                </span>
+                <SingleLineText
+                  fontSize={10}
+                  minFontSize={8}
+                  className="font-mono font-extrabold text-[#061E3E] tabular-nums tracking-tight leading-snug mt-0.5 text-left"
+                >
+                  {displayId}
+                </SingleLineText>
+              </div>
 
-            <div className="w-[144px] mt-1">
+              <div className="col-span-7 min-w-0">
+                <span className="text-[5.6px] font-extrabold uppercase tracking-[0.1em] text-[#061E3E]/60 leading-none block">
+                  PROGRAM
+                </span>
+                <SingleLineText
+                  fontSize={9}
+                  minFontSize={7.5}
+                  className="font-sans font-bold text-slate-700 leading-snug mt-0.5 text-left"
+                >
+                  {courseLabel}
+                </SingleLineText>
+              </div>
+            </div>
+
+            {/* Crisp Scannable Barcode */}
+            <div className="w-full max-w-[162px] overflow-hidden pt-0.5 flex-shrink-0">
               <ScannableBarcode
-                value={displayId}
-                className="h-[21px] w-full"
-                fill="#0F172A"
+                value={barcodeValue}
+                className="h-[19px] w-full"
+                fill="#061E3E"
                 showValue={false}
               />
             </div>
           </div>
         </div>
 
-        {/* Bottom Navy Bar with Harvard VALID THRU Date */}
-        <div className="relative z-0 h-[33px] w-full bg-[#061E3E] flex items-center pl-[108px] pr-4 flex-shrink-0">
+        {/* Bottom Navy Bar with Gold Accent Trim, Session & Harvard VALID THRU Date */}
+        <div className="relative z-10 h-[28px] w-full bg-[#061E3E] border-t-[1.5px] border-[#D9B04C] px-3.5 flex items-center justify-between flex-shrink-0">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="text-[5.8px] font-extrabold text-[#D9B04C] uppercase tracking-[0.16em] leading-none">
+              STUDENT
+            </span>
+            <span className="text-[#D9B04C]/50 text-[7px] leading-none">•</span>
+            <span className="font-mono font-bold text-[8.5px] text-white/90 tabular-nums tracking-tight leading-none">
+              {academicSpan}
+            </span>
+          </div>
+
           <HarvardValidThruBadge
             expiryFormatted={expiryFormatted}
-            labelColorClass="text-slate-300"
+            labelColorClass="text-[#D9B04C]"
             dateColorClass="text-white"
             labelFontClass="font-sans"
-            dateFontClass="font-sans"
+            dateFontClass="font-mono"
           />
         </div>
       </div>
@@ -353,7 +411,7 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
     return (
       <div
         ref={forwardedRef}
-        className="id-card-container shadow-xl bg-[#F8F9F7] overflow-hidden relative rounded-xl border border-neutral-300 font-serif select-none animate-in fade-in duration-300 flex flex-col justify-between text-[#0E3A2A]"
+        className="id-card-container shadow-xl bg-[#F8F9F7] overflow-hidden relative rounded-xl border border-neutral-300 font-serif select-none animate-in fade-in duration-300 !flex-col justify-between text-[#0E3A2A]"
       >
         {/* Subtle Topographic Wave Lines Background */}
         <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-[0.14] z-0" viewBox="0 0 340 214" preserveAspectRatio="none">
@@ -362,43 +420,56 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
           <path d="M170 0 C215 50, 200 105, 260 140 C300 160, 325 140, 340 160" stroke="#0E3A2A" strokeWidth="0.7" fill="none" />
         </svg>
 
-        {/* Right Vertical Forest Green Edge Bar + Gold Accent Block */}
-        <div className="absolute right-0 top-0 bottom-0 w-[16px] bg-[#0E3A2A] z-20 flex flex-col justify-end pb-[34px]">
+        {/* Vertical Forest Green Edge Bar + Gold Accent Block */}
+        <div className="absolute right-0 top-0 bottom-0 w-[14px] bg-[#0E3A2A] z-20 flex flex-col justify-end pb-[30px]">
           <div className="w-full h-[6px] bg-[#C6AC6A]" />
         </div>
 
-        {/* Top Header: 20 [Tree Shield] 26 | School Name + Student ID Card */}
-        <div className="relative z-10 px-3.5 pt-2.5 pr-7 flex items-center gap-2.5">
+        {/* Top Header: 20 [Tree Shield / Logo] 26 | School Name + Student ID Card */}
+        <div className="relative z-10 px-3.5 pt-2 pr-6 flex items-center gap-2.5 flex-shrink-0">
           <div className="flex items-center gap-1 flex-shrink-0">
             <span className="font-serif font-bold text-[8.5px] text-[#0E3A2A] tracking-tight tabular-nums">
               {yrPrefix}
             </span>
-            <G2TreeShieldSvg className="w-8 h-9" />
+            {studentInfo.logo ? (
+              <img
+                src={studentInfo.logo}
+                alt="Crest"
+                className="w-7 h-8 object-contain"
+                referrerPolicy="no-referrer"
+              />
+            ) : (
+              <G2TreeShieldSvg className="w-7 h-8" />
+            )}
             <span className="font-serif font-bold text-[8.5px] text-[#0E3A2A] tracking-tight tabular-nums">
               {yrSuffix}
             </span>
           </div>
 
-          <div className="w-[1px] h-9 bg-[#0E3A2A]/60 flex-shrink-0" />
+          <div className="w-[1px] h-8 bg-[#0E3A2A]/55 flex-shrink-0" />
 
           <div className="flex-1 flex flex-col items-start justify-center min-w-0 text-left">
             <SingleLineText
               fontSize={cleanUniName.length > 22 ? 12 : 14.5}
               minFontSize={8.5}
-              className="font-serif font-extrabold text-[#0E3A2A] uppercase tracking-wide leading-tight text-left"
+              className="font-serif font-extrabold text-[#0E3A2A] uppercase tracking-wide leading-snug text-left"
             >
               {cleanUniName.toUpperCase()}
             </SingleLineText>
-            <span className="font-sans font-semibold text-[6.8px] text-[#0E3A2A]/75 uppercase tracking-[0.16em] mt-0.5">
+            <span className="font-sans font-bold text-[6.2px] text-[#0E3A2A]/75 uppercase tracking-[0.16em] mt-0.5 leading-none">
               STUDENT IDENTIFICATION CARD
             </span>
           </div>
         </div>
 
-        {/* Middle Row: Rounded Green-Bordered Portrait + Name & ID */}
-        <div className="relative z-10 px-4 pr-8 flex items-center gap-4 my-auto">
-          <div className="w-[82px] h-[94px] rounded-xl p-[2px] border-[1.2px] border-[#0E3A2A]/80 bg-white shadow-2xs flex-shrink-0">
-            <div className="w-full h-full rounded-[9px] overflow-hidden bg-neutral-200 border border-[#0E3A2A]/30">
+        {/* Middle Row: Rounded Green-Bordered Portrait + Name, ID, Program & Barcode */}
+        <div
+          className={`relative z-10 flex-1 px-3.5 pr-6 py-1.5 flex items-center gap-3.5 min-h-0 ${
+            isAvatarLeft ? 'flex-row' : 'flex-row-reverse'
+          }`}
+        >
+          <div className="w-[78px] h-[94px] rounded-xl p-[2px] border-[1.2px] border-[#0E3A2A]/85 bg-white shadow-2xs flex-shrink-0">
+            <div className="w-full h-full rounded-[9px] overflow-hidden bg-neutral-200 border border-[#0E3A2A]/25">
               <img
                 src={photoUrl}
                 alt={fullName}
@@ -409,35 +480,62 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
             </div>
           </div>
 
-          <div className="flex-1 flex flex-col justify-center min-w-0 text-left">
-            <span className="font-sans text-[6.5px] font-bold uppercase tracking-[0.1em] text-[#0E3A2A]/75 leading-none">
-              STUDENT NAME
-            </span>
-            <SingleLineText
-              fontSize={14}
-              minFontSize={9}
-              className="font-serif font-extrabold text-[#0E3A2A] uppercase tracking-tight leading-tight mt-0.5 text-left"
-            >
-              {fullName.toUpperCase()}
-            </SingleLineText>
+          <div className="flex-1 flex flex-col justify-between h-full py-0.5 min-w-0 text-left">
+            <div className="border-b border-[#0E3A2A]/15 pb-1">
+              <span className="font-sans text-[5.8px] font-bold uppercase tracking-[0.12em] text-[#0E3A2A]/70 leading-none block">
+                STUDENT NAME
+              </span>
+              <SingleLineText
+                fontSize={13.5}
+                minFontSize={9}
+                className="font-serif font-extrabold text-[#0E3A2A] uppercase tracking-tight leading-snug mt-0.5 text-left"
+              >
+                {fullName.toUpperCase()}
+              </SingleLineText>
+            </div>
 
-            <span className="font-sans text-[6.5px] font-bold uppercase tracking-[0.1em] text-[#0E3A2A]/75 leading-none mt-2.5">
-              STUDENT ID
-            </span>
-            <SingleLineText
-              fontSize={11.5}
-              minFontSize={8.5}
-              className="font-sans font-medium text-[#0E3A2A] tabular-nums tracking-wide leading-tight mt-0.5 text-left"
-            >
-              {displayId}
-            </SingleLineText>
+            <div className="grid grid-cols-12 gap-2 my-0.5">
+              <div className="col-span-5 min-w-0">
+                <span className="font-sans text-[5.6px] font-bold uppercase tracking-[0.1em] text-[#0E3A2A]/70 leading-none block">
+                  STUDENT ID
+                </span>
+                <SingleLineText
+                  fontSize={10}
+                  minFontSize={8}
+                  className="font-mono font-bold text-[#0E3A2A] tabular-nums tracking-tight leading-snug mt-0.5 text-left"
+                >
+                  {displayId}
+                </SingleLineText>
+              </div>
+              <div className="col-span-7 min-w-0">
+                <span className="font-sans text-[5.6px] font-bold uppercase tracking-[0.1em] text-[#0E3A2A]/70 leading-none block">
+                  PROGRAM
+                </span>
+                <SingleLineText
+                  fontSize={9}
+                  minFontSize={7.5}
+                  className="font-sans font-bold text-[#1F4A39] leading-snug mt-0.5 text-left"
+                >
+                  {courseLabel}
+                </SingleLineText>
+              </div>
+            </div>
+
+            <div className="w-full max-w-[156px] overflow-hidden pt-0.5 flex-shrink-0">
+              <ScannableBarcode
+                value={barcodeValue}
+                className="h-[18px] w-full"
+                fill="#0E3A2A"
+                showValue={false}
+              />
+            </div>
           </div>
         </div>
 
         {/* Bottom Gold Hairline + Harvard VALID THRU Date & Handwritten Motto */}
-        <div className="relative z-10 px-4 pr-8 pb-[10px]">
-          <div className="w-full h-[2px] bg-[#C6AC6A] mb-[6px]" />
-          <div className="h-[20px] flex items-center justify-between gap-2">
+        <div className="relative z-10 px-3.5 pr-6 pb-[8px] flex-shrink-0">
+          <div className="w-full h-[2px] bg-[#C6AC6A] mb-[5px]" />
+          <div className="h-[18px] flex items-center justify-between gap-2">
             <HarvardValidThruBadge
               expiryFormatted={expiryFormatted}
               labelColorClass="text-[#0E3A2A]/80"
@@ -445,8 +543,8 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
               labelFontClass="font-serif"
               dateFontClass="font-serif"
             />
-            <div className="flex flex-col items-end">
-              <span className="font-serif italic text-[10.5px] text-[#2B473C] leading-none tracking-tight">
+            <div className="flex flex-col items-end flex-shrink-0">
+              <span className="font-serif italic text-[10px] text-[#2B473C] leading-none tracking-tight">
                 Excellence in Education
               </span>
               <svg className="w-24 h-1.5 mt-0.5 text-[#2B473C]/70" viewBox="0 0 100 8" fill="none">
@@ -466,15 +564,14 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
     return (
       <div
         ref={forwardedRef}
-        className="id-card-container shadow-xl bg-[#03122B] overflow-hidden relative rounded-xl border border-[#0E3A66] font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-white"
+        className="id-card-container shadow-xl bg-[#03122B] overflow-hidden relative rounded-xl border border-[#0E3A66] font-sans select-none animate-in fade-in duration-300 !flex-col justify-between text-white"
         style={{
           background: 'radial-gradient(circle at 76% 52%, #0A3268 0%, #041738 56%, #020D22 100%)'
         }}
       >
-        {/* Background Tech Circuit Traces & Glowing Padlock HUD Ring */}
-        <svg className="absolute inset-0 w-full h-full pointer-events-none z-0 opacity-85" viewBox="0 0 340 214">
-          {/* Circuit Traces */}
-          <g stroke="#00D4FF" strokeWidth="0.7" strokeOpacity="0.28" fill="none">
+        {/* Background Tech Circuit Traces & Subtle Glowing HUD Ring Watermark */}
+        <svg className="absolute inset-0 w-full h-full pointer-events-none z-0 opacity-75" viewBox="0 0 340 214">
+          <g stroke="#00D4FF" strokeWidth="0.7" strokeOpacity="0.22" fill="none">
             <path d="M180 35 H235 L252 52" />
             <path d="M210 62 H238 L250 74" />
             <path d="M210 142 H242 L256 128" />
@@ -485,108 +582,152 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
             <circle cx="210" cy="62" r="1.5" fill="#00D4FF" />
             <circle cx="210" cy="142" r="1.5" fill="#00D4FF" />
           </g>
-          {/* Glowing HUD Concentric Rings on Right */}
-          <g transform="translate(278, 108)">
-            <circle cx="0" cy="0" r="44" stroke="#00D4FF" strokeWidth="1" strokeOpacity="0.28" strokeDasharray="10 4 2 4" fill="none" />
-            <circle cx="0" cy="0" r="35" stroke="#0EA5E9" strokeWidth="2.2" strokeOpacity="0.45" strokeDasharray="24 8" fill="none" />
-            <circle cx="0" cy="0" r="27" stroke="#00D4FF" strokeWidth="1.2" strokeOpacity="0.55" fill="#021433" fillOpacity="0.45" />
-            {/* School Logo inside HUD Ring */}
+          {/* Ambient HUD Concentric Ring Watermark (keeps text foreground crisp & legible) */}
+          <g transform={`translate(${isAvatarLeft ? 286 : 54}, 106)`} opacity="0.45">
+            <circle cx="0" cy="0" r="42" stroke="#00D4FF" strokeWidth="1" strokeOpacity="0.32" strokeDasharray="10 4 2 4" fill="none" />
+            <circle cx="0" cy="0" r="33" stroke="#0EA5E9" strokeWidth="2" strokeOpacity="0.42" strokeDasharray="24 8" fill="none" />
+            <circle cx="0" cy="0" r="25" stroke="#00D4FF" strokeWidth="1" strokeOpacity="0.5" fill="#021433" fillOpacity="0.35" />
             {studentInfo.logo ? (
               <image
                 href={studentInfo.logo}
-                x="-18"
-                y="-18"
-                width="36"
-                height="36"
+                x="-16"
+                y="-16"
+                width="32"
+                height="32"
                 preserveAspectRatio="xMidYMid meet"
               />
             ) : (
-              <g transform="translate(-16, -18.4) scale(0.4)">
+              <g transform="translate(-14.5, -16.5) scale(0.36)">
                 <G3CyberCrestPaths />
               </g>
             )}
           </g>
         </svg>
 
-        {/* Top Header: Cyber Shield Crest | School Name + Student ID Card */}
-        <div className="relative z-10 px-3.5 pt-2.5 flex items-center gap-2.5">
-          <G3CyberCrestSvg className="w-9 h-10 flex-shrink-0 drop-shadow-[0_0_6px_rgba(0,212,255,0.35)]" />
-          <div className="w-[1.5px] h-9 bg-[#00D4FF]/65 flex-shrink-0" />
+        {/* Top Header: Cyber Shield Crest / Logo | School Name + Student ID Card */}
+        <div className="relative z-10 px-3.5 pt-2 pb-1 flex items-center gap-2.5 flex-shrink-0 border-b border-[#00D4FF]/20">
+          {studentInfo.logo ? (
+            <div className="w-8 h-8 rounded bg-white/10 border border-[#00D4FF]/50 p-0.5 flex items-center justify-center flex-shrink-0">
+              <img
+                src={studentInfo.logo}
+                alt="Crest"
+                className="w-full h-full object-contain"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+          ) : (
+            <G3CyberCrestSvg className="w-8 h-9 flex-shrink-0 drop-shadow-[0_0_6px_rgba(0,212,255,0.35)]" />
+          )}
+          <div className="w-[1.5px] h-8 bg-[#00D4FF]/65 flex-shrink-0" />
           <div className="flex-1 flex flex-col items-start justify-center min-w-0 text-left">
             <SingleLineText
-              fontSize={cleanUniName.length > 22 ? 12.5 : 15.5}
+              fontSize={cleanUniName.length > 22 ? 12.5 : 15}
               minFontSize={8.5}
-              className="font-sans font-extrabold text-white uppercase tracking-wide leading-tight text-left"
+              className="font-sans font-extrabold text-white uppercase tracking-wide leading-snug text-left"
             >
               {cleanUniName.toUpperCase()}
             </SingleLineText>
-            <span className="font-sans font-bold text-[7px] text-[#00D4FF] uppercase tracking-[0.14em] mt-0.5">
+            <span className="font-sans font-bold text-[6.5px] text-[#00D4FF] uppercase tracking-[0.16em] mt-0.5 leading-none">
               STUDENT IDENTIFICATION CARD
             </span>
           </div>
         </div>
 
-        {/* Middle Row: Neon Cyan Bordered Portrait + Student Details */}
-        <div className="relative z-10 px-3.5 flex items-center gap-3.5 my-auto">
+        {/* Middle Row: Neon Cyan Bordered Portrait + High-Contrast Identity Details */}
+        <div
+          className={`relative z-10 flex-1 px-3.5 py-2 flex items-center gap-3.5 min-h-0 ${
+            isAvatarLeft ? 'flex-row' : 'flex-row-reverse'
+          }`}
+        >
           <div
-            className="w-[82px] h-[98px] rounded-xl border-[1.5px] border-[#00D4FF] bg-[#0B2245] overflow-hidden flex-shrink-0"
-            style={{ boxShadow: '0 0 11px rgba(0, 212, 255, 0.45)' }}
+            className="w-[78px] h-[96px] rounded-xl border-[1.5px] border-[#00D4FF] bg-[#0B2245] p-[2px] flex-shrink-0"
+            style={{ boxShadow: '0 0 11px rgba(0, 212, 255, 0.4)' }}
           >
-            <img
-              src={photoUrl}
-              alt={fullName}
-              className="w-full h-full object-cover object-top"
-              referrerPolicy="no-referrer"
-              onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/female_2.webp'; }}
-            />
+            <div className="w-full h-full rounded-[9px] overflow-hidden bg-[#061836]">
+              <img
+                src={photoUrl}
+                alt={fullName}
+                className="w-full h-full object-cover object-top"
+                referrerPolicy="no-referrer"
+                onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/female_2.webp'; }}
+              />
+            </div>
           </div>
 
-          <div className="flex-1 flex flex-col justify-center min-w-0 pr-14 text-left">
-            <span className="text-[6px] font-bold uppercase tracking-[0.1em] text-cyan-200/75 leading-none">
-              STUDENT NAME
-            </span>
-            <SingleLineText
-              fontSize={13.5}
-              minFontSize={8.5}
-              className="font-sans font-black text-white uppercase tracking-tight leading-tight mt-0.5 pb-1 border-b border-[#00D4FF]/25 text-left"
-            >
-              {fullName.toUpperCase()}
-            </SingleLineText>
+          <div className="flex-1 flex flex-col justify-between h-full py-0.5 min-w-0 text-left">
+            <div className="border-b border-[#00D4FF]/25 pb-1">
+              <span className="text-[5.8px] font-bold uppercase tracking-[0.12em] text-cyan-200/80 leading-none block">
+                STUDENT NAME
+              </span>
+              <SingleLineText
+                fontSize={13.5}
+                minFontSize={9}
+                className="font-sans font-black text-white uppercase tracking-tight leading-snug mt-0.5 text-left"
+              >
+                {fullName.toUpperCase()}
+              </SingleLineText>
+            </div>
 
-            <span className="text-[6px] font-bold uppercase tracking-[0.1em] text-cyan-200/75 leading-none mt-1.5">
-              STUDENT ID
-            </span>
-            <SingleLineText
-              fontSize={10.5}
-              minFontSize={8}
-              className="font-sans font-bold text-white tabular-nums tracking-wide leading-tight mt-0.5 text-left"
-            >
-              {displayId}
-            </SingleLineText>
+            <div className="grid grid-cols-12 gap-2 my-0.5">
+              <div className="col-span-5 min-w-0">
+                <span className="text-[5.6px] font-bold uppercase tracking-[0.1em] text-cyan-200/80 leading-none block">
+                  STUDENT ID
+                </span>
+                <SingleLineText
+                  fontSize={10}
+                  minFontSize={8}
+                  className="font-mono font-bold text-white tabular-nums tracking-tight leading-snug mt-0.5 text-left"
+                >
+                  {displayId}
+                </SingleLineText>
+              </div>
+              <div className="col-span-7 min-w-0">
+                <span className="text-[5.6px] font-bold uppercase tracking-[0.1em] text-cyan-200/80 leading-none block">
+                  PROGRAM
+                </span>
+                <SingleLineText
+                  fontSize={9}
+                  minFontSize={7.5}
+                  className="font-sans font-semibold text-cyan-100 leading-snug mt-0.5 text-left"
+                >
+                  {courseLabel}
+                </SingleLineText>
+              </div>
+            </div>
 
-            <div className="mt-1.5">
+            {/* Bottom Verification Row: Barcode + Harvard VALID THRU */}
+            <div className="flex items-end justify-between gap-2 pt-1 border-t border-[#00D4FF]/20">
+              <div className="w-[100px] overflow-hidden flex-shrink-0 bg-white/95 rounded-[2px] px-1 py-0.5">
+                <ScannableBarcode
+                  value={barcodeValue}
+                  className="h-[16px] w-full"
+                  fill="#03122B"
+                  showValue={false}
+                />
+              </div>
+
               <HarvardValidThruBadge
                 expiryFormatted={expiryFormatted}
-                labelColorClass="text-cyan-200/80"
+                labelColorClass="text-[#00D4FF]"
                 dateColorClass="text-white"
                 labelFontClass="font-sans"
-                dateFontClass="font-sans"
+                dateFontClass="font-mono"
               />
             </div>
           </div>
         </div>
 
         {/* Bottom Progress Chevrons */}
-        <div className="relative z-10 pb-2.5 pr-4 flex items-center gap-2.5">
+        <div className="relative z-10 pb-2 px-3.5 flex items-center gap-2.5 flex-shrink-0">
           <div className="flex items-center gap-1 flex-shrink-0">
             <div
-              className="h-[8px] w-[72px]"
+              className="h-[7px] w-[66px]"
               style={{
                 background: 'linear-gradient(90deg, #0284C7 0%, #22D3EE 100%)',
                 clipPath: 'polygon(0 0, 92% 0, 100% 50%, 92% 100%, 0 100%)'
               }}
             />
-            <span className="font-sans font-black text-[10px] tracking-[-0.12em] text-[#0284C7] leading-none">
+            <span className="font-sans font-black text-[9.5px] tracking-[-0.12em] text-[#00D4FF] leading-none">
               ›››››
             </span>
           </div>
@@ -594,6 +735,10 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
           <div className="flex-1 flex items-center min-w-0">
             <div className="w-full h-[1px] bg-[#00D4FF]/40" />
           </div>
+
+          <span className="font-mono font-bold text-[7.5px] text-cyan-200/85 tabular-nums flex-shrink-0">
+            {academicSpan}
+          </span>
         </div>
       </div>
     );
@@ -605,100 +750,135 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
   return (
     <div
       ref={forwardedRef}
-      className="id-card-container shadow-xl bg-[#041A33] overflow-hidden relative rounded-xl border border-[#0B3057] font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-white"
+      className="id-card-container shadow-xl bg-[#041A33] overflow-hidden relative rounded-xl border border-[#0B3057] font-sans select-none animate-in fade-in duration-300 !flex-col justify-between text-white"
     >
-      {/* Dynamic Geometric Polygonal Accents Background */}
+      {/* Dynamic Geometric Polygonal Accents Background (Framed on corners so central typography remains crisp) */}
       <svg className="absolute inset-0 w-full h-full pointer-events-none z-0" viewBox="0 0 340 214" preserveAspectRatio="none">
-        {/* Bottom-Left Tangerine Orange & Teal Wedges */}
-        <polygon points="0,122 52,214 0,214" fill="#F97316" />
-        <polygon points="28,214 78,164 114,214" fill="#0F766E" />
+        {/* Bottom-Left Tangerine Orange & Teal Corner Wedges */}
+        <polygon points="0,144 42,214 0,214" fill="#F97316" opacity="0.92" />
+        <polygon points="24,214 66,174 96,214" fill="#0F766E" opacity="0.72" />
         {/* Top-Right Teal & Cyan Chevron Ribbon */}
-        <polygon points="212,68 278,0 328,0 242,88" fill="#0F766E" />
-        <polygon points="295,28 340,0 340,56" fill="#06B6D4" />
-        {/* Bottom-Right Orange & Cyan Diagonal Blocks */}
-        <polygon points="236,92 315,172 285,204 236,154" fill="#EA580C" />
-        <polygon points="256,214 340,130 340,214" fill="#06B6D4" opacity="0.88" />
-        <polygon points="232,214 278,168 308,214" fill="#0F766E" opacity="0.7" />
+        <polygon points="246,44 294,0 334,0 268,62" fill="#0F766E" opacity="0.82" />
+        <polygon points="304,22 340,0 340,48" fill="#06B6D4" opacity="0.9" />
+        {/* Bottom-Right Orange & Cyan Corner Blocks */}
+        <polygon points="274,142 332,196 312,214 260,166" fill="#EA580C" opacity="0.65" />
+        <polygon points="276,214 340,150 340,214" fill="#06B6D4" opacity="0.82" />
       </svg>
 
-      {/* Subtle Hex Cube Watermark on Right */}
-      <div className="absolute right-4 top-10 opacity-[0.06] pointer-events-none z-0">
+      {/* Subtle Hex Cube Watermark */}
+      <div className="absolute right-12 top-11 opacity-[0.06] pointer-events-none z-0">
         <G4HexLogoSvg className="w-24 h-24 grayscale" />
       </div>
 
-      {/* Top Header: Hex Monogram + School Name & Subtitle */}
-      <div className="relative z-10 px-3.5 pt-2.5 flex items-center gap-2.5">
-        <G4HexLogoSvg className="w-8 h-9 flex-shrink-0" />
+      {/* Top Header: Hex Monogram / Logo + School Name & Subtitle */}
+      <div className="relative z-10 px-3.5 pt-2 pb-1 flex items-center gap-2.5 flex-shrink-0 border-b border-[#06B6D4]/25">
+        {studentInfo.logo ? (
+          <div className="w-8 h-8 rounded bg-white/10 border border-[#06B6D4]/50 p-0.5 flex items-center justify-center flex-shrink-0">
+            <img
+              src={studentInfo.logo}
+              alt="Crest"
+              className="w-full h-full object-contain"
+              referrerPolicy="no-referrer"
+            />
+          </div>
+        ) : (
+          <G4HexLogoSvg className="w-8 h-9 flex-shrink-0" />
+        )}
         <div className="flex-1 flex flex-col items-start justify-center min-w-0 text-left">
           <SingleLineText
-            fontSize={cleanUniName.length > 22 ? 12.5 : 15.5}
+            fontSize={cleanUniName.length > 22 ? 12.5 : 15}
             minFontSize={8.5}
-            className="font-sans font-extrabold text-white uppercase tracking-wide leading-tight text-left"
+            className="font-sans font-extrabold text-white uppercase tracking-wide leading-snug text-left"
           >
             {cleanUniName.toUpperCase()}
           </SingleLineText>
-          <span className="font-sans font-bold text-[7px] text-[#14B8A6] uppercase tracking-[0.14em] mt-0.5">
+          <span className="font-sans font-bold text-[6.5px] text-[#2DD4BF] uppercase tracking-[0.15em] mt-0.5 leading-none">
             STUDENT IDENTIFICATION CARD
           </span>
         </div>
       </div>
 
-      {/* Middle & Bottom Body: Teal-Bordered Portrait + Center Info + QR Code */}
-      <div className="relative z-10 flex-1 px-3.5 pb-3 pt-1 flex items-center justify-between gap-2.5 min-h-0">
-        {/* Left Portrait */}
-        <div className="w-[82px] h-[98px] rounded-xl border-[1.5px] border-[#06B6D4] bg-white overflow-hidden flex-shrink-0 shadow-sm">
-          <img
-            src={photoUrl}
-            alt={fullName}
-            className="w-full h-full object-cover object-top"
-            referrerPolicy="no-referrer"
-            onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/female_4.webp'; }}
-          />
-        </div>
-
-        {/* Center Details + Harvard VALID THRU */}
-        <div className="flex-1 flex flex-col justify-center min-w-0 text-left">
-          <span className="text-[6px] font-bold uppercase tracking-[0.1em] text-slate-300 leading-none">
-            STUDENT NAME
-          </span>
-          <SingleLineText
-            fontSize={13}
-            minFontSize={8.5}
-            className="font-sans font-black text-white uppercase tracking-tight leading-tight mt-0.5 pb-1 border-b border-[#06B6D4]/30 text-left"
-          >
-            {fullName.toUpperCase()}
-          </SingleLineText>
-
-          <span className="text-[6px] font-bold uppercase tracking-[0.1em] text-slate-300 leading-none mt-1.5">
-            STUDENT ID
-          </span>
-          <SingleLineText
-            fontSize={10.5}
-            minFontSize={8}
-            className="font-sans font-bold text-white tabular-nums tracking-wide leading-tight mt-0.5 text-left"
-          >
-            {displayId}
-          </SingleLineText>
-
-          <div className="mt-1.5">
-            <HarvardValidThruBadge
-              expiryFormatted={expiryFormatted}
-              labelColorClass="text-slate-300"
-              dateColorClass="text-white"
-              labelFontClass="font-sans"
-              dateFontClass="font-sans"
+      {/* Middle & Bottom Body: Teal-Bordered Portrait + Center Info + Scannable QR Code */}
+      <div
+        className={`relative z-10 flex-1 px-3.5 py-2 flex items-center justify-between gap-2.5 min-h-0 ${
+          isAvatarLeft ? 'flex-row' : 'flex-row-reverse'
+        }`}
+      >
+        {/* Portrait */}
+        <div className="w-[78px] h-[96px] rounded-xl border-[1.5px] border-[#06B6D4] bg-white p-[2px] flex-shrink-0 shadow-sm">
+          <div className="w-full h-full rounded-[9px] overflow-hidden bg-slate-200">
+            <img
+              src={photoUrl}
+              alt={fullName}
+              className="w-full h-full object-cover object-top"
+              referrerPolicy="no-referrer"
+              onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/female_4.webp'; }}
             />
           </div>
         </div>
 
-        {/* Bottom-Right Teal Dot Matrix & Scannable QR Code */}
-        <div className="flex items-end gap-2 self-end flex-shrink-0 pb-0.5">
-          <div className="grid grid-cols-4 gap-[3px] opacity-80 pb-1">
-            {[...Array(16)].map((_, idx) => (
-              <span key={idx} className="w-[2px] h-[2px] rounded-full bg-[#14B8A6]" />
+        {/* Center Identity Details + Program + Harvard VALID THRU */}
+        <div className="flex-1 flex flex-col justify-between h-full py-0.5 min-w-0 text-left">
+          <div className="border-b border-[#06B6D4]/30 pb-1">
+            <span className="text-[5.8px] font-bold uppercase tracking-[0.12em] text-slate-300 leading-none block">
+              STUDENT NAME
+            </span>
+            <SingleLineText
+              fontSize={13}
+              minFontSize={8.5}
+              className="font-sans font-black text-white uppercase tracking-tight leading-snug mt-0.5 text-left"
+            >
+              {fullName.toUpperCase()}
+            </SingleLineText>
+          </div>
+
+          <div className="my-0.5 space-y-1">
+            <div className="min-w-0">
+              <span className="text-[5.6px] font-bold uppercase tracking-[0.1em] text-slate-300 leading-none block">
+                STUDENT ID
+              </span>
+              <SingleLineText
+                fontSize={10.2}
+                minFontSize={8}
+                className="font-mono font-bold text-white tabular-nums tracking-tight leading-snug mt-0.5 text-left"
+              >
+                {displayId}
+              </SingleLineText>
+            </div>
+
+            <div className="min-w-0">
+              <span className="text-[5.6px] font-bold uppercase tracking-[0.1em] text-slate-300 leading-none block">
+                PROGRAM
+              </span>
+              <SingleLineText
+                fontSize={8.8}
+                minFontSize={7.5}
+                className="font-sans font-semibold text-teal-200 leading-snug mt-0.5 text-left"
+              >
+                {courseLabel}
+              </SingleLineText>
+            </div>
+          </div>
+
+          <div className="pt-0.5">
+            <HarvardValidThruBadge
+              expiryFormatted={expiryFormatted}
+              labelColorClass="text-[#2DD4BF]"
+              dateColorClass="text-white"
+              labelFontClass="font-sans"
+              dateFontClass="font-mono"
+            />
+          </div>
+        </div>
+
+        {/* Scannable QR Code + Dot Matrix Accent */}
+        <div className="flex flex-col items-end justify-end gap-1.5 self-end flex-shrink-0 pb-0.5">
+          <div className="grid grid-cols-4 gap-[3px] opacity-85">
+            {[...Array(12)].map((_, idx) => (
+              <span key={idx} className="w-[2px] h-[2px] rounded-full bg-[#2DD4BF]" />
             ))}
           </div>
-          <div className="bg-white p-1 rounded-[5px] shadow-md flex-shrink-0">
+          <div className="bg-white p-1 rounded-[5px] shadow-md flex-shrink-0 border border-[#06B6D4]/40">
             <ScannableQRCode
               website={studentInfo.website}
               schoolName={cleanUniName}
