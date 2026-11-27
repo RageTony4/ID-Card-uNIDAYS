@@ -5,6 +5,9 @@ import { SainikTemplate } from './templates/SainikTemplate';
 import { UOfLifeTemplate } from './templates/UOfLifeTemplate';
 import { InternationalTemplate } from './templates/InternationalTemplate';
 import { EastbridgeTemplate } from './templates/EastbridgeTemplate';
+import { Ind1Template } from './templates/Ind1Template';
+import { Ind2Template } from './templates/Ind2Template';
+import { TemSeriesTemplates } from './templates/TemSeriesTemplates';
 import { NewReferenceTemplates, parseMatchingExpiryDate } from './templates/NewReferenceTemplates';
 import { GSeriesTemplates } from './templates/GSeriesTemplates';
 import { MSeriesTemplates } from './templates/MSeriesTemplates';
@@ -130,16 +133,34 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
     return <NewReferenceTemplates studentInfo={studentInfo} side={side} template={template} avatarSide={avatarSide} forwardedRef={ref} />;
   }
   if (template === 'sainik') {
-    return <SainikTemplate studentInfo={studentInfo} side={side} forwardedRef={ref} />;
+    return <SainikTemplate studentInfo={studentInfo} side={side} avatarSide={avatarSide} forwardedRef={ref} />;
   }
   if (template === 'uoflife') {
-    return <UOfLifeTemplate studentInfo={studentInfo} side={side} forwardedRef={ref} />;
+    return <UOfLifeTemplate studentInfo={studentInfo} side={side} avatarSide={avatarSide} forwardedRef={ref} />;
   }
   if (template === 'international') {
-    return <InternationalTemplate studentInfo={studentInfo} side={side} forwardedRef={ref} />;
+    return <InternationalTemplate studentInfo={studentInfo} side={side} avatarSide={avatarSide} forwardedRef={ref} />;
   }
   if (template === 'eastbridge') {
     return <EastbridgeTemplate studentInfo={studentInfo} side={side} avatarSide={avatarSide} forwardedRef={ref} />;
+  }
+  if (template === 'ind1') {
+    return <Ind1Template studentInfo={studentInfo} side={side} avatarSide={avatarSide} forwardedRef={ref} />;
+  }
+  if (template === 'ind2') {
+    return <Ind2Template studentInfo={studentInfo} side={side} avatarSide={avatarSide} forwardedRef={ref} />;
+  }
+  if (
+    template === 'tem1' ||
+    template === 'tem2' ||
+    template === 'tem3' ||
+    template === 'tem4' ||
+    template === 'tem5' ||
+    template === 'tem6' ||
+    template === 'tem7' ||
+    template === 'tem8'
+  ) {
+    return <TemSeriesTemplates studentInfo={studentInfo} side={side} template={template} avatarSide={avatarSide} forwardedRef={ref} />;
   }
 
   // Clean university name for display (remove trailing star and disambiguation brackets like "(Portsmouth)")

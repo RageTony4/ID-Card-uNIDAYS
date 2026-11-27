@@ -537,6 +537,216 @@ const HcuCrestSvg = ({
   );
 };
 
+// ============================================================================
+// 9. HOBART AND WILLIAM SMITH COLLEGES (hws) — Dual Heritage Seals & Aerial Quad
+// ============================================================================
+const HwsLeftSealSvg = ({
+  className = "w-9 h-9",
+  acronym = "HWS",
+  idPrefix = "hws-left-seal"
+}: {
+  className?: string;
+  acronym?: string;
+  idPrefix?: string;
+}) => {
+  const topArcId = `${idPrefix}-top`;
+  const botArcId = `${idPrefix}-bot`;
+  const isDefault = acronym === 'HWS';
+  return (
+    <svg className={className} viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <path id={topArcId} d="M 16,52 A 34,34 0 0,1 84,52" />
+        <path id={botArcId} d="M 84,52 A 34,34 0 0,1 16,52" />
+      </defs>
+      {/* Outer Collegiate Indigo Ring */}
+      <circle cx="50" cy="50" r="47" fill="#1D2873" />
+      <circle cx="50" cy="50" r="44.5" fill="none" stroke="#EDF2EF" strokeWidth="1.2" />
+      <circle cx="50" cy="50" r="32.5" fill="#EDF2EF" stroke="#1D2873" strokeWidth="1.4" />
+      <circle cx="50" cy="50" r="30" fill="none" stroke="#1D2873" strokeWidth="0.9" strokeDasharray="1.8 1.4" />
+
+      {/* Circular Seal Legend */}
+      <text fill="#EDF2EF" fontSize="6.4" fontFamily="serif" fontWeight="700" letterSpacing="1.4">
+        <textPath href={`#${topArcId}`} startOffset="50%" textAnchor="middle">
+          {isDefault ? 'HOBART COLLEGE' : `${acronym} • COLLEGES`}
+        </textPath>
+      </text>
+      <text fill="#EDF2EF" fontSize="5.8" fontFamily="serif" fontWeight="700" letterSpacing="1.3">
+        <textPath href={`#${botArcId}`} startOffset="50%" textAnchor="middle">
+          {isDefault ? '• EST. 1822 •' : '• DISCE •'}
+        </textPath>
+      </text>
+
+      {/* Central Quartered Heraldic Shield */}
+      <path
+        d="M50 24 L72 30 V52 C72 65 50 75 50 75 C50 75 28 65 28 52 V30 L50 24 Z"
+        fill="#1D2873"
+        stroke="#1D2873"
+        strokeWidth="1.2"
+      />
+      {/* Shield Quarter Divisions */}
+      <path d="M50 25 V74 M29 48 H71" stroke="#EDF2EF" strokeWidth="1.4" />
+      {/* Upper-Left & Lower-Right Light Quarters */}
+      <path d="M30 31.2 L49 26.2 V47 H30 Z" fill="#DCE6E1" />
+      <path d="M51 49 H70 V52 C70 62 56 70.5 51 73 Z" fill="#DCE6E1" />
+      {/* Open Book in Center Medallion */}
+      <circle cx="50" cy="48" r="10.5" fill="#EDF2EF" stroke="#1D2873" strokeWidth="1.4" />
+      <path
+        d="M42.5 45 C45 43.8 48 44.2 50 45.8 C52 44.2 55 43.8 57.5 45 V52.2 C55 51 52 51.3 50 52.8 C48 51.3 45 51 42.5 52.2 Z"
+        fill="#1D2873"
+      />
+      <path d="M50 45.8 V52.8" stroke="#EDF2EF" strokeWidth="1" />
+      {/* Small Academic Stars */}
+      <circle cx="39.5" cy="36.5" r="2.2" fill="#1D2873" />
+      <circle cx="60.5" cy="36.5" r="2.2" fill="#EDF2EF" />
+      <circle cx="39.5" cy="58.5" r="2.2" fill="#EDF2EF" />
+      <circle cx="60.5" cy="58.5" r="2.2" fill="#1D2873" />
+    </svg>
+  );
+};
+
+const HwsRightSealSvg = ({
+  className = "w-9 h-9",
+  acronym = "HWS",
+  idPrefix = "hws-right-seal"
+}: {
+  className?: string;
+  acronym?: string;
+  idPrefix?: string;
+}) => {
+  const topArcId = `${idPrefix}-top`;
+  const botArcId = `${idPrefix}-bot`;
+  const isDefault = acronym === 'HWS';
+  return (
+    <svg className={className} viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <path id={topArcId} d="M 16,52 A 34,34 0 0,1 84,52" />
+        <path id={botArcId} d="M 84,52 A 34,34 0 0,1 16,52" />
+      </defs>
+      {/* Outer Collegiate Indigo Ring */}
+      <circle cx="50" cy="50" r="47" fill="#1D2873" />
+      <circle cx="50" cy="50" r="44.5" fill="none" stroke="#EDF2EF" strokeWidth="1.2" />
+      <circle cx="50" cy="50" r="32.5" fill="#EDF2EF" stroke="#1D2873" strokeWidth="1.4" />
+      <circle cx="50" cy="50" r="29.5" fill="none" stroke="#1D2873" strokeWidth="0.9" />
+
+      {/* Circular Seal Legend */}
+      <text fill="#EDF2EF" fontSize="6" fontFamily="serif" fontWeight="700" letterSpacing="1.2">
+        <textPath href={`#${topArcId}`} startOffset="50%" textAnchor="middle">
+          {isDefault ? 'WILLIAM SMITH' : `${acronym} • VERITAS`}
+        </textPath>
+      </text>
+      <text fill="#EDF2EF" fontSize="5.8" fontFamily="serif" fontWeight="700" letterSpacing="1.3">
+        <textPath href={`#${botArcId}`} startOffset="50%" textAnchor="middle">
+          {isDefault ? '• COLLEGE 1908 •' : '• EXCELLENCE •'}
+        </textPath>
+      </text>
+
+      {/* Laurel Wreath Framing Inner Emblem */}
+      <path
+        d="M32 64 C24 55 24 41 34 31 M68 64 C76 55 76 41 66 31"
+        stroke="#1D2873"
+        strokeWidth="2"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <circle cx="27.5" cy="48" r="2" fill="#1D2873" />
+      <circle cx="29.5" cy="39" r="1.8" fill="#1D2873" />
+      <circle cx="30" cy="57" r="1.8" fill="#1D2873" />
+      <circle cx="72.5" cy="48" r="2" fill="#1D2873" />
+      <circle cx="70.5" cy="39" r="1.8" fill="#1D2873" />
+      <circle cx="70" cy="57" r="1.8" fill="#1D2873" />
+
+      {/* Central Torch & Scholastic Crest */}
+      <path d="M50 26 C53.5 31 54.5 35.5 52.2 39 C51.2 40.4 50 41.2 50 41.2 C50 41.2 48.8 40.4 47.8 39 C45.5 35.5 46.5 31 50 26 Z" fill="#1D2873" />
+      <rect x="47.5" y="42" width="5" height="17" rx="1.2" fill="#1D2873" />
+      <path d="M43 43.5 H57 L54 47 H46 Z" fill="#1D2873" />
+      {/* Classical Open Book & Ribbon Base */}
+      <path
+        d="M36 62 C41 60 46 60.5 50 63 C54 60.5 59 60 64 62 V69 C59 67 54 67.5 50 70 C46 67.5 41 67 36 69 Z"
+        fill="#1D2873"
+      />
+      <path d="M50 63 V70" stroke="#EDF2EF" strokeWidth="1.2" />
+    </svg>
+  );
+};
+
+const HwsAerialQuadBackdrop = () => (
+  <>
+    {/* Signature Sage-Celadon Mist Base Gradient */}
+    <div
+      className="absolute inset-0 pointer-events-none z-0"
+      style={{
+        background: 'radial-gradient(ellipse at 52% 38%, #E5EFEA 0%, #C6D5CD 56%, #8FA098 100%)'
+      }}
+    />
+    {/* Subtle Photographic Texture Layer (Desaturated Campus Architecture) */}
+    <img
+      src="/assets/card_bg/tem6_brick_campus.jpg"
+      alt=""
+      aria-hidden="true"
+      className="absolute inset-0 w-full h-full object-cover object-center opacity-[0.14] grayscale contrast-110 mix-blend-multiply pointer-events-none z-0"
+    />
+    {/* Architectural Aerial Quad Etching (Geneva Campus Halls, Pathways & Trees) */}
+    <svg
+      className="absolute inset-0 w-full h-full pointer-events-none z-0 opacity-[0.42]"
+      viewBox="0 0 340 214"
+      preserveAspectRatio="xMidYMid slice"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      {/* Sweeping Quad Walkways */}
+      <path d="M-10 92 Q 110 112, 235 88 T 350 66" stroke="#F8FBF9" strokeWidth="4.5" strokeOpacity="0.82" />
+      <path d="M98 -8 Q 134 102, 198 220" stroke="#F8FBF9" strokeWidth="3.8" strokeOpacity="0.72" />
+      <path d="M40 220 Q 125 148, 255 112" stroke="#F8FBF9" strokeWidth="2.8" strokeOpacity="0.65" />
+
+      {/* Central Collegiate Hall (Coxe Hall Inspired Aerial Roofline) */}
+      <g transform="translate(116, 74) rotate(-8)">
+        <polygon points="0,16 74,4 92,46 18,58" fill="#E9F0EC" stroke="#5D6D66" strokeWidth="1" />
+        <polygon points="0,16 38,0 74,4 36,22" fill="#F6FAF8" stroke="#6E7F78" strokeWidth="0.8" />
+        <polygon points="36,22 74,4 92,46 54,60" fill="#B5C5BD" stroke="#5D6D66" strokeWidth="0.8" />
+        {/* Dormer & Wing Gables */}
+        <polygon points="18,22 32,12 44,24 30,34" fill="#F8FBF9" stroke="#5D6D66" strokeWidth="0.7" />
+        <polygon points="52,16 66,7 76,20 62,28" fill="#F8FBF9" stroke="#5D6D66" strokeWidth="0.7" />
+        <line x1="16" y1="36" x2="72" y2="26" stroke="#6C7D75" strokeWidth="0.7" strokeDasharray="3 2" />
+      </g>
+
+      {/* Left Courtyard Academic Wing */}
+      <g transform="translate(14, 118) rotate(-6)">
+        <polygon points="0,14 82,4 94,40 12,50" fill="#E3ECE7" stroke="#5C6C65" strokeWidth="0.9" />
+        <polygon points="0,14 42,2 82,4 40,18" fill="#F5F9F7" stroke="#71827B" strokeWidth="0.7" />
+        <polygon points="18,18 68,12 76,34 26,40" fill="#C4D3CB" stroke="#64756D" strokeWidth="0.7" />
+      </g>
+
+      {/* Upper-Right Distant Campus Hall */}
+      <g transform="translate(226, 48) rotate(-5)">
+        <polygon points="0,10 64,2 72,30 8,38" fill="#E7EFEA" stroke="#687871" strokeWidth="0.8" />
+        <line x1="4" y1="20" x2="68" y2="12" stroke="#788981" strokeWidth="0.7" />
+      </g>
+
+      {/* Soft Aerial Tree Canopy Clusters */}
+      <g fill="#6E8077" fillOpacity="0.32">
+        <circle cx="34" cy="96" r="14" />
+        <circle cx="52" cy="102" r="11" />
+        <circle cx="24" cy="166" r="16" />
+        <circle cx="48" cy="176" r="13" />
+        <circle cx="96" cy="86" r="10" />
+        <circle cx="212" cy="142" r="15" />
+        <circle cx="232" cy="152" r="12" />
+        <circle cx="294" cy="108" r="14" />
+        <circle cx="316" cy="96" r="13" />
+        <circle cx="174" cy="44" r="11" />
+      </g>
+    </svg>
+    {/* Gentle Upper & Left Luminous Scrim for Effortless Text Contrast */}
+    <div
+      className="absolute inset-0 pointer-events-none z-0"
+      style={{
+        background:
+          'linear-gradient(180deg, rgba(240,246,243,0.74) 0%, rgba(235,243,239,0.42) 34%, rgba(226,236,231,0.16) 68%, rgba(126,143,135,0.22) 100%)'
+      }}
+    />
+  </>
+);
+
 export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
   studentInfo,
   side,
@@ -749,6 +959,112 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
               <div className="flex-1 min-w-0 text-right">
                 <SingleLineText fontSize={6.9} minFontSize={5.6} className="font-mono font-bold text-[#0A155E] tabular-nums leading-snug text-right">
                   {`ID: ${displayId} • ${expiryFormatted}`}
+                </SingleLineText>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (template === 'hws') {
+      const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
+      const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
+      const displayId = rawId || '10193961';
+      const hwsBarcodeDigits = `022021${deriveDigits(displayId, 8, '295')}`;
+      const sealAcronym = getSchoolAcronym(cleanUniName, 'HWS');
+
+      return (
+        <div
+          ref={forwardedRef}
+          className="id-card-container id-card-back shadow-xl bg-[#F3F7F5] overflow-hidden relative rounded-xl border border-[#B4C4BC] font-sans select-none animate-in fade-in duration-300 !flex-col justify-between text-[#0F172A]"
+        >
+          {/* Subtle Watermarked Heritage Seal */}
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.055] z-0">
+            <HwsLeftSealSvg className="w-32 h-32" acronym={sealAcronym} idPrefix="hws-back-wm" />
+          </div>
+
+          {/* Top Magnetic Stripe with Royal-Indigo Heritage Trim */}
+          <div className="w-full h-[28px] bg-[#141824] border-b-[2px] border-[#1D2873] relative z-10 flex-shrink-0 flex items-center justify-between px-3.5">
+            <span className="font-serif text-[6.2px] font-bold uppercase tracking-[0.2em] text-[#DCE6E1]/90">
+              Official Campus Identification
+            </span>
+            <div className="h-1.5 w-14 bg-white/10 rounded-full" />
+          </div>
+
+          {/* Back Body Content */}
+          <div className="px-3.5 py-2 flex-1 min-h-0 flex flex-col justify-between text-left relative z-10">
+            <div>
+              <div className="flex items-center justify-between border-b border-[#C6D5CD] pb-1 mb-1 gap-2">
+                <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                  {studentInfo.logo ? (
+                    <div className="w-5 h-5 rounded-full bg-white border border-[#1D2873]/40 p-[1px] flex items-center justify-center flex-shrink-0 overflow-hidden">
+                      <img src={studentInfo.logo} alt={cleanUniName} className="w-full h-full object-contain rounded-full" referrerPolicy="no-referrer" />
+                    </div>
+                  ) : (
+                    <HwsLeftSealSvg className="w-5 h-5 flex-shrink-0" acronym={sealAcronym} idPrefix="hws-back-seal" />
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <SingleLineText fontSize={10} minFontSize={7.5} className="font-serif font-extrabold uppercase tracking-[0.04em] text-[#1D2873] leading-snug text-left">
+                      {cleanUniName}
+                    </SingleLineText>
+                  </div>
+                </div>
+                <div className="flex items-baseline gap-1 flex-shrink-0">
+                  <span className="font-sans text-[5.8px] font-extrabold uppercase tracking-[0.09em] text-[#1D2873]">
+                    VALID THRU
+                  </span>
+                  <span className="font-serif text-[9px] font-bold text-[#0F172A] tabular-nums">
+                    {expiryFormatted}
+                  </span>
+                </div>
+              </div>
+              <p className="text-[7px] text-slate-700 leading-[1.32]">
+                This card is the property of <span className="font-bold text-[#1D2873]">{cleanUniName}</span> and is non-transferable. It must be carried on campus for library, dining, and facility access and presented to authorized officials upon request.
+              </p>
+              {studentInfo.course && (
+                <SingleLineText fontSize={6.8} minFontSize={5.8} className="font-semibold text-[#1D2873] mt-0.5 leading-snug text-left">
+                  {`Program: ${studentInfo.course}${studentInfo.academicYear ? ` • ${studentInfo.academicYear}` : ''}`}
+                </SingleLineText>
+              )}
+            </div>
+
+            <div className="flex items-end justify-between gap-2.5 my-1">
+              <div className="flex-1 bg-[#E7EFEA] border border-[#C2D1C9] rounded-[3px] px-2 py-1.5 min-w-0">
+                <p className="text-[6px] font-extrabold uppercase tracking-[0.11em] text-[#1D2873] leading-none mb-0.5">
+                  If found, please return to:
+                </p>
+                <SingleLineText fontSize={6.6} minFontSize={5.6} className="text-slate-800 font-medium leading-snug text-left">
+                  {studentInfo.address || '300 Pulteney St, Geneva, NY 14456, USA'}
+                </SingleLineText>
+                <SingleLineText fontSize={6.2} minFontSize={5.4} className="text-slate-600 leading-snug text-left">
+                  {`Tel: ${studentInfo.phone || '+1 (315) 781-3000'} • ${studentInfo.website || 'www.hws.edu'}`}
+                </SingleLineText>
+              </div>
+
+              <div className="w-[92px] flex flex-col items-center flex-shrink-0">
+                <div className="w-full h-[26px] bg-white border border-[#B8C7C0] rounded-[2px] flex items-center justify-center px-1.5">
+                  <SingleLineText fontSize={9.5} minFontSize={7} className="font-serif italic text-slate-700 leading-snug text-center">
+                    {`${firstNames.charAt(0)}. ${toTitleCase(lastName)}`}
+                  </SingleLineText>
+                </div>
+                <span className="text-[5.5px] font-bold uppercase tracking-[0.12em] text-slate-500 mt-0.5 leading-none">
+                  Cardholder Signature
+                </span>
+              </div>
+            </div>
+
+            {/* Bottom Scannable Barcode Strip */}
+            <div className="pt-1 border-t border-[#C6D5CD] flex items-center justify-between gap-2">
+              <ScannableBarcode
+                value={hwsBarcodeDigits}
+                className="h-[19px] w-[142px] flex-shrink-0"
+                fill="#0F172A"
+                showValue={false}
+              />
+              <div className="flex-1 min-w-0 text-right">
+                <SingleLineText fontSize={7.8} minFontSize={6.2} className="font-mono font-bold text-[#1D2873] tabular-nums leading-snug text-right">
+                  {`ID#${displayId} • ${expiryFormatted}`}
                 </SingleLineText>
               </div>
             </div>
@@ -2553,6 +2869,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
   const { line1: hwsLine1, line2: hwsLine2 } = splitTwoBalancedLines(cleanUniName);
   const hwsTop = hwsLine1.toUpperCase();
   const hwsBot = hwsLine2.toUpperCase();
+  const hwsAcronym = getSchoolAcronym(cleanUniName, 'HWS');
   const roleLabel =
     studentInfo.status && !studentInfo.status.toLowerCase().includes('currently enrolled')
       ? studentInfo.status.toUpperCase()
@@ -2561,92 +2878,128 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
   return (
     <div
       ref={forwardedRef}
-      className="id-card-container shadow-xl bg-[#CBD5D0] overflow-hidden relative rounded-xl border border-neutral-300 font-serif select-none animate-in fade-in duration-300 flex flex-col justify-between text-neutral-900 p-3"
+      className="id-card-container shadow-xl bg-[#CBD6D0] overflow-hidden relative rounded-xl border border-[#A8B8B0] font-serif select-none animate-in fade-in duration-300 !flex-col justify-between text-[#0F172A] px-2.5 pt-2 pb-2"
     >
-      {/* Sage-Tinted Aerial Campus Background Illustration & Vignette */}
-      <div
-        className="absolute inset-0 pointer-events-none z-0"
-        style={{
-          background: 'radial-gradient(circle at 52% 42%, #E2ECE7 0%, #B8C7C0 62%, #6E7B76 100%)'
-        }}
-      />
-      <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-25 z-0" viewBox="0 0 340 214">
-        <polygon points="120,75 210,65 225,125 130,135" fill="#F1F5F9" stroke="#475569" strokeWidth="1" />
-        <polygon points="20,125 115,115 125,155 25,165" fill="#E2E8F0" stroke="#475569" strokeWidth="1" />
-        <path d="M0,90 Q160,110 340,70 M110,0 Q140,110 180,214" stroke="#F8FAFC" strokeWidth="3" fill="none" />
-      </svg>
+      {/* Signature Sage-Celadon Aerial Campus Quad Backdrop */}
+      <HwsAerialQuadBackdrop />
 
-      {/* Top Row: Centered & Bolded Dynamic School Name */}
-      <div className="relative z-10 flex items-center justify-center">
-        {/* Center Title */}
+      {/* Top Masthead Row: Twin Flanking Heritage Seals + Centered Royal-Indigo Serif Title */}
+      <div className="relative z-10 flex items-center justify-between gap-1.5 flex-shrink-0">
+        {/* Left Heritage Seal (or Uploaded Custom School Logo) */}
+        <div className="w-[34px] h-[34px] flex-shrink-0 flex items-center justify-center">
+          {studentInfo.logo ? (
+            <div className="w-[33px] h-[33px] rounded-full bg-white/95 border-[1.5px] border-[#1D2873] p-[2px] flex items-center justify-center overflow-hidden shadow-2xs">
+              <img
+                src={studentInfo.logo}
+                alt={cleanUniName}
+                className="w-full h-full object-contain rounded-full"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+          ) : (
+            <HwsLeftSealSvg className="w-[34px] h-[34px] drop-shadow-[0_0_2px_rgba(255,255,255,0.85)]" acronym={hwsAcronym} idPrefix="hws-front-left" />
+          )}
+        </div>
+
+        {/* Centered Dynamic Two-Line Royal-Indigo Serif Masthead */}
         <div
-          className="flex-1 text-center leading-tight min-w-0 px-1"
+          className="flex-1 min-w-0 flex flex-col items-center justify-center"
           style={{
-            textShadow: '0 0 6px rgba(255,255,255,0.95), 0 0 3px rgba(255,255,255,0.9)'
+            textShadow: '0 0 6px rgba(244,248,246,0.96), 0 0 2px rgba(255,255,255,0.92)'
           }}
         >
-          <div
-            className={`font-serif font-extrabold text-[#1E296B] uppercase tracking-[0.05em] truncate w-full text-center ${
-              hwsTop.length > 22 ? 'text-[10.5px]' : 'text-[13.5px]'
-            }`}
+          <SingleLineText
+            fontSize={hwsBot ? 14 : 16.5}
+            minFontSize={9.5}
+            className="font-serif font-extrabold text-[#1D2873] uppercase tracking-[0.045em] leading-[1.12] text-center"
           >
             {hwsTop}
-          </div>
+          </SingleLineText>
           {hwsBot && (
-            <div
-              className={`font-serif font-extrabold text-[#1E296B] uppercase tracking-[0.04em] truncate w-full text-center ${
-                hwsBot.length > 22 ? 'text-[10.5px]' : 'text-[13.5px]'
-              }`}
+            <SingleLineText
+              fontSize={14}
+              minFontSize={9.2}
+              className="font-serif font-extrabold text-[#1D2873] uppercase tracking-[0.035em] leading-[1.12] text-center"
             >
               {hwsBot}
-            </div>
+            </SingleLineText>
           )}
+        </div>
+
+        {/* Right Complementary Heritage Seal */}
+        <div className="w-[34px] h-[34px] flex-shrink-0 flex items-center justify-center">
+          <HwsRightSealSvg className="w-[34px] h-[34px] drop-shadow-[0_0_2px_rgba(255,255,255,0.85)]" acronym={hwsAcronym} idPrefix="hws-front-right" />
         </div>
       </div>
 
-      {/* Main Content Area: Name, ID, Course, Expiry & White Barcode Box + Framed Photo & STUDENT (Switchable Left/Right) */}
-      <div className={`relative z-10 flex-1 flex justify-between items-end gap-2 pt-1 min-h-0 ${isAvatarLeft ? 'flex-row-reverse' : 'flex-row'}`}>
-        {/* Details Column */}
-        <div className="flex-1 flex flex-col justify-between h-full min-w-0">
+      {/* Main Content Area: Heritage Details + White Barcode Plate & Framed Portrait + STUDENT (Switchable Left/Right) */}
+      <div className={`relative z-10 flex-1 flex items-stretch justify-between gap-2.5 pt-1.5 min-h-0 ${isAvatarLeft ? 'flex-row-reverse' : 'flex-row'}`}>
+        {/* Identity Details & Iconic White Barcode Plate Column */}
+        <div className="flex-1 flex flex-col justify-between min-w-0 min-h-0">
           <div
-            className="text-left pl-1 pt-0.5 leading-[1.18] min-w-0"
+            className="text-left pl-0.5 pt-0.5 space-y-[2px] min-w-0"
             style={{
-              textShadow: '0 0 5px rgba(255,255,255,0.95), 0 0 2px rgba(255,255,255,0.9)'
+              textShadow: '0 0 6px rgba(248,251,249,0.96), 0 0 2px rgba(255,255,255,0.94)'
             }}
           >
-            <SingleLineText fontSize={13.5} className="font-sans font-extrabold text-neutral-950 tracking-wide leading-tight text-left">
+            <SingleLineText
+              fontSize={15.5}
+              minFontSize={10}
+              className="font-serif font-bold text-[#0F172A] tracking-[0.01em] leading-snug text-left"
+            >
               {toTitleCase(fullName)}
             </SingleLineText>
-            <SingleLineText fontSize={11.5} className="font-serif font-bold text-neutral-950 tabular-nums text-left">
+
+            <SingleLineText
+              fontSize={12.5}
+              minFontSize={9.2}
+              className="font-serif font-bold text-[#111827] tabular-nums leading-tight text-left"
+            >
               {`ID#${displayId}`}
             </SingleLineText>
+
             {studentInfo.course && (
-              <SingleLineText fontSize={8.5} className="font-sans font-bold text-[#1E296B] mt-0.5 text-left">
+              <SingleLineText
+                fontSize={10}
+                minFontSize={7.8}
+                className="font-sans font-semibold text-[#1D2873] leading-snug text-left pt-[1px]"
+              >
                 {studentInfo.course}
               </SingleLineText>
             )}
-            <div className="font-serif font-bold text-[9.5px] text-neutral-900 tabular-nums mt-0.5">
-              EXP: {expiryFormatted}
+
+            {/* Seamlessly Blended Heritage VALID THRU Lockup */}
+            <div className="flex items-baseline gap-1.5 pt-[2px]">
+              <span className="font-sans font-extrabold text-[6.8px] text-[#1D2873] uppercase tracking-[0.11em] leading-none">
+                VALID THRU
+              </span>
+              <span className="font-serif font-bold text-[10.8px] text-[#0F172A] tabular-nums leading-none">
+                {expiryFormatted}
+              </span>
             </div>
           </div>
 
-          {/* White Box with Barcode */}
-          <div className={`bg-white px-2.5 py-1.5 shadow-xs border border-neutral-200 w-[178px] flex flex-col items-center ${isAvatarLeft ? 'self-end' : 'self-start'}`}>
+          {/* Iconic Lower White Rectangular Barcode Plate */}
+          <div
+            className={`bg-white/98 px-2.5 pt-1.5 pb-1 shadow-xs border border-[#8E9E97]/55 w-full max-w-[196px] flex flex-col items-center ${
+              isAvatarLeft ? 'self-end' : 'self-start'
+            }`}
+          >
             <ScannableBarcode
               value={hwsBarcodeDigits}
-              className="h-7 w-full"
-              fill="#111827"
+              className="h-[26px] w-full"
+              fill="#0F172A"
               showValue={false}
             />
-            <span className="font-sans text-[8px] font-medium text-neutral-900 tracking-wide leading-none mt-0.5 tabular-nums">
+            <span className="font-mono text-[9px] font-bold text-[#0F172A] tracking-[0.06em] leading-none mt-1 tabular-nums">
               {hwsBarcodeDigits}
             </span>
           </div>
         </div>
 
-        {/* Portrait Photo + STUDENT Column */}
-        <div className="flex flex-col items-center flex-shrink-0">
-          <div className="w-[88px] h-[100px] bg-white p-[2px] shadow-sm">
+        {/* Crisp White-Framed Portrait + Bold Serif STUDENT Column */}
+        <div className="w-[92px] flex flex-col items-center justify-end flex-shrink-0">
+          <div className="w-[92px] h-[112px] bg-white p-[2.5px] shadow-sm border border-[#7C8D85]/45 overflow-hidden">
             <img
               src={photoUrl}
               alt={fullName}
@@ -2655,14 +3008,20 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
               onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/female_5.webp'; }}
             />
           </div>
-          <span
-            className="font-serif font-normal text-[11px] text-neutral-900 uppercase tracking-[0.06em] leading-none mt-1 max-w-[90px] truncate"
+          <div
+            className="w-full mt-1.5"
             style={{
-              textShadow: '0 0 4px rgba(255,255,255,0.85)'
+              textShadow: '0 0 5px rgba(244,248,246,0.92), 0 0 2px rgba(255,255,255,0.88)'
             }}
           >
-            {roleLabel}
-          </span>
+            <SingleLineText
+              fontSize={13}
+              minFontSize={9}
+              className="font-serif font-bold text-[#0F172A] uppercase tracking-[0.09em] leading-none text-center"
+            >
+              {roleLabel}
+            </SingleLineText>
+          </div>
         </div>
       </div>
     </div>

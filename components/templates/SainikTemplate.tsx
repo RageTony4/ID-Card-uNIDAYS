@@ -2,237 +2,277 @@ import React from 'react';
 import { StudentInfo } from '../../types';
 import { ScannableQRCode } from '../ScannableQRCode';
 import { ScannableBarcode } from '../ScannableBarcode';
+import { SingleLineText } from '../SingleLineText';
 import { formatCardSchoolTitle } from '../../lib/sampleData';
+import { parseMatchingExpiryDate } from './NewReferenceTemplates';
 
 interface SainikTemplateProps {
   studentInfo: StudentInfo;
   side: 'front' | 'back';
+  avatarSide?: 'left' | 'right';
   forwardedRef: React.ForwardedRef<HTMLDivElement>;
 }
 
-// Crisp Scannable Vector Barcode (Code128)
-const SainikBarcode = ({ value }: { value: string }) => {
+const getCleanRoleLabel = (status?: string, fallback = 'CADET STUDENT'): string => {
+  const raw = (status || '').trim();
+  const lower = raw.toLowerCase();
+  if (
+    !raw ||
+    lower.includes('currently enrolled') ||
+    lower.includes('active student') ||
+    lower === 'enrolled' ||
+    lower === 'active'
+  ) {
+    return fallback;
+  }
+  return raw.toUpperCase();
+};
+
+const getSchoolMonogram = (schoolName: string): string => {
+  const stopWords = new Set(['OF', 'THE', 'AND', 'FOR', 'IN', 'AT', 'DE', 'LA']);
+  const words = (schoolName || 'SAINIK SCHOOL')
+    .replace(/[^a-zA-Z\s]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter((w) => w.length > 0 && !stopWords.has(w.toUpperCase()));
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  }
+  if (words.length === 1) {
+    return words[0].slice(0, 2).toUpperCase();
+  }
+  return 'SS';
+};
+
+// Refined Heraldic Academy Crest Logo (Navy, Antique Gold & Emerald — No Flag, Crisp Vector Geometry)
+const AcademyCrestEmblem = ({
+  monogram = 'SS',
+  className = 'w-9 h-9',
+  idSuffix = 'front',
+}: {
+  monogram?: string;
+  className?: string;
+  idSuffix?: string;
+}) => {
+  const goldGradId = `academyGold-${idSuffix}`;
+  const navyGradId = `academyNavy-${idSuffix}`;
   return (
-    <ScannableBarcode
-      value={value}
-      className="h-4 w-36"
-      fill="#000000"
-      showValue={true}
-      valueClassName="font-mono text-[6px] tracking-widest text-black font-semibold mt-0.5"
-    />
+    <svg className={className} viewBox="0 0 100 104" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id={goldGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FBE29A" />
+          <stop offset="50%" stopColor="#D4A438" />
+          <stop offset="100%" stopColor="#A67617" />
+        </linearGradient>
+        <linearGradient id={navyGradId} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#1E3F72" />
+          <stop offset="100%" stopColor="#0D2242" />
+        </linearGradient>
+      </defs>
+
+      {/* Outer Laurel Wreath Arcs (Left & Right) */}
+      <path
+        d="M 18 76 C 8 62 7 40 16 24"
+        stroke={`url(#${goldGradId})`}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <path
+        d="M 82 76 C 92 62 93 40 84 24"
+        stroke={`url(#${goldGradId})`}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        fill="none"
+      />
+      {/* Stylized Laurel Leaves */}
+      <g fill={`url(#${goldGradId})`}>
+        <ellipse cx="12" cy="36" rx="3.4" ry="1.8" transform="rotate(-30 12 36)" />
+        <ellipse cx="10" cy="48" rx="3.6" ry="1.8" transform="rotate(-12 10 48)" />
+        <ellipse cx="11.5" cy="60" rx="3.5" ry="1.8" transform="rotate(14 11.5 60)" />
+        <ellipse cx="16.5" cy="71" rx="3.4" ry="1.8" transform="rotate(34 16.5 71)" />
+        <ellipse cx="88" cy="36" rx="3.4" ry="1.8" transform="rotate(30 88 36)" />
+        <ellipse cx="90" cy="48" rx="3.6" ry="1.8" transform="rotate(12 90 48)" />
+        <ellipse cx="88.5" cy="60" rx="3.5" ry="1.8" transform="rotate(-14 88.5 60)" />
+        <ellipse cx="83.5" cy="71" rx="3.4" ry="1.8" transform="rotate(-34 83.5 71)" />
+      </g>
+
+      {/* Apex Five-Pointed Leadership Star */}
+      <polygon
+        points="50,3 52.3,9.6 59.3,9.8 53.7,14 55.7,20.6 50,16.7 44.3,20.6 46.3,14 40.7,9.8 47.7,9.6"
+        fill={`url(#${goldGradId})`}
+      />
+
+      {/* Primary Heraldic Shield */}
+      <path
+        d="M 22 22 H 78 V 52 C 78 73 50 92 50 92 C 50 92 22 73 22 52 Z"
+        fill={`url(#${navyGradId})`}
+        stroke={`url(#${goldGradId})`}
+        strokeWidth="3.2"
+        strokeLinejoin="round"
+      />
+      {/* Crisp Inner Gold Trim */}
+      <path
+        d="M 27 27 H 73 V 51 C 73 68.5 50 85 50 85 C 50 85 27 68.5 27 51 Z"
+        fill="none"
+        stroke={`url(#${goldGradId})`}
+        strokeWidth="1.2"
+        strokeOpacity="0.85"
+      />
+
+      {/* Emerald Academic Chevron Band Across Top of Shield */}
+      <path d="M 28.2 28.2 H 71.8 V 39 H 28.2 Z" fill="#2E8B57" fillOpacity="0.92" />
+      <line x1="28" y1="39" x2="72" y2="39" stroke={`url(#${goldGradId})`} strokeWidth="1.3" />
+
+      {/* Crisp Open Book Emblem Inside Upper Band */}
+      <path
+        d="M 50 31.5 C 46.5 30 42.5 30.2 39.5 31.4 V 36.8 C 42.5 35.8 46.5 35.8 50 37.2 C 53.5 35.8 57.5 35.8 60.5 36.8 V 31.4 C 57.5 30.2 53.5 30 50 31.5 Z"
+        fill="#FFFFFF"
+        fillOpacity="0.95"
+      />
+      <line x1="50" y1="31.5" x2="50" y2="37.2" stroke="#162F56" strokeWidth="1" />
+
+      {/* Dynamic Institutional Monogram */}
+      <text
+        x="50"
+        y="64"
+        textAnchor="middle"
+        fill="#FFFFFF"
+        fontSize="24"
+        fontFamily="Georgia, 'Times New Roman', serif"
+        fontWeight="800"
+        letterSpacing="1"
+      >
+        {monogram}
+      </text>
+
+      {/* Bottom Gold Heraldic Scroll Ribbon */}
+      <path
+        d="M 24 85 Q 50 93 76 85 L 79 93 Q 50 101 21 93 Z"
+        fill={`url(#${goldGradId})`}
+        stroke="#78500D"
+        strokeWidth="0.9"
+      />
+      <line x1="34" y1="90.5" x2="66" y2="90.5" stroke="#162F56" strokeWidth="1.2" strokeLinecap="round" strokeOpacity="0.55" />
+    </svg>
   );
 };
 
-// Indian Ashoka Lion Capital Vector Emblem
-const AshokaLionEmblem = ({ className = "w-9 h-9" }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 100 115" fill="none" xmlns="http://www.w3.org/2000/svg">
-    {/* Golden Gradient Definition */}
-    <defs>
-      <linearGradient id="ashokaGold" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#FFE082" />
-        <stop offset="50%" stopColor="#FFC107" />
-        <stop offset="100%" stopColor="#FFA000" />
-      </linearGradient>
-    </defs>
-    {/* 3 Lions Stylized */}
-    <g fill="url(#ashokaGold)" stroke="#B78103" strokeWidth="0.8">
-      {/* Central Lion Head & Mane */}
-      <circle cx="50" cy="22" r="14" />
-      <path d="M 42,12 C 45,6 55,6 58,12 C 65,14 65,26 58,32 C 54,34 46,34 42,32 C 35,26 35,14 42,12 Z" />
-      {/* Left Lion Head */}
-      <circle cx="28" cy="26" r="11" />
-      <path d="M 20,18 C 24,12 32,14 34,20 C 37,27 33,35 26,35 C 20,33 18,25 20,18 Z" />
-      {/* Right Lion Head */}
-      <circle cx="72" cy="26" r="11" />
-      <path d="M 80,18 C 76,12 68,14 66,20 C 63,27 67,35 74,35 C 80,33 82,25 80,18 Z" />
-      {/* Central Body & Pillar Base */}
-      <path d="M 32,36 L 68,36 L 62,72 L 38,72 Z" />
-      {/* Paws */}
-      <ellipse cx="40" cy="74" rx="7" ry="4" />
-      <ellipse cx="60" cy="74" rx="7" ry="4" />
-      <ellipse cx="28" cy="73" rx="5" ry="3" />
-      <ellipse cx="72" cy="73" rx="5" ry="3" />
-    </g>
-    {/* Abacus Base Platform with Ashoka Chakra */}
-    <rect x="18" y="78" width="64" height="12" rx="2" fill="url(#ashokaGold)" stroke="#B78103" strokeWidth="0.8" />
-    {/* Center Wheel / Chakra */}
-    <circle cx="50" cy="84" r="5" fill="#FFFFFF" stroke="#0D47A1" strokeWidth="0.8" />
-    <circle cx="50" cy="84" r="1.2" fill="#0D47A1" />
-    {/* Galloping Horse on Left & Bull on Right */}
-    <ellipse cx="32" cy="84" rx="4" ry="2.5" fill="#B78103" />
-    <ellipse cx="68" cy="84" rx="4" ry="2.5" fill="#B78103" />
-    {/* Lotus Base */}
-    <path d="M 22,90 C 30,98 70,98 78,90 L 75,98 C 65,102 35,102 25,98 Z" fill="url(#ashokaGold)" stroke="#B78103" strokeWidth="0.8" />
-    {/* Satyameva Jayate Banner Text */}
-    <text x="50" y="110" textAnchor="middle" fill="#FFFFFF" fontSize="6.5" fontWeight="bold" fontFamily="sans-serif">
-      सत्यमेव जयते
-    </text>
-  </svg>
-);
+export const SainikTemplate: React.FC<SainikTemplateProps> = ({
+  studentInfo,
+  side,
+  avatarSide = 'left',
+  forwardedRef,
+}) => {
+  const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
+  const schoolName = formatCardSchoolTitle(studentInfo.universityName, 'Sainik School');
+  const schoolUpper = schoolName.toUpperCase();
+  const monogram = getSchoolMonogram(schoolName);
+  const studentName = (studentInfo.studentName || 'Aditya Singh').trim();
+  const studentId = (studentInfo.studentId || 'SS/2025/0456').trim();
+  const barcodeClean = studentId.replace(/[^a-zA-Z0-9]/g, '') || 'SS20250456';
 
-// Sainik School Crest Logo
-const SainikCrestLogo = ({ className = "w-7 h-7" }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="crestGold" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#FDE047" />
-        <stop offset="100%" stopColor="#CA8A04" />
-      </linearGradient>
-    </defs>
-    {/* Outer Shield */}
-    <path d="M 50,4 C 78,4 88,14 88,36 C 88,68 50,96 50,96 C 50,96 12,68 12,36 C 12,14 22,4 50,4 Z" fill="#0B2545" stroke="url(#crestGold)" strokeWidth="3" />
-    {/* Inner Shield Accent */}
-    <path d="M 50,10 C 72,10 80,18 80,36 C 80,62 50,86 50,86 C 50,86 20,62 20,36 C 20,18 28,10 50,10 Z" fill="#133E6B" />
-    {/* Crossed Spears */}
-    <line x1="28" y1="72" x2="72" y2="22" stroke="url(#crestGold)" strokeWidth="2.5" strokeLinecap="round" />
-    <polygon points="72,22 76,20 74,26" fill="url(#crestGold)" />
-    <line x1="72" y1="72" x2="28" y2="22" stroke="url(#crestGold)" strokeWidth="2.5" strokeLinecap="round" />
-    <polygon points="28,22 24,20 26,26" fill="url(#crestGold)" />
-    {/* Central Sword */}
-    <line x1="50" y1="18" x2="50" y2="68" stroke="#FFFFFF" strokeWidth="2.8" strokeLinecap="round" />
-    <polygon points="50,14 47,20 53,20" fill="#FFFFFF" />
-    <line x1="42" y1="62" x2="58" y2="62" stroke="url(#crestGold)" strokeWidth="2.5" strokeLinecap="round" />
-    <circle cx="50" cy="70" r="2" fill="url(#crestGold)" />
-    {/* Ashoka Chakra at top */}
-    <circle cx="50" cy="24" r="5" fill="#FFFFFF" stroke="#0B2545" strokeWidth="1" />
-    <circle cx="50" cy="24" r="1.5" fill="#0B2545" />
-    {/* Bottom Scroll Ribbon */}
-    <path d="M 24,80 Q 50,86 76,80 L 80,87 Q 50,93 20,87 Z" fill="url(#crestGold)" stroke="#854D0E" strokeWidth="0.8" />
-  </svg>
-);
+  const expiry = parseMatchingExpiryDate(
+    studentInfo.validUntil,
+    studentInfo.issueDate,
+    studentInfo.academicYear,
+    31,
+    2
+  );
+  const expiryFormatted = `${String(expiry.monthIndex + 1).padStart(2, '0')}/${String(expiry.day).padStart(2, '0')}/${expiry.year}`;
 
-// Cadet Silhouette Vector Graphic
-const CadetSilhouette = () => (
-  <svg className="w-11 h-9 opacity-85" viewBox="0 0 100 80" fill="none" xmlns="http://www.w3.org/2000/svg">
-    {/* Flagpole */}
-    <line x1="25" y1="5" x2="25" y2="78" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
-    <circle cx="25" cy="5" r="2.5" fill="#FDE047" />
-    {/* Indian Tricolor style fluttering banner */}
-    <path d="M 27,8 Q 45,14 62,8 L 62,26 Q 45,32 27,26 Z" fill="#FFFFFF" opacity="0.9" />
-    <path d="M 27,8 Q 45,14 62,8 L 62,14 Q 45,20 27,14 Z" fill="#FF9933" />
-    <path d="M 27,20 Q 45,26 62,20 L 62,26 Q 45,32 27,26 Z" fill="#138808" />
-    {/* Cadet in Salute / Attention */}
-    <circle cx="78" cy="20" r="5" fill="#FFFFFF" />
-    <rect x="76" y="16" width="7" height="3" rx="1.5" fill="#FFFFFF" />
-    {/* Body / Uniform */}
-    <path d="M 72,27 L 84,27 L 85,54 L 71,54 Z" fill="#FFFFFF" />
-    {/* Saluting Right Arm */}
-    <path d="M 84,28 L 92,36 L 85,22 Z" fill="#FFFFFF" />
-    {/* Left Arm at side */}
-    <line x1="72" y1="28" x2="70" y2="50" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
-    {/* Legs in discipline stance */}
-    <line x1="75" y1="54" x2="74" y2="75" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" />
-    <line x1="81" y1="54" x2="82" y2="75" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" />
-    {/* Ground base */}
-    <line x1="18" y1="78" x2="92" y2="78" stroke="#FFFFFF" strokeWidth="1.5" strokeOpacity="0.4" />
-  </svg>
-);
+  const dob = (studentInfo.dob || '14-07-2010').trim();
+  const bloodGroup = (studentInfo.bloodGroup || 'O+').trim();
+  const roleLabel = getCleanRoleLabel(studentInfo.status, 'STUDENT CADET');
+  const courseLabel = (studentInfo.course || 'Class VIII • Science').trim();
+  const locationLabel = (studentInfo.location || 'Academic & Leadership Academy').trim();
+  const photoSrc = studentInfo.photo || '/assets/avatars/male_1.webp';
 
-export const SainikTemplate: React.FC<SainikTemplateProps> = ({ studentInfo, side, forwardedRef }) => {
-  const schoolName = formatCardSchoolTitle(studentInfo.universityName, 'SAINIK SCHOOL').toUpperCase();
-  const studentName = (studentInfo.studentName || 'ADITYA SINGH').trim().toUpperCase();
-  const studentId = studentInfo.studentId || 'SS/2023/0456';
-  const barcodeValue = `SSX${studentId.replace(/[^a-zA-Z0-9]/g, '').slice(-8) || '23VIII0456'}`;
-  const validDate = studentInfo.validUntil || '31 MAR 2026';
-  const dob = studentInfo.dob || '14-07-2010';
-  const bloodGroup = studentInfo.bloodGroup || 'O+';
-  const rawCourse = studentInfo.course || 'Class VIII';
-  const classText = rawCourse.includes('Class') ? rawCourse : `Class ${rawCourse.split(' ')[0] || 'VIII'}`;
-  const rollNo = (studentId.match(/\d+$/)?.[0] || '23').slice(-2);
-  const houseName = studentInfo.house || (studentInfo.course?.includes('House') ? studentInfo.course.split('House')[1]?.trim() : 'SHIVALIK');
+  const handlePhotoError = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const img = e.currentTarget;
+    if (!img.dataset.fallbackApplied) {
+      img.dataset.fallbackApplied = 'true';
+      img.src = '/assets/avatars/male_1.webp';
+    }
+  };
 
   // ===================== BACK SIDE =====================
   if (side === 'back') {
     return (
       <div
         ref={forwardedRef}
-        className="id-card-container id-card-back shadow-xl bg-[#1B345D] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-white"
+        className="id-card-container id-card-back shadow-xl bg-[#162F56] overflow-hidden relative rounded-xl border border-[#2A4A7C] font-sans select-none animate-in fade-in duration-300 !flex-col justify-between text-white"
       >
-        {/* Subtle Sheen */}
-        <div className="absolute inset-0 bg-gradient-to-tr from-black/20 via-transparent to-white/20 pointer-events-none z-10" />
+        {/* Subtle Architectural Sheen */}
+        <div className="absolute inset-0 bg-gradient-to-tr from-black/20 via-transparent to-white/10 pointer-events-none z-0" />
 
-        {/* Top & Middle Navy Section */}
-        <div className="p-2.5 flex-1 flex flex-row justify-between relative z-10">
+        {/* Top & Middle Deep Navy Section */}
+        <div className="px-3.5 pt-3 pb-2 flex-1 flex flex-row justify-between gap-2.5 relative z-10 min-h-0">
           {/* Left Instructions Column */}
-          <div className="w-[58%] flex flex-col justify-between pr-2">
+          <div className="flex-1 flex flex-col justify-between min-w-0 pr-1 text-left">
             <div>
               <div className="flex items-center gap-1.5 mb-1">
-                <span className="bg-[#4CAF50] w-1.5 h-3 rounded-[1px]" />
-                <h4 className="font-sans font-black text-[8.5px] uppercase tracking-wider text-white">
+                <span className="bg-[#D4A438] w-1.5 h-3.5 rounded-[1px] flex-shrink-0" />
+                <h4 className="font-sans font-black text-[9.5px] uppercase tracking-[0.1em] text-white leading-none">
                   INSTRUCTIONS
                 </h4>
               </div>
-              <ul className="text-[5.8px] leading-[1.3] text-white/95 space-y-0.5 font-normal list-none">
-                <li>• This card is the property of {schoolName}.</li>
-                <li>• It must be carried at all times within campus.</li>
-                <li>• This card is non-transferable.</li>
-                <li>• In case of loss, report to school office immediately.</li>
-                <li>• Misuse of this card will lead to disciplinary action.</li>
+              <ul className="text-[7px] leading-[1.34] text-white/92 space-y-0.5 font-normal list-none">
+                <li>• Official property of {schoolName}.</li>
+                <li>• Must be carried at all times on campus.</li>
+                <li>• Strictly non-transferable.</li>
+                <li>• Report loss immediately to administration.</li>
               </ul>
             </div>
 
-            {/* School Motto & National Commitment */}
-            <div className="mt-1 pt-1 border-t border-white/20">
-              <span className="font-serif italic text-[6px] tracking-wider text-amber-300 block">
-                "Nurturing Tomorrow's Leaders for the Nation"
+            <div className="pt-1.5 border-t border-white/20 flex items-center justify-between gap-2">
+              <span className="font-mono text-[8px] font-bold text-[#F5D37A] tabular-nums truncate">
+                ID: {studentId}
               </span>
-              <span className="text-[5.2px] text-white/80 tracking-widest font-mono uppercase">
-                Card Ref: {barcodeValue}
+              <span className="font-mono text-[8px] font-bold text-emerald-200 tabular-nums flex-shrink-0">
+                VALID {expiryFormatted}
               </span>
             </div>
           </div>
 
-          {/* Right Emblem & Mottos */}
-          <div className="w-[42%] flex flex-col items-center justify-center text-center pl-1 border-l border-white/15">
-            <AshokaLionEmblem className="w-8 h-9 mb-0.5" />
-            <h3 className="font-sans font-black text-[8.5px] tracking-wider text-white leading-tight uppercase line-clamp-2 px-1">
-              {schoolName}
-            </h3>
-            <span className="text-amber-300 text-[8px] leading-none my-0.5">★</span>
-            <span className="text-[5.5px] tracking-[0.15em] text-white/90 font-bold uppercase">
-              LEADERSHIP • DISCIPLINE
-            </span>
-            <span className="text-[5px] text-emerald-300 tracking-wider font-semibold uppercase mt-0.5">
-              {studentInfo.location ? studentInfo.location.toUpperCase() : (schoolName.includes('SAINIK') ? 'Govt. of India' : 'Official Pass')}
+          {/* Right Crest Emblem & School Identity */}
+          <div className="w-[106px] flex flex-col items-center justify-center text-center pl-2.5 border-l border-white/15 flex-shrink-0">
+            {studentInfo.logo ? (
+              <div className="w-11 h-11 rounded-md bg-white/95 p-1 flex items-center justify-center mb-1 shadow-xs">
+                <img src={studentInfo.logo} alt={schoolName} className="w-full h-full object-contain" />
+              </div>
+            ) : (
+              <AcademyCrestEmblem monogram={monogram} className="w-11 h-11 mb-1" idSuffix="back" />
+            )}
+            <SingleLineText
+              fontSize={9.5}
+              minFontSize={7}
+              className="font-serif font-extrabold uppercase tracking-[0.04em] text-white leading-snug text-center"
+            >
+              {schoolUpper}
+            </SingleLineText>
+            <span className="text-[6.2px] tracking-[0.14em] text-[#F5D37A] font-bold uppercase mt-0.5 leading-none">
+              DISCIPLINE • HONOR
             </span>
           </div>
         </div>
 
-        {/* Curved Green Bottom Banner (#4CAF50) */}
-        <div className="relative z-10 bg-[#4CAF50] px-3 py-1.5 flex items-center justify-between text-white border-t border-[#66BB6A]">
-          {/* Contact Details */}
-          <div className="space-y-0.5 text-[5.8px] leading-tight flex-1">
-            <div className="flex items-center gap-1">
-              <svg className="w-2.5 h-2.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
-              </svg>
-              <span className="truncate max-w-[190px]">
-                {studentInfo.address || `${schoolName}, Campus Address`}
-              </span>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1">
-                <svg className="w-2.5 h-2.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                  <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 4V3z" />
-                </svg>
-                <span>{studentInfo.phone || '07662-297700'}</span>
-              </div>
-              <div className="flex items-center gap-1">
-                <svg className="w-2.5 h-2.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM4.332 8.027a6.012 6.012 0 011.912-2.706C6.512 5.73 6.974 6 7.5 6A1.5 1.5 0 019 7.5V8a2 2 0 004 0 2 2 0 011.523-1.943A5.977 5.977 0 0116 10c0 .34-.028.675-.083 1H15a2 2 0 00-2 2v2.197A5.973 5.973 0 0110 16v-.2c0-1.002-.79-1.8-1.8-1.8H7a2 2 0 00-2-2v-1.1c0-.49-.197-.96-.55-1.294A5.962 5.962 0 014.332 8.027z" clipRule="evenodd" />
-                </svg>
-                <span>{studentInfo.website || `www.${schoolName.toLowerCase().replace(/[^a-z0-9]/g, '')}.edu`}</span>
-              </div>
-            </div>
+        {/* Bottom Emerald-Green Contact & Verification Strip */}
+        <div className="relative z-10 bg-[#2E8B57] px-3.5 py-2 flex items-center justify-between gap-2 text-white border-t-2 border-[#D4A438] flex-shrink-0">
+          <div className="flex-1 min-w-0 space-y-0.5 text-left">
+            <SingleLineText fontSize={7.2} minFontSize={5.8} className="font-sans font-semibold text-white leading-snug text-left">
+              {studentInfo.address || `${schoolName}, Main Campus Administration`}
+            </SingleLineText>
+            <SingleLineText fontSize={6.8} minFontSize={5.5} className="font-mono text-emerald-50 leading-snug text-left">
+              {`${studentInfo.phone || '+91 07662-297700'} • ${studentInfo.website || `www.${schoolName.toLowerCase().replace(/[^a-z0-9]/g, '')}.edu`}`}
+            </SingleLineText>
           </div>
 
-          {/* Authentic Scannable QR Code on Right */}
           <ScannableQRCode
             website={studentInfo.website}
             schoolName={schoolName}
-            className="w-8 h-8"
-            showLabel={true}
-            labelText="SCAN TO VERIFY"
+            className="w-9 h-9 flex-shrink-0"
+            showLabel={false}
             paddingClass="p-0.5"
           />
         </div>
@@ -244,127 +284,177 @@ export const SainikTemplate: React.FC<SainikTemplateProps> = ({ studentInfo, sid
   return (
     <div
       ref={forwardedRef}
-      className="id-card-container shadow-xl bg-white overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 !flex-col text-neutral-900"
+      className="id-card-container shadow-xl bg-white overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 !flex-col justify-between text-[#0F2445]"
     >
-      {/* Top Banner (#1B345D Navy Blue) */}
-      <div className="h-[46px] w-full bg-[#1B345D] px-2.5 py-1.5 flex items-center justify-between relative z-20 flex-shrink-0 text-white shadow-sm border-b border-[#254A80]">
-        {/* Left Emblem */}
-        <div className="flex items-center gap-2">
-          <SainikCrestLogo className="w-8 h-8 flex-shrink-0" />
-          {/* Header Typography */}
-          <div className="flex flex-col text-left max-w-[215px]">
-            <h1
-              className="font-sans font-black tracking-[0.05em] uppercase leading-[1.1] text-white break-words line-clamp-2"
-              style={{ fontSize: schoolName.length > 32 ? '8.5px' : schoolName.length > 22 ? '9.5px' : '11px' }}
-              title={schoolName}
-            >
-              {schoolName}
-            </h1>
-            <span className="font-sans font-semibold text-[5.5px] sm:text-[6px] tracking-wider uppercase text-white/90 leading-tight truncate">
-              {schoolName.includes('SAINIK')
-                ? 'MINISTRY OF DEFENCE, GOVERNMENT OF INDIA'
-                : (studentInfo.location ? studentInfo.location.toUpperCase() : 'AFFILIATED & RECOGNIZED INSTITUTION')}
-            </span>
-            <span className="font-sans font-bold text-[5px] sm:text-[5.5px] tracking-[0.08em] uppercase text-amber-300 leading-tight truncate">
-              {studentInfo.address
-                ? studentInfo.address.toUpperCase()
-                : (studentInfo.location ? studentInfo.location.toUpperCase() : 'LEADERSHIP • DISCIPLINE • CHARACTER')}
-            </span>
+      {/* Top Deep Navy Header Banner with Antique-Gold Trim (46px) */}
+      <div className="h-[46px] w-full bg-[#162F56] px-3 flex items-center gap-2.5 relative z-20 flex-shrink-0 text-white border-b-[2.5px] border-[#D4A438]">
+        {/* Refined Heraldic Academy Crest (or Uploaded Custom Logo) */}
+        {studentInfo.logo ? (
+          <div className="w-[34px] h-[34px] rounded-[4px] bg-white/95 border border-[#D4A438]/70 p-[2px] flex items-center justify-center flex-shrink-0 shadow-xs overflow-hidden">
+            <img src={studentInfo.logo} alt={schoolName} className="w-full h-full object-contain" />
           </div>
-        </div>
+        ) : (
+          <AcademyCrestEmblem monogram={monogram} className="w-[36px] h-[36px] flex-shrink-0" idSuffix="front" />
+        )}
 
-        {/* Right Cadet Silhouette Graphic */}
-        <CadetSilhouette />
+        {/* Full-Width Bold Institutional Title & Clean Location Subtitle */}
+        <div className="flex-1 min-w-0 flex flex-col justify-center text-left">
+          <SingleLineText
+            fontSize={16}
+            minFontSize={10.2}
+            className="font-serif font-extrabold uppercase tracking-[0.04em] text-white leading-snug text-left"
+          >
+            {schoolUpper}
+          </SingleLineText>
+          <SingleLineText
+            fontSize={7.8}
+            minFontSize={6.2}
+            className="font-sans font-bold uppercase tracking-[0.14em] text-[#F5D37A] leading-snug text-left -mt-[1px]"
+          >
+            {locationLabel}
+          </SingleLineText>
+        </div>
       </div>
 
-      {/* Main Body Area: Pure White with Diagonal Faint Watermark */}
-      <div className="flex-1 w-full flex flex-row relative p-2 overflow-hidden bg-white">
-        {/* Repeating Faint Watermark */}
-        <div className="absolute inset-0 pointer-events-none flex flex-col justify-around items-center opacity-[0.045] rotate-[-18deg] scale-125 select-none z-0">
-          <span className="font-black text-xl tracking-[0.2em] text-[#1B345D] text-center truncate max-w-[300px]">{schoolName}</span>
-          <span className="font-black text-xl tracking-[0.2em] text-[#1B345D] text-center truncate max-w-[300px]">{schoolName}</span>
-          <span className="font-black text-xl tracking-[0.2em] text-[#1B345D] text-center truncate max-w-[300px]">{schoolName}</span>
+      {/* Main Crisp White Identity Zone (124px) — Full CR80 Space Budget, Zero Wasted Gaps */}
+      <div
+        className={`flex-1 w-full flex items-center px-[12px] py-[8px] gap-[11px] relative overflow-hidden bg-white min-h-0 ${
+          isAvatarLeft ? 'flex-row' : 'flex-row-reverse'
+        }`}
+      >
+        {/* Subtle Repeating Institutional Watermark */}
+        <div className="absolute inset-0 pointer-events-none flex flex-col justify-around items-center opacity-[0.032] rotate-[-16deg] scale-125 select-none z-0">
+          <span className="font-serif font-black text-xl tracking-[0.22em] text-[#162F56] whitespace-nowrap">{schoolUpper}</span>
+          <span className="font-serif font-black text-xl tracking-[0.22em] text-[#162F56] whitespace-nowrap">{schoolUpper}</span>
+          <span className="font-serif font-black text-xl tracking-[0.22em] text-[#162F56] whitespace-nowrap">{schoolUpper}</span>
         </div>
 
-        {/* Left Column: Student Portrait Photo */}
-        <div className="w-[84px] h-full flex flex-col items-center justify-between relative z-10 flex-shrink-0 pr-1.5">
-          <div className="w-full h-[96px] bg-neutral-100 rounded-[2px] overflow-hidden border border-[#1B345D] shadow-sm relative">
+        {/* Tall Crisp Portrait Column (86x108px) */}
+        <div className="w-[86px] h-[108px] bg-white p-[1.5px] rounded-[2px] border-[1.5px] border-[#162F56] shadow-xs flex-shrink-0 relative z-10">
+          <div className="w-full h-full overflow-hidden bg-slate-100">
             <img
-              src={studentInfo.photo || '/assets/avatars/male_1.webp'}
+              src={photoSrc}
               alt={studentName}
               className="w-full h-full object-cover object-top"
               referrerPolicy="no-referrer"
-              onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/male_1.webp'; }}
+              onError={handlePhotoError}
             />
-          </div>
-          {/* Identity Chip Marker */}
-          <div className="w-full bg-[#1B345D]/10 py-0.5 mt-1 rounded-[1px] text-center border border-[#1B345D]/20">
-            <span className="text-[5.5px] font-black uppercase tracking-wider text-[#1B345D]">
-              CADET IDENTITY
-            </span>
           </div>
         </div>
 
-        {/* Center & Right Column: Student Data Grid */}
-        <div className="flex-1 h-full flex flex-col justify-between pl-1.5 relative z-10">
-          {/* Student Name */}
-          <div>
-            <h2 className="font-sans font-black text-[12px] sm:text-[13px] leading-tight text-black tracking-tight uppercase line-clamp-1">
+        {/* High-Contrast Balanced Identity Details Column */}
+        <div
+          className={`flex-1 h-[108px] flex flex-col justify-between py-[1px] relative z-10 min-w-0 ${
+            isAvatarLeft ? 'text-left' : 'text-right'
+          }`}
+        >
+          {/* Prominent Student Name + Role */}
+          <div className="min-w-0">
+            <SingleLineText
+              fontSize={15.2}
+              minFontSize={10}
+              className={`font-sans font-black uppercase tracking-[0.02em] text-[#0F2445] leading-snug ${
+                isAvatarLeft ? 'text-left' : 'text-right'
+              }`}
+            >
               {studentName}
-            </h2>
+            </SingleLineText>
+            <SingleLineText
+              fontSize={9.6}
+              minFontSize={7.5}
+              className={`font-sans font-extrabold uppercase tracking-[0.11em] text-[#2E8B57] leading-snug ${
+                isAvatarLeft ? 'text-left' : 'text-right'
+              }`}
+            >
+              {roleLabel}
+            </SingleLineText>
           </div>
 
-          {/* Details Table */}
-          <div className="grid grid-cols-[55px_1fr] gap-y-0.5 text-[7.5px] sm:text-[8px] font-sans my-0.5">
-            <span className="text-neutral-700 font-medium">Class</span>
-            <span className="text-black font-bold">: {classText}</span>
-
-            <span className="text-neutral-700 font-medium">Roll No.</span>
-            <span className="text-black font-bold">: {rollNo}</span>
-
-            <span className="text-neutral-700 font-medium">House</span>
-            <span className="text-black font-bold">: {houseName}</span>
-
-            <span className="text-neutral-700 font-medium">Admn No.</span>
-            <span className="text-black font-bold">: {studentId}</span>
-
-            <span className="text-neutral-700 font-medium">Date of Birth</span>
-            <span className="text-black font-bold">: {dob}</span>
-
-            <span className="text-neutral-700 font-medium">Blood Group</span>
-            <span className="text-black font-bold">: {bloodGroup}</span>
+          {/* Academic Program / Class */}
+          <div className="min-w-0">
+            <span className="block font-sans text-[6.4px] font-extrabold uppercase tracking-[0.12em] text-[#64748B] leading-none">
+              CLASS / PROGRAM
+            </span>
+            <SingleLineText
+              fontSize={10.2}
+              minFontSize={7.8}
+              className={`font-sans font-bold text-[#162F56] leading-snug mt-[1px] ${
+                isAvatarLeft ? 'text-left' : 'text-right'
+              }`}
+            >
+              {courseLabel}
+            </SingleLineText>
           </div>
 
-          {/* Principal Signature Block */}
-          <div className="flex justify-end items-end pr-1 mt-auto">
-            <div className="flex flex-col items-center">
-              <span className="font-serif italic font-bold text-[8px] text-neutral-800 -mb-0.5">
-                Bhalerao
+          {/* Crisp Structured Credentials Strip: ID + DOB + Blood Group */}
+          <div className="pt-[4px] border-t border-slate-200 flex items-end justify-between gap-2 min-w-0">
+            <div className={`flex-1 min-w-0 ${isAvatarLeft ? 'text-left' : 'text-right'}`}>
+              <span className="block font-sans text-[6.2px] font-extrabold uppercase tracking-[0.12em] text-[#64748B] leading-none">
+                ADMN / ID NO.
               </span>
-              <div className="w-16 border-t border-neutral-800 my-0.2" />
-              <span className="font-sans font-bold text-[5.5px] uppercase tracking-wider text-neutral-700">
-                Principal
-              </span>
+              <SingleLineText
+                fontSize={10.8}
+                minFontSize={8.2}
+                className={`font-mono font-extrabold text-[#0F2445] tabular-nums leading-snug mt-[1px] ${
+                  isAvatarLeft ? 'text-left' : 'text-right'
+                }`}
+              >
+                {studentId}
+              </SingleLineText>
+            </div>
+
+            <div className="flex items-end gap-2.5 flex-shrink-0">
+              <div className="text-left">
+                <span className="block font-sans text-[6px] font-extrabold uppercase tracking-[0.1em] text-[#64748B] leading-none">
+                  DOB
+                </span>
+                <span className="block font-mono font-bold text-[9px] text-[#1E293B] tabular-nums leading-tight mt-[1.5px]">
+                  {dob}
+                </span>
+              </div>
+              <div className="text-center">
+                <span className="block font-sans text-[6px] font-extrabold uppercase tracking-[0.1em] text-[#64748B] leading-none">
+                  BLOOD
+                </span>
+                <span className="block font-sans font-black text-[9.5px] text-[#B91C1C] leading-tight mt-[1.5px]">
+                  {bloodGroup}
+                </span>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Bottom Strip: Barcode on Left + Angled Green VALID UPTO Block on Right */}
-      <div className="h-[28px] w-full bg-[#F1F5F9] border-t border-neutral-300 flex items-center justify-between pl-3 relative z-20 flex-shrink-0 overflow-hidden">
-        {/* Left Barcode */}
-        <SainikBarcode value={barcodeValue} />
+      {/* Bottom Strip (34px): Scannable Barcode + Signature Angled Emerald VALID THRU Block */}
+      <div
+        className={`h-[34px] w-full bg-[#F4F7FA] border-t border-slate-300 flex items-center justify-between relative z-20 flex-shrink-0 overflow-hidden ${
+          isAvatarLeft ? 'flex-row pl-3' : 'flex-row-reverse pr-3'
+        }`}
+      >
+        {/* Scannable Code 128 Barcode */}
+        <ScannableBarcode
+          value={barcodeClean}
+          className="h-[22px] w-[148px] flex-shrink-0"
+          fill="#0F2445"
+          showValue={false}
+        />
 
-        {/* Right Angled Green Block (#4CAF50) */}
+        {/* Seamlessly Integrated Angled Emerald VALID THRU Block */}
         <div
-          className="h-full bg-[#4CAF50] text-white flex flex-col justify-center items-center px-4 pl-6"
-          style={{ clipPath: 'polygon(16% 0, 100% 0, 100% 100%, 0 100%)' }}
+          className={`h-full bg-[#2E8B57] text-white flex flex-col justify-center items-center flex-shrink-0 ${
+            isAvatarLeft ? 'pl-6 pr-3.5' : 'pr-6 pl-3.5'
+          }`}
+          style={{
+            clipPath: isAvatarLeft
+              ? 'polygon(14% 0, 100% 0, 100% 100%, 0 100%)'
+              : 'polygon(0 0, 86% 0, 100% 100%, 0 100%)',
+          }}
         >
-          <span className="font-sans font-bold text-[5.5px] tracking-widest uppercase text-white/95">
-            VALID UPTO
+          <span className="font-sans font-bold text-[6.4px] tracking-[0.14em] uppercase text-emerald-100 leading-none">
+            VALID THRU
           </span>
-          <span className="font-sans font-black text-[8px] tracking-wider text-white uppercase leading-tight">
-            {validDate}
+          <span className="font-mono font-extrabold text-[10.8px] tracking-[0.02em] text-white tabular-nums leading-tight mt-[1px]">
+            {expiryFormatted}
           </span>
         </div>
       </div>

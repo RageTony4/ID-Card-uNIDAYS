@@ -973,56 +973,28 @@ type Country = 'UK' | 'Kenya' | 'Germany' | 'Australia' | 'USA' | 'Canada' | 'In
 const usedNames = new Set<string>();
 
 const SCHOOL_ADDRESS_MAP: Record<string, { city: string, address: string, postcode: string, country: Country }> = {
-  'CAY College': { city: 'Worthing, UK', address: 'Broadwater Road, Worthing, West Sussex', postcode: 'BN14 8AH', country: 'UK' },
-  'New College': { city: 'Leamington Spa, UK', address: 'Warwick New Road, Royal Leamington Spa', postcode: 'CV32 5JE', country: 'UK' },
-  'MPC College': { city: 'Huddersfield, UK', address: 'Queensgate, Huddersfield, West Yorkshire', postcode: 'HD1 3DH', country: 'UK' },
-  'SCL College': { city: 'Ashford, UK', address: 'Elwick Road, Ashford, Kent', postcode: 'TN23 1NN', country: 'UK' },
-  'Kew College': { city: 'Richmond, UK', address: '24-26 Cumberland Road, Kew, Richmond', postcode: 'TW9 3HQ', country: 'UK' },
-  'USP College': { city: 'Benfleet, UK', address: 'Seevic Campus, Runnymede Chase, Benfleet, Essex', postcode: 'SS7 1TW', country: 'UK' },
-  'Birmingham City FC Community Trust': { city: 'Birmingham, UK', address: 'St. Andrew\'s Stadium, Birmingham', postcode: 'B9 4RL', country: 'UK' },
-  'Communicate School': { city: 'Manchester, UK', address: '24 Nicholas St, Manchester', postcode: 'M1 4EJ', country: 'UK' },
-  'Manchester Communication Academy': { city: 'Manchester, UK', address: 'Silchester Drive, Manchester', postcode: 'M40 8NT', country: 'UK' },
-  'Ysgol Comins Coch': { city: 'Ceredigion, UK', address: 'Comins Coch, Aberystwyth', postcode: 'SY23 3BD', country: 'UK' },
-  'Adanac Commercial College': { city: 'London, UK', address: '162-164 High St, London', postcode: 'SE13 6JL', country: 'UK' },
-  'Giggleswick School': { city: 'Settle, UK', address: 'Settle, North Yorkshire', postcode: 'BD24 0DE', country: 'UK' },
-  'Carlton Keighley': { city: 'Keighley, UK', address: 'Undercliffe Lane, Keighley', postcode: 'BD21 4RN', country: 'UK' },
-  'Community-Ed Academy': { city: 'London, UK', address: '42 High Street, Kensington, London', postcode: 'SW7 2AZ', country: 'UK' },
-  'University of Glasgow': { city: 'Glasgow, Scotland, UK', address: 'University Avenue, Glasgow', postcode: 'G12 8QQ', country: 'UK' },
-  'Brunel University London': { city: 'Uxbridge, London, UK', address: 'Kingston Lane, Uxbridge, Middlesex', postcode: 'UB8 3PH', country: 'UK' },
   'Durham University': { city: 'Durham, UK', address: 'The Palatine Centre, Stockton Road, Durham', postcode: 'DH1 3LE', country: 'UK' },
-  'CommunityNI': { city: 'Belfast, UK', address: '35 Donegall St, Belfast', postcode: 'BT1 2FG', country: 'UK' },
-  'University of Warwick': { city: 'Coventry, UK', address: 'University Road, Coventry', postcode: 'CV4 7AL', country: 'UK' },
-  'University of Leeds': { city: 'Leeds, UK', address: 'Woodhouse Lane, Leeds', postcode: 'LS2 9JT', country: 'UK' },
-  'Roo University': { city: 'London, UK', address: 'Roehampton Lane, London', postcode: 'SW15 5PU', country: 'UK' },
-  'Arden University': { city: 'Coventry, UK', address: 'Arden House, Middlemarch Park, Coventry', postcode: 'CV3 4FJ', country: 'UK' },
-  'University of Buckingham': { city: 'Buckingham, UK', address: 'Hunter Street, Buckingham', postcode: 'MK18 1EG', country: 'UK' },
-  'University of Surrey': { city: 'Guildford, UK', address: 'Stag Hill, Guildford', postcode: 'GU2 7XH', country: 'UK' },
-  'Brookfield Community School': { city: 'Chesterfield, UK', address: 'Chatsworth Rd, Chesterfield', postcode: 'S40 3NR', country: 'UK' },
-  'Cranford Community College': { city: 'Hounslow, UK', address: 'High St, Hounslow', postcode: 'TW5 9PD', country: 'UK' },
-  'Delgado Community College': { city: 'London, UK', address: '12-14 New Fetter Ln, London', postcode: 'EC4A 1AN', country: 'UK' },
-  'Faringdon Community College': { city: 'Faringdon, UK', address: 'Fernham Rd, Faringdon', postcode: 'SN7 7JZ', country: 'UK' },
-  'Heston Community School': { city: 'Hounslow, UK', address: 'Heston Rd, Hounslow', postcode: 'TW5 0QR', country: 'UK' },
-  'Hinds Community College': { city: 'Oxford, UK', address: 'Gipsy Ln, Headington, Oxford', postcode: 'OX3 0BP', country: 'UK' },
-  'Knowsley Community College': { city: 'Prescot, UK', address: 'Stockbridge Ln, Huyton, Prescot', postcode: 'L36 3SD', country: 'UK' },
-  'Laurelhill Community College': { city: 'Lisburn, UK', address: '22 Laurelhill Rd, Lisburn', postcode: 'BT28 2UH', country: 'UK' },
-  'Bournemouth University': { city: 'Bournemouth, UK', address: 'Fern Barrow, Poole, Bournemouth', postcode: 'BH12 5BB', country: 'UK' },
-  'Church Stretton School': { city: 'Shropshire, UK', address: 'Shrewsbury Rd, Church Stretton', postcode: 'SY6 6EX', country: 'UK' },
-  'Hyde Community College': { city: 'Hyde, UK', address: 'Old Road, Hyde, Cheshire', postcode: 'SK14 4SQ', country: 'UK' },
-  'Moat Community College': { city: 'Leicester, UK', address: 'Maidstone Road, Leicester', postcode: 'LE2 0TU', country: 'UK' },
-  'Montsaye Community College': { city: 'Kettering, UK', address: 'Greening Road, Rothwell, Kettering', postcode: 'NN14 6BB', country: 'UK' },
-  'School of Business and Law': { city: 'London, UK', address: '1 Water Lane, Stratford, London', postcode: 'E15 4LZ', country: 'UK' },
   'Leith School of Art': { city: 'Edinburgh, Scotland, UK', address: '25 North Junction Street, Edinburgh', postcode: 'EH6 6HW', country: 'UK' },
-  'Leeds School of Art': { city: 'Leeds, UK', address: 'City Campus, Woodhouse Lane, Leeds', postcode: 'LS1 3HE', country: 'UK' },
-  'Bath School of Art': { city: 'Bath, UK', address: 'Locksbrook Road, Bath', postcode: 'BA1 3EL', country: 'UK' },
-  'Hull School of Art': { city: 'Lincoln, UK', address: 'Queens Gardens, Wilberforce Drive, Lincoln', postcode: 'HU1 3DG', country: 'UK' },
-  'Oxford School of Art': { city: 'Oxford, UK', address: 'Headington Campus, Gipsy Lane, Oxford', postcode: 'OX3 0BP', country: 'UK' },
-  'Mayfield Girls': { city: 'Mayfield, East Sussex, UK', address: 'The Old Palace, High Street, Mayfield, East Sussex', postcode: 'TN20 6PH', country: 'UK' },
-  'Mayfield School (Portsmouth)': { city: 'Portsmouth, UK', address: 'Mayfield Road, North End, Portsmouth, Hampshire', postcode: 'PO2 0RH', country: 'UK' },
-  'Mayfield School (Whitehaven)': { city: 'Whitehaven, UK', address: 'Campus Whitehaven, Red Lonning, Whitehaven, Cumbria', postcode: 'CA28 8UG', country: 'UK' },
-  'Mayfield School (Dagenham)': { city: 'Dagenham, UK', address: 'Pedley Road, Dagenham, Essex', postcode: 'RM8 1XE', country: 'UK' },
-  'Mayfield School (Ilford)': { city: 'Ilford, UK', address: 'Pedley Road, Goodmayes, Ilford, Essex', postcode: 'RM8 1XE', country: 'UK' },
-  'Mayfield School (Birmingham)': { city: 'Birmingham, UK', address: 'Wheeler Street, Lozells, Birmingham', postcode: 'B19 2ET', country: 'UK' },
-  'Mayfield School': { city: 'Ilford, UK', address: 'Pedley Road, Goodmayes, Ilford, Essex', postcode: 'RM8 1XE', country: 'UK' },
+  'Arden University': { city: 'Coventry, UK', address: 'Arden House, Middlemarch Park, Coventry', postcode: 'CV3 4FJ', country: 'UK' },
+  'Rydon Community College': { city: 'Pulborough, UK', address: 'Rock Road, Storrington, Pulborough, West Sussex', postcode: 'RH20 3AA', country: 'UK' },
+  'SSG College': { city: 'Bedford, UK', address: 'Alexander Sports Hall, Sidney Road, Bedford', postcode: 'MK40 2BQ', country: 'UK' },
+  'MDA College': { city: 'Leeds, UK', address: 'York House, Leeds', postcode: 'LS3 1JY', country: 'UK' },
+  'ROC College': { city: 'Truro, UK', address: 'College Road, Truro, Cornwall', postcode: 'TR1 3XX', country: 'UK' },
+  'Tend Training Ltd': { city: 'Birmingham, UK', address: 'Floor 5, 156 Great Charles Street, Queensway, Birmingham', postcode: 'B3 3HN', country: 'UK' },
+  'Tenax Schools Trust': { city: 'Tunbridge Wells, UK', address: 'Culverden Down, Tunbridge Wells, Kent', postcode: 'TN4 9SH', country: 'UK' },
+  'Tennis Avenue School': { city: 'Surrey, UK', address: 'Manor Park, Malden Road, New Malden, Surrey', postcode: 'KT3 6AU', country: 'UK' },
+  'Instep UK': { city: 'Warrington, UK', address: 'St James Business Centre, Wilderspool Causeway, Warrington', postcode: 'WA4 6PS', country: 'UK' },
+  'CFA Institute': { city: 'London, UK', address: 'Floor 7, 67 Lombard Street, London', postcode: 'EC3V 9LJ', country: 'UK' },
+  'InspireU': { city: 'Boston, UK', address: 'Focus 1, Mill Road, Boston, Lincolnshire', postcode: 'PE21 0HF', country: 'UK' },
+  'Star Institute': { city: 'Blackburn, UK', address: 'Shadsworth Road, Blackburn, Lancashire', postcode: 'BB1 2HT', country: 'UK' },
+  'SANS Institute UK': { city: 'Swansea, UK', address: 'PO Box 124, Swansea', postcode: 'SA3 9BB', country: 'UK' },
+  'The SMAE Institute': { city: 'Maidenhead, UK', address: 'The New Hall, 149 Bath Road, Maidenhead, Berkshire', postcode: 'SL6 4LA', country: 'UK' },
+  'Caramel Rock': { city: 'London, UK', address: '17-18 Lower Dock Walk, London', postcode: 'E16 2GT', country: 'UK' },
+  'Rochdale Training': { city: 'Rochdale, UK', address: 'Fishwick Street, Rochdale', postcode: 'OL16 5NA', country: 'UK' },
+  'Rock Hall School': { city: 'Alnwick, UK', address: 'Rock Village, Alnwick, Northumberland', postcode: 'NE66 3SB', country: 'UK' },
+  'Roch C.P. School': { city: 'Pembrokeshire, UK', address: 'Roch, Haverfordwest, Pembrokeshire', postcode: 'SA62 6JU', country: 'UK' },
+  'Mayfield College, Paignton': { city: 'Paignton, UK', address: 'Preston Down Road, Paignton, Devon', postcode: 'TQ3 1RN', country: 'UK' },
+  'Red Moor School': { city: 'Lanlivery, Cornwall, UK', address: 'Churchtown Farm, Lanlivery, Bodmin, Cornwall', postcode: 'PL30 5BT', country: 'UK' },
   'University of Limerick': { city: 'Limerick, Ireland', address: 'Castletroy, Limerick', postcode: 'V94 T9PX', country: 'Ireland' },
   'University of Galway': { city: 'Galway, Ireland', address: 'University Rd, Galway', postcode: 'H91 TK33', country: 'Ireland' },
   'National University of Ireland': { city: 'Dublin, Ireland', address: '49 Merrion Square E, Dublin 2', postcode: 'D02 V632', country: 'Ireland' },
@@ -1111,6 +1083,36 @@ const SCHOOL_ADDRESS_MAP: Record<string, { city: string, address: string, postco
   'Yuba Community College': { city: 'Marysville, CA, USA', address: '2088 N Beale Rd, Marysville, CA', postcode: '95901', country: 'USA' },
   'Polk Community College': { city: 'Winter Haven, FL, USA', address: '999 Ave H NE, Winter Haven, FL', postcode: '33881', country: 'USA' },
   'Pima Community College': { city: 'Tucson, AZ, USA', address: '4905 E Broadway Blvd, Tucson, AZ', postcode: '85709', country: 'USA' },
+  'Community Day (Sanger)': { city: 'Sanger, CA, USA', address: '818 L St, Sanger, CA', postcode: '93657', country: 'USA' },
+  'Community Day (South San Francisco)': { city: 'South San Francisco, CA, USA', address: '201 W Orange Ave, South San Francisco, CA', postcode: '94080', country: 'USA' },
+  'Community Day (Benicia)': { city: 'Benicia, CA, USA', address: '426 East K St, Benicia, CA', postcode: '94510', country: 'USA' },
+  'Community Day (Sunnyvale)': { city: 'Sunnyvale, CA, USA', address: '589 W Fremont Ave, Sunnyvale, CA', postcode: '94087', country: 'USA' },
+  'Community High': { city: 'Laddonia, MO, USA', address: '35063 Highway BB, Laddonia, MO', postcode: '63352', country: 'USA' },
+  'Eureka Community': { city: 'Eureka, CA, USA', address: '1820 6th St, Eureka, CA', postcode: '95501', country: 'USA' },
+  'Community School': { city: 'Beaverton, OR, USA', address: '1841 SW Merlo Dr, Beaverton, OR', postcode: '97006', country: 'USA' },
+  'Community Academy': { city: 'Jamaica Plain, MA, USA', address: '25 Glen Rd, Jamaica Plain, MA', postcode: '02130', country: 'USA' },
+  "Marin's Community": { city: 'San Rafael, CA, USA', address: '1111 Las Gallinas Ave, San Rafael, CA', postcode: '94913', country: 'USA' },
+  "St. Philip's College - Alamo Colleges": { city: 'San Antonio, TX, USA', address: '1801 Martin Luther King Dr, San Antonio, TX', postcode: '78203', country: 'USA' },
+  'CAMS (Carson)': { city: 'Carson, CA, USA', address: '1000 E Victoria St, Carson, CA', postcode: '90747', country: 'USA' },
+  'CAMS (Canandaigua)': { city: 'Canandaigua, NY, USA', address: '215 Granger St, Canandaigua, NY', postcode: '14424', country: 'USA' },
+  'CAMHS': { city: 'Moweaqua, IL, USA', address: '229 E Pine St, Moweaqua, IL', postcode: '62550', country: 'USA' },
+  'Camp Avery Park Camp': { city: 'Troy, MO, USA', address: '198 Avery Ln, Troy, MO', postcode: '63379', country: 'USA' },
+  'Campbell H S': { city: 'Campbell, TX, USA', address: '409 W North St, Campbell, TX', postcode: '75422', country: 'USA' },
+  'Camel': { city: 'New London, CT, USA', address: '270 Mohegan Ave, New London, CT', postcode: '06320-4196', country: 'USA' },
+  'Tannersville Campus-Main Campus': { city: 'Tannersville, PA, USA', address: '2411 Route 715, Tannersville, PA', postcode: '18372', country: 'USA' },
+  'CAM the Ram': { city: 'Fort Collins, CO, USA', address: '102 Administration Building, Fort Collins, CO', postcode: '80523-0100', country: 'USA' },
+  'MANC': { city: 'Olathe, KS, USA', address: '2030 E College Way, Olathe, KS', postcode: '66062-1899', country: 'USA' },
+  'Manhattan Institute of Management': { city: 'New York, NY, USA', address: '110 William St, New York, NY', postcode: '10038', country: 'USA' },
+  'Carbondale Comm H S': { city: 'Carbondale, IL, USA', address: '1301 E Walnut St, Carbondale, IL', postcode: '62901', country: 'USA' },
+  'County Community': { city: 'Mariposa, CA, USA', address: '5171 Silva Rd, Mariposa, CA', postcode: '95338', country: 'USA' },
+  'Salinas Community': { city: 'Salinas, CA, USA', address: '615 Leslie Dr, Salinas, CA', postcode: '93906', country: 'USA' },
+  'Commodores': { city: 'Perryopolis, PA, USA', address: '142 Constitution St, Perryopolis, PA', postcode: '15473', country: 'USA' },
+  'Global Community Hs': { city: 'Las Vegas, NV, USA', address: '1725 S Maryland Pkwy, Las Vegas, NV', postcode: '89104', country: 'USA' },
+  'Commandos': { city: 'Chicago, IL, USA', address: '3250 W Adams St, Chicago, IL', postcode: '60624', country: 'USA' },
+  'Commodore': { city: 'Bayside, NY, USA', address: '32-24 Corporal Kennedy St, Bayside, NY', postcode: '11361', country: 'USA' },
+  'Gateway Community Day': { city: 'Redding, CA, USA', address: '17752 Shasta Dam Blvd, Shasta Lake, CA', postcode: '96019', country: 'USA' },
+  'Mission Community Day': { city: 'Corcoran, CA, USA', address: '1128 S Dairy Ave, Corcoran, CA', postcode: '93212', country: 'USA' },
+  'Hamilton Community Day': { city: 'Hamilton City, CA, USA', address: '535 Sacramento Ave, Hamilton City, CA', postcode: '95951', country: 'USA' },
   'Westdale Secondary School': { city: 'Hamilton, ON, Canada', address: '700 Main St W, Hamilton, ON', postcode: 'L8S 1A5', country: 'Canada' },
   'Brandon University': { city: 'Brandon, MB, Canada', address: '270 18th St, Brandon, MB', postcode: 'R7A 6A9', country: 'Canada' },
   'York University': { city: 'Toronto, ON, Canada', address: '4700 Keele St, Toronto, ON', postcode: 'M3J 1P3', country: 'Canada' },
@@ -1164,6 +1166,7 @@ const SCHOOL_ADDRESS_MAP: Record<string, { city: string, address: string, postco
   'Rennes School of Business': { city: 'Rennes, France', address: '2 Rue Robert d\'Arbrissel, Rennes', postcode: '35065', country: 'France' },
   'School of La Monne': { city: 'Saint-Saturnin, France', address: '6 Place de la Monne, Saint-Saturnin', postcode: '63450', country: 'France' },
   'School Of La Fraternité': { city: 'Ambilly, France', address: '24 Rue de la Fraternité, Ambilly', postcode: '74100', country: 'France' },
+  'University of Law': { city: 'Nantes, France', address: 'Chemin de la Censive du Tertre, Nantes', postcode: '44313', country: 'France' },
   'Farmacia Bologna Unibo': { city: 'Bologna, Italy', address: 'Via Irnerio, 48', postcode: '40126', country: 'Italy' },
   'LICEO MINGHETTI Bologna': { city: 'Bologna, Italy', address: 'Via Nazario Sauro, 18', postcode: '40121', country: 'Italy' },
   'Università di Bologna': { city: 'Bologna, Italy', address: 'Via Zamboni, 33', postcode: '40126', country: 'Italy' },
@@ -1345,6 +1348,36 @@ const getRandomId = (university: string): string => {
   if (university === 'Yuba Community College') return `YCC-US-${year}-${randomNum}`;
   if (university === 'Polk Community College') return `POLK-US-${year}-${randomNum}`;
   if (university === 'Pima Community College') return `PIMA-US-${year}-${randomNum}`;
+  if (university === 'Community Day (Sanger)') return `CDS-CA-${year}-${randomNum}`;
+  if (university === 'Community Day (South San Francisco)') return `CDSSF-CA-${year}-${randomNum}`;
+  if (university === 'Community Day (Benicia)') return `CDB-CA-${year}-${randomNum}`;
+  if (university === 'Community Day (Sunnyvale)') return `CDSV-CA-${year}-${randomNum}`;
+  if (university === 'Community High') return `CH-MO-${year}-${randomNum}`;
+  if (university === 'Eureka Community') return `ECS-CA-${year}-${randomNum}`;
+  if (university === 'Community School') return `CSB-OR-${year}-${randomNum}`;
+  if (university === 'Community Academy') return `CA-MA-${year}-${randomNum}`;
+  if (university === "Marin's Community") return `MCS-CA-${year}-${randomNum}`;
+  if (university === "St. Philip's College - Alamo Colleges") return `SPC-TX-${year}-${randomNum}`;
+  if (university === 'CAMS (Carson)') return `CAMS-CA-${year}-${randomNum}`;
+  if (university === 'CAMS (Canandaigua)') return `CAMS-NY-${year}-${randomNum}`;
+  if (university === 'CAMHS') return `CAMHS-IL-${year}-${randomNum}`;
+  if (university === 'Camp Avery Park Camp') return `CAPC-MO-${year}-${randomNum}`;
+  if (university === 'Campbell H S') return `CHS-TX-${year}-${randomNum}`;
+  if (university === 'Camel') return `CAMEL-CT-${year}-${randomNum}`;
+  if (university === 'Tannersville Campus-Main Campus') return `TCMC-PA-${year}-${randomNum}`;
+  if (university === 'CAM the Ram') return `CAM-CO-${year}-${randomNum}`;
+  if (university === 'MANC') return `MANC-KS-${year}-${randomNum}`;
+  if (university === 'Manhattan Institute of Management') return `MIM-NY-${year}-${randomNum}`;
+  if (university === 'Carbondale Comm H S') return `CCHS-IL-${year}-${randomNum}`;
+  if (university === 'County Community') return `CCS-CA-${year}-${randomNum}`;
+  if (university === 'Salinas Community') return `SCS-CA-${year}-${randomNum}`;
+  if (university === 'Commodores') return `FHS-PA-${year}-${randomNum}`;
+  if (university === 'Global Community Hs') return `GCHS-NV-${year}-${randomNum}`;
+  if (university === 'Commandos') return `JMM-IL-${year}-${randomNum}`;
+  if (university === 'Commodore') return `BHS-NY-${year}-${randomNum}`;
+  if (university === 'Gateway Community Day') return `GCD-CA-${year}-${randomNum}`;
+  if (university === 'Mission Community Day') return `MCD-CA-${year}-${randomNum}`;
+  if (university === 'Hamilton Community Day') return `HCD-CA-${year}-${randomNum}`;
   if (university === 'Westdale Secondary School' || university.toLowerCase().includes('westdale')) return `WSS-CA-${year}-${randomNum}`;
   if (university === 'Brandon University') return `BU-CA-${year}-${randomNum}`;
   if (university === 'York University') return `YU-CA-${year}-${randomNum}`;
@@ -1397,39 +1430,33 @@ const getRandomId = (university: string): string => {
   if (university === 'Rennes School of Business') return `RSB-FR-${year}-${randomNum}`;
   if (university === 'School of La Monne') return `SLM-FR-${year}-${randomNum}`;
   if (university === 'School Of La Fraternité') return `SLF-FR-${year}-${randomNum}`;
+  if (university === 'University of Law') return `UOL-FR-${year}-${randomNum}`;
   if (university === 'Farmacia Bologna Unibo') return `FBU-IT-${year}-${randomNum}`;
   if (university === 'LICEO MINGHETTI Bologna') return `LMB-IT-${year}-${randomNum}`;
   if (university === 'Università di Bologna') return `UNIBO-IT-${year}-${randomNum}`;
   if (university === 'Accademia Belle Arti Bologna') return `ABAB-IT-${year}-${randomNum}`;
   if (university === 'University of Bologna - Unibo') return `UNIBO-IT-${year}-${randomNum}`;
-  if (university === 'CAY College') return `CAY-UK-${year}-${randomNum}`;
-  if (university === 'New College') return `NC-UK-${year}-${randomNum}`;
-  if (university === 'MPC College') return `MPC-UK-${year}-${randomNum}`;
-  if (university === 'SCL College') return `SCL-UK-${year}-${randomNum}`;
-  if (university === 'Kew College') return `KEW-UK-${year}-${randomNum}`;
-  if (university === 'USP College') return `USP-UK-${year}-${randomNum}`;
-  if (university === 'University of Warwick') return `UOW-UK-${year}-${randomNum}`;
-  if (university === 'University of Leeds') return `UOL-UK-${year}-${randomNum}`;
-  if (university === 'Roo University') return `ROO-UK-${year}-${randomNum}`;
   if (university === 'Arden University') return `ARD-UK-${year}-${randomNum}`;
-  if (university === 'University of Buckingham') return `UOB-UK-${year}-${randomNum}`;
-  if (university === 'University of Surrey') return `UOS-UK-${year}-${randomNum}`;
-  if (university === 'Hyde Community College') return `HCC-UK-${year}-${randomNum}`;
-  if (university === 'Moat Community College') return `MCC-UK-${year}-${randomNum}`;
-  if (university === 'Montsaye Community College') return `MON-UK-${year}-${randomNum}`;
-  if (university === 'School of Business and Law') return `SBL-UK-${year}-${randomNum}`;
   if (university === 'Leith School of Art') return `LSA-UK-${year}-${randomNum}`;
-  if (university === 'Leeds School of Art') return `LSOA-UK-${year}-${randomNum}`;
-  if (university === 'Bath School of Art') return `BSOA-UK-${year}-${randomNum}`;
-  if (university === 'Hull School of Art') return `HSOA-UK-${year}-${randomNum}`;
-  if (university === 'Oxford School of Art') return `OSOA-UK-${year}-${randomNum}`;
-  if (university === 'Mayfield Girls') return `MG-UK-${year}-${randomNum}`;
-  if (university === 'Mayfield School (Portsmouth)') return `MSP-UK-${year}-${randomNum}`;
-  if (university === 'Mayfield School (Whitehaven)') return `MSW-UK-${year}-${randomNum}`;
-  if (university === 'Mayfield School (Dagenham)') return `MSD-UK-${year}-${randomNum}`;
-  if (university === 'Mayfield School (Ilford)') return `MSI-UK-${year}-${randomNum}`;
-  if (university === 'Mayfield School (Birmingham)') return `MSB-UK-${year}-${randomNum}`;
-  if (university === 'Mayfield School') return `MS-UK-${year}-${randomNum}`;
+  if (university === 'Rydon Community College') return `RCC-UK-${year}-${randomNum}`;
+  if (university === 'SSG College') return `SSG-UK-${year}-${randomNum}`;
+  if (university === 'MDA College') return `MDA-UK-${year}-${randomNum}`;
+  if (university === 'ROC College') return `ROC-UK-${year}-${randomNum}`;
+  if (university === 'Tend Training Ltd') return `TEND-UK-${year}-${randomNum}`;
+  if (university === 'Tenax Schools Trust') return `TST-UK-${year}-${randomNum}`;
+  if (university === 'Tennis Avenue School') return `TAS-UK-${year}-${randomNum}`;
+  if (university === 'Instep UK') return `INS-UK-${year}-${randomNum}`;
+  if (university === 'CFA Institute') return `CFA-UK-${year}-${randomNum}`;
+  if (university === 'InspireU') return `INSP-UK-${year}-${randomNum}`;
+  if (university === 'Star Institute') return `STAR-UK-${year}-${randomNum}`;
+  if (university === 'SANS Institute UK') return `SANS-UK-${year}-${randomNum}`;
+  if (university === 'The SMAE Institute') return `SMAE-UK-${year}-${randomNum}`;
+  if (university === 'Caramel Rock') return `CRK-UK-${year}-${randomNum}`;
+  if (university === 'Rochdale Training') return `RTR-UK-${year}-${randomNum}`;
+  if (university === 'Rock Hall School') return `RHS-UK-${year}-${randomNum}`;
+  if (university === 'Roch C.P. School') return `RCP-UK-${year}-${randomNum}`;
+  if (university === 'Mayfield College, Paignton') return `MCP-UK-${year}-${randomNum}`;
+  if (university === 'Red Moor School') return `RMS-UK-${year}-${randomNum}`;
   if (university === 'University of Limerick') return `UL-IE-${year}-${randomNum}`;
   if (university === 'University of Galway') return `UOG-IE-${year}-${randomNum}`;
   if (university === 'National University of Ireland') return `NUI-IE-${year}-${randomNum}`;
@@ -1548,6 +1575,7 @@ export const generateRandomStudentInfo = (
   const isArtSchool = uniClean.includes('school of art');
   const isBusinessLawSchool = university === 'School of Business and Law';
   const isFrenchBusinessSchool = countryType === 'France' && uniClean.includes('school of business');
+  const isFrenchLawSchool = countryType === 'France' && university === 'University of Law';
   const airUniCourses = [
     'Air & Space Power Strategy',
     'Master of Military Operational Art & Science',
@@ -1578,6 +1606,13 @@ export const generateRandomStudentInfo = (
     'BBA Global Marketing & Luxury',
     'MSc Digital Strategy & Innovation'
   ];
+  const frenchLawCourses = [
+    'Licence en Droit (LLB)',
+    'Master en Droit des Affaires',
+    'Master Droit Public et Administration',
+    'Master Droit Européen et International',
+    'Master Droit Social'
+  ];
 
   return {
     universityName: university,
@@ -1596,6 +1631,8 @@ export const generateRandomStudentInfo = (
       ? getRandomElement(artSchoolCourses)
       : isBusinessLawSchool
       ? getRandomElement(businessLawCourses)
+      : isFrenchLawSchool
+      ? getRandomElement(frenchLawCourses)
       : isFrenchBusinessSchool
       ? getRandomElement(frenchBusinessCourses)
       : getRandomElement(COURSES),
@@ -1642,50 +1679,110 @@ export const generateRandomStudentInfo = (
       ? 'www.polk.edu'
       : university === 'Pima Community College'
       ? 'www.pima.edu'
-      : university === 'CAY College'
-      ? 'www.caycollege.ac.uk'
-      : university === 'New College'
-      ? 'www.newcollege-leamington.ac.uk'
-      : university === 'MPC College'
-      ? 'www.mpccollege.ac.uk'
-      : university === 'SCL College'
-      ? 'www.wearescl.co.uk'
-      : university === 'Kew College'
-      ? 'www.kewcollegeprep.com'
-      : university === 'USP College'
-      ? 'www.uspcollege.ac.uk'
-      : university === 'Hyde Community College'
-      ? 'www.hydehighschool.uk'
-      : university === 'Moat Community College'
-      ? 'www.moat.leicester.sch.uk'
-      : university === 'Montsaye Community College'
-      ? 'www.montsaye.northants.sch.uk'
-      : university === 'School of Business and Law'
-      ? 'www.uel.ac.uk'
+      : university === 'Community Day (Sanger)'
+      ? 'communityday.sanger.k12.ca.us'
+      : university === 'Community Day (South San Francisco)'
+      ? 'www.ssfusd.org'
+      : university === 'Community Day (Benicia)'
+      ? 'www.beniciaunified.org'
+      : university === 'Community Day (Sunnyvale)'
+      ? 'www.fuhsd.org'
+      : university === 'Community High'
+      ? 'www.cr6.net'
+      : university === 'Eureka Community'
+      ? 'www.hcoe.org'
+      : university === 'Community School'
+      ? 'merlostation.beaverton.k12.or.us'
+      : university === 'Community Academy'
+      ? 'www.bostonpublicschools.org'
+      : university === "Marin's Community"
+      ? 'www.marinschools.org'
+      : university === "St. Philip's College - Alamo Colleges"
+      ? 'www.alamo.edu/spc'
+      : university === 'CAMS (Carson)'
+      ? 'cams.lbschools.net'
+      : university === 'CAMS (Canandaigua)'
+      ? 'www.canandaiguaschools.org'
+      : university === 'CAMHS'
+      ? 'www.centrala.k12.il.us'
+      : university === 'Camp Avery Park Camp'
+      ? 'dss.mo.gov'
+      : university === 'Campbell H S'
+      ? 'www.campbellisd.org'
+      : university === 'Camel'
+      ? 'www.conncoll.edu'
+      : university === 'Tannersville Campus-Main Campus'
+      ? 'www.northampton.edu'
+      : university === 'CAM the Ram'
+      ? 'www.colostate.edu'
+      : university === 'MANC'
+      ? 'www.mnu.edu'
+      : university === 'Manhattan Institute of Management'
+      ? 'www.mimusa.edu'
+      : university === 'Carbondale Comm H S'
+      ? 'www.cchs165.jacksn.k12.il.us'
+      : university === 'County Community'
+      ? 'www.mcusd.org'
+      : university === 'Salinas Community'
+      ? 'www.montereycoe.org'
+      : university === 'Commodores'
+      ? 'www.frazierschooldistrict.org'
+      : university === 'Global Community Hs'
+      ? 'globalcommunity.org'
+      : university === 'Commandos'
+      ? 'marshallmetro.cps.edu'
+      : university === 'Commodore'
+      ? 'www.baysidehighschool.org'
+      : university === 'Gateway Community Day'
+      ? 'www.gatewayusd.org'
+      : university === 'Mission Community Day'
+      ? 'www.corcoranunified.com'
+      : university === 'Hamilton Community Day'
+      ? 'www.husdschools.org'
+      : university === 'Durham University'
+      ? 'www.durham.ac.uk'
+      : university === 'Arden University'
+      ? 'www.arden.ac.uk'
       : university === 'Leith School of Art'
       ? 'www.leithschoolofart.co.uk'
-      : university === 'Leeds School of Art'
-      ? 'www.leedsbeckett.ac.uk'
-      : university === 'Bath School of Art'
-      ? 'www.bathspa.ac.uk'
-      : university === 'Hull School of Art'
-      ? 'www.hullcollege.ac.uk'
-      : university === 'Oxford School of Art'
-      ? 'www.brookes.ac.uk'
-      : university === 'Mayfield Girls'
-      ? 'www.mayfieldgirls.org'
-      : university === 'Mayfield School (Portsmouth)'
-      ? 'www.mayfield.portsmouth.sch.uk'
-      : university === 'Mayfield School (Whitehaven)'
-      ? 'www.mayfield.cumbria.sch.uk'
-      : university === 'Mayfield School (Dagenham)'
-      ? 'www.mayfieldschool.net'
-      : university === 'Mayfield School (Ilford)'
-      ? 'www.mayfieldschool.net'
-      : university === 'Mayfield School (Birmingham)'
-      ? 'www.mayfield.bham.sch.uk'
-      : university === 'Mayfield School'
-      ? 'www.mayfieldschool.net'
+      : university === 'Rydon Community College'
+      ? 'www.rydoncc.co.uk'
+      : university === 'SSG College'
+      ? 'www.ssgservices.co.uk'
+      : university === 'MDA College'
+      ? 'www.mdacollege.co.uk'
+      : university === 'ROC College'
+      ? 'www.roccollege.ac.uk'
+      : university === 'Tend Training Ltd'
+      ? 'www.tendtraining.co.uk'
+      : university === 'Tenax Schools Trust'
+      ? 'www.tenaxschoolstrust.co.uk'
+      : university === 'Tennis Avenue School'
+      ? 'www.tennisavenue.school'
+      : university === 'Instep UK'
+      ? 'www.instepuk.com'
+      : university === 'CFA Institute'
+      ? 'www.cfainstitute.org'
+      : university === 'InspireU'
+      ? 'www.inspireu.org.uk'
+      : university === 'Star Institute'
+      ? 'www.starinstitute.org.uk'
+      : university === 'SANS Institute UK'
+      ? 'www.sans.org'
+      : university === 'The SMAE Institute'
+      ? 'www.smaeinstitute.co.uk'
+      : university === 'Caramel Rock'
+      ? 'www.caramelrock.com'
+      : university === 'Rochdale Training'
+      ? 'www.rochdaletraining.co.uk'
+      : university === 'Rock Hall School'
+      ? 'www.rockhallschool.org.uk'
+      : university === 'Roch C.P. School'
+      ? 'www.rochcpschool.co.uk'
+      : university === 'Mayfield College, Paignton'
+      ? 'www.mayfieldtorbay.org'
+      : university === 'Red Moor School'
+      ? 'www.redmoorschool.co.uk'
       : university === 'Ottawa School of Art'
       ? 'www.artottawa.ca'
       : university.toLowerCase() === 'victoria school of the arts'
@@ -1734,6 +1831,8 @@ export const generateRandomStudentInfo = (
       ? 'www.saint-saturnin.fr'
       : university === 'School Of La Fraternité'
       ? 'www.ambilly.fr'
+      : university === 'University of Law'
+      ? 'droit.univ-nantes.fr'
       : university === 'University and cultural institutions'
       ? 'www.must.edu.tw'
       : university === 'University of Kang Ning'

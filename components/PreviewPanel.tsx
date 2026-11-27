@@ -3,7 +3,14 @@ import React, { useRef, useState, useEffect } from 'react';
 import { StudentInfo, ToastType, IdCardTemplate } from '../types';
 import IdCard from './IdCard';
 import * as htmlToImage from 'html-to-image';
-import { canvasToIPhoneJpeg, imageUrlToIPhoneJpeg } from '../lib/exifUtils';
+import {
+  canvasToCameraJpeg,
+  canvasToCameraPng,
+  imageUrlToCameraJpeg,
+  imageUrlToCameraPng,
+  prepareFingerprintedCanvas,
+  triggerDataUrlDownload
+} from '../lib/exifUtils';
 import { compositeCalibratedMockup, resolveLocalSceneUrl } from '../lib/mockupCompositor';
 
 // Defining the missing props interface for PreviewPanel
@@ -59,7 +66,9 @@ const MOCKUP_SCENES = [
   { url: "/assets/mockups/scene_m7_3a6w48611n.png", label: "Natural View 30" },
   { url: "/assets/mockups/scene_m2_4y3y384t0t.png", label: "Natural View 31" },
   { url: "/assets/mockups/scene_m3_3u4j3x322v.png", label: "Natural View 32" },
-  { url: "/assets/mockups/scene_m1_1x3q1m2a1o.png", label: "Natural View 33" }
+  { url: "/assets/mockups/scene_m1_1x3q1m2a1o.png", label: "Natural View 33" },
+  { url: "/assets/mockups/scene_ind1_506n3c2j15.png", label: "IND1 Lanyard" },
+  { url: "/assets/mockups/scene_ind2_4m5f6m3j3h.png", label: "IND2 Lanyard" }
 ];
 
 const PreviewPanel: React.FC<PreviewPanelProps> = ({ 
@@ -116,6 +125,37 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
 
   // Filename Option State ('id' or 'name')
   const [fileNameOption, setFileNameOption] = useState<'id' | 'name'>('id');
+
+  // File EXIF Metadata Writing Toggle (ON by default; turning OFF outputs standard images for mobile Photos visibility)
+  const [writeExif, setWriteExif] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('id_gen_write_exif');
+      return saved !== 'false';
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('id_gen_write_exif', String(writeExif));
+    } catch {
+      // ignore storage errors
+    }
+  }, [writeExif]);
+
+  const handleToggleWriteExif = () => {
+    setWriteExif((prev) => {
+      const next = !prev;
+      showToast(
+        next
+          ? 'File EXIF writing ON (camera metadata embedded)'
+          : 'File EXIF writing OFF (standard image for mobile Photos)',
+        'info'
+      );
+      return next;
+    });
+  };
 
   const getExportFileName = (
     side?: 'front' | 'back',
@@ -301,7 +341,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
     if (!ref.current) return;
 
     try {
-      showToast(`Generating ${side} image (${format.toUpperCase()} with iPhone camera EXIF)...`, "info");
+      showToast(`Generating ${side} image (${format.toUpperCase()})...`, "info");
       const canvas = await captureCard(ref);
       if (!canvas) {
         showToast("Library missing or element not found.", "error");
@@ -309,22 +349,19 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
       }
 
       const fileName = getExportFileName(side, format, format === 'jpg');
-      
+
       let imageUrl: string;
       if (format === 'jpg') {
-        // Strip web/canvas metadata and attach Apple iPhone 15 Pro EXIF metadata
-        imageUrl = canvasToIPhoneJpeg(canvas, 0.95);
+        imageUrl = canvasToCameraJpeg(canvas, 0.95, writeExif);
       } else {
-        imageUrl = canvas.toDataURL('image/png');
+        imageUrl = canvasToCameraPng(canvas, writeExif);
       }
 
-      const link = document.createElement('a');
-      link.href = imageUrl;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      showToast(`${side.charAt(0).toUpperCase() + side.slice(1)} side downloaded! (iPhone EXIF attached)`, "success");
+      triggerDataUrlDownload(imageUrl, fileName);
+      showToast(
+        `${side.charAt(0).toUpperCase() + side.slice(1)} side downloaded${writeExif ? '' : ' (EXIF OFF)'}!`,
+        "success"
+      );
     } catch (e) {
       console.error(e);
       showToast("Error downloading image.", "error");
@@ -348,6 +385,9 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
         return;
       }
 
+      const fingerprintedFront = prepareFingerprintedCanvas(frontCanvas);
+      const fingerprintedBack = prepareFingerprintedCanvas(backCanvas);
+
       const pdfWidth = 85.7;
       const pdfHeight = 54;
 
@@ -357,9 +397,9 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
         format: [pdfWidth, pdfHeight]
       });
 
-      pdf.addImage(frontCanvas.toDataURL('image/png'), 'PNG', 0, 0, pdfWidth, pdfHeight);
+      pdf.addImage(fingerprintedFront.toDataURL('image/png'), 'PNG', 0, 0, pdfWidth, pdfHeight);
       pdf.addPage();
-      pdf.addImage(backCanvas.toDataURL('image/png'), 'PNG', 0, 0, pdfWidth, pdfHeight);
+      pdf.addImage(fingerprintedBack.toDataURL('image/png'), 'PNG', 0, 0, pdfWidth, pdfHeight);
 
       const fileName = getExportFileName(undefined, 'pdf', false);
       pdf.save(fileName);
@@ -371,7 +411,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
     }
   };
 
-  const handleDownloadCrop = async (format: 'iphone_jpg' | 'png' = 'iphone_jpg') => {
+  const handleDownloadCrop = async (format: 'camera_jpg' | 'png' = 'camera_jpg') => {
     try {
       showToast("Preparing download...", "info");
       let canvas: HTMLCanvasElement | null = null;
@@ -397,23 +437,18 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
         return;
       }
 
-      const fileName = getExportFileName(undefined, format === 'iphone_jpg' ? 'jpg' : 'png', format === 'iphone_jpg');
+      const fileName = getExportFileName(undefined, format === 'camera_jpg' ? 'jpg' : 'png', format === 'camera_jpg');
 
       let downloadUrl: string;
-      if (format === 'iphone_jpg') {
-        downloadUrl = canvasToIPhoneJpeg(canvas, 0.95);
+      if (format === 'camera_jpg') {
+        downloadUrl = canvasToCameraJpeg(canvas, 0.95, writeExif);
       } else {
-        downloadUrl = canvas.toDataURL('image/png');
+        downloadUrl = canvasToCameraPng(canvas, writeExif);
       }
 
-      const link = document.createElement('a');
-      link.href = downloadUrl;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      triggerDataUrlDownload(downloadUrl, fileName);
 
-      showToast(`Image downloaded (${format === 'iphone_jpg' ? 'iPhone Photo .JPG' : 'PNG'})!`, "success");
+      showToast(`Image downloaded (${format === 'camera_jpg' ? 'Camera Photo .JPG' : 'PNG'}${writeExif ? '' : ' • EXIF OFF'})!`, "success");
     } catch (err) {
       console.error("Failed to download image:", err);
       showToast("Error downloading image.", "error");
@@ -423,19 +458,13 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
   const handleDownloadMockupDirect = async () => {
     if (!mockupImage) return;
     try {
-      showToast("Preparing iPhone Camera photo download...", "info");
+      showToast(writeExif ? "Preparing camera photo download..." : "Preparing standard photo download...", "info");
       const fileName = getExportFileName(undefined, 'jpg', true);
 
-      // Convert image to JPEG with Apple iPhone 15 Pro EXIF metadata
-      const jpegUrl = await imageUrlToIPhoneJpeg(mockupImage, 0.95);
+      const jpegUrl = await imageUrlToCameraJpeg(mockupImage, 0.95, writeExif);
 
-      const link = document.createElement('a');
-      link.href = jpegUrl;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      showToast("Downloaded as iPhone photo!", "success");
+      triggerDataUrlDownload(jpegUrl, fileName);
+      showToast(writeExif ? "Camera photo downloaded!" : "Standard photo downloaded (EXIF OFF)!", "success");
     } catch (err) {
       console.error("Failed to download photo:", err);
       showToast("Error downloading photo.", "error");
@@ -446,12 +475,17 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
     if (!mockupImage) return;
     try {
       showToast("Preparing full image download...", "info");
-      let downloadUrl = mockupImage;
-      let ext: 'png' | 'jpg' = 'png';
+      const isJpegSource =
+        mockupImage.startsWith('data:image/jpeg') ||
+        mockupImage.startsWith('data:image/jpg');
+      const ext: 'png' | 'jpg' = isJpegSource ? 'jpg' : 'png';
 
-      if (mockupImage.startsWith('data:image/jpeg') || mockupImage.startsWith('data:image/jpg')) {
-        ext = 'jpg';
-      } else if (!mockupImage.startsWith('data:image/png')) {
+      let downloadUrl: string;
+      if (isJpegSource) {
+        downloadUrl = await imageUrlToCameraJpeg(mockupImage, 0.95, writeExif);
+      } else if (mockupImage.startsWith('data:image/png')) {
+        downloadUrl = await imageUrlToCameraPng(mockupImage, writeExif);
+      } else {
         const img = editorImageRef.current && editorImageRef.current.complete
           ? editorImageRef.current
           : await loadImage(mockupImage);
@@ -464,18 +498,12 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
           return;
         }
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        downloadUrl = canvas.toDataURL('image/png');
-        ext = 'png';
+        downloadUrl = canvasToCameraPng(canvas, writeExif);
       }
 
-      const fileName = getExportFileName(undefined, ext, false);
-      const link = document.createElement('a');
-      link.href = downloadUrl;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      showToast("Full image downloaded!", "success");
+      const fileName = getExportFileName(undefined, ext, isJpegSource);
+      triggerDataUrlDownload(downloadUrl, fileName);
+      showToast(writeExif ? "Full image downloaded!" : "Full image downloaded (EXIF OFF)!", "success");
     } catch (err) {
       console.error("Failed to download full image:", err);
       showToast("Error downloading full image.", "error");
@@ -753,7 +781,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
       )}
 
       {/* One-Click Avatar Side Switcher */}
-      {(template === 'shepherd' || template === 'utas' || template === 'eastbridge' || template === 'durham' || template === 'brunel' || template === 'hws' || template === 'hcu' || template === 'nsu' || template === 'glasgow' || template === 'williampenn' || template === 'stanford' || template === 'byu' || template === 'modern' || template === 't1' || template === 't2' || template === 't3' || template === 'm1' || template === 'm2' || template === 'm3' || template === 'm4' || template === 'm5' || template === 'm6' || template === 'm7') && (
+      {(template === 'ind1' || template === 'ind2' || template === 'tem1' || template === 'tem2' || template === 'tem3' || template === 'tem4' || template === 'tem5' || template === 'tem6' || template === 'tem7' || template === 'tem8' || template === 'shepherd' || template === 'utas' || template === 'eastbridge' || template === 'durham' || template === 'brunel' || template === 'hws' || template === 'hcu' || template === 'nsu' || template === 'glasgow' || template === 'williampenn' || template === 'stanford' || template === 'byu' || template === 'modern' || template === 't1' || template === 't2' || template === 't3' || template === 'm1' || template === 'm2' || template === 'm3' || template === 'm4' || template === 'm5' || template === 'm6' || template === 'm7') && (
         <div className={`mb-5 p-1.5 px-3 rounded-full border flex items-center gap-3 shadow-xs transition-all animate-in fade-in duration-200 ${
           isDark ? 'bg-zinc-900/90 border-zinc-800' : 'bg-white/90 border-neutral-300 backdrop-blur-sm'
         }`}>
@@ -806,39 +834,70 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
         </div>
       </div>
 
-      {/* Save Filename Selector */}
-      <div className={`mt-8 w-full max-w-xl p-3.5 rounded-xl border flex flex-col sm:flex-row items-center justify-between gap-3 transition-colors duration-300 ${isDark ? 'bg-zinc-900/90 border-zinc-800' : 'bg-white border-gray-300 shadow-xs'}`}>
-        <div className="flex items-center gap-2">
-          <svg className={`w-4 h-4 ${isDark ? 'text-purple-400' : 'text-purple-600'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
-          </svg>
-          <span className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-zinc-300' : 'text-gray-700'}`}>
-            Save Filename As:
-          </span>
+      {/* Save Filename & EXIF Writing Settings */}
+      <div className={`mt-8 w-full max-w-xl p-3.5 rounded-xl border flex flex-col gap-3 transition-colors duration-300 ${isDark ? 'bg-zinc-900/90 border-zinc-800' : 'bg-white border-gray-300 shadow-xs'}`}>
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <svg className={`w-4 h-4 ${isDark ? 'text-purple-400' : 'text-purple-600'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+            </svg>
+            <span className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-zinc-300' : 'text-gray-700'}`}>
+              Save Filename As:
+            </span>
+          </div>
+
+          <div className="flex bg-gray-100 dark:bg-zinc-800/80 p-1 rounded-lg border border-gray-200 dark:border-zinc-700 w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={() => setFileNameOption('id')}
+              className={`flex-1 sm:flex-none px-3 py-1.5 rounded-md text-xs font-bold transition-all ${
+                fileNameOption === 'id'
+                  ? 'bg-purple-600 text-white shadow-xs'
+                  : isDark ? 'text-zinc-400 hover:text-white' : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              Student ID No. ({studentInfo.studentId || 'ID'})
+            </button>
+            <button
+              type="button"
+              onClick={() => setFileNameOption('name')}
+              className={`flex-1 sm:flex-none px-3 py-1.5 rounded-md text-xs font-bold transition-all ${
+                fileNameOption === 'name'
+                  ? 'bg-purple-600 text-white shadow-xs'
+                  : isDark ? 'text-zinc-400 hover:text-white' : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              Student Name ({studentInfo.studentName || 'NAME'})
+            </button>
+          </div>
         </div>
 
-        <div className="flex bg-gray-100 dark:bg-zinc-800/80 p-1 rounded-lg border border-gray-200 dark:border-zinc-700 w-full sm:w-auto">
+        <div className={`pt-2.5 border-t flex flex-col sm:flex-row items-center justify-between gap-3 ${isDark ? 'border-zinc-800' : 'border-gray-200'}`}>
+          <div className="flex flex-col text-center sm:text-left">
+            <span className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-zinc-300' : 'text-gray-700'}`}>
+              File EXIF Metadata Writing
+            </span>
+            <span className={`text-[11px] ${isDark ? 'text-zinc-400' : 'text-gray-500'}`}>
+              {writeExif
+                ? 'ON: Embeds camera EXIF data. Turn OFF if downloads hide in mobile Photos.'
+                : 'OFF: Downloads standard clean image so mobile Photos shows it immediately.'}
+            </span>
+          </div>
+
           <button
             type="button"
-            onClick={() => setFileNameOption('id')}
-            className={`flex-1 sm:flex-none px-3 py-1.5 rounded-md text-xs font-bold transition-all ${
-              fileNameOption === 'id'
-                ? 'bg-purple-600 text-white shadow-xs'
-                : isDark ? 'text-zinc-400 hover:text-white' : 'text-gray-600 hover:text-gray-900'
+            onClick={handleToggleWriteExif}
+            aria-pressed={writeExif}
+            className={`w-full sm:w-auto px-3.5 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border transition-all flex items-center justify-center gap-2 cursor-pointer flex-shrink-0 ${
+              writeExif
+                ? 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-500 shadow-xs'
+                : isDark
+                ? 'bg-zinc-800 hover:bg-zinc-700 text-amber-300 border-amber-500/40'
+                : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300'
             }`}
           >
-            Student ID No. ({studentInfo.studentId || 'ID'})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFileNameOption('name')}
-            className={`flex-1 sm:flex-none px-3 py-1.5 rounded-md text-xs font-bold transition-all ${
-              fileNameOption === 'name'
-                ? 'bg-purple-600 text-white shadow-xs'
-                : isDark ? 'text-zinc-400 hover:text-white' : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            Student Name ({studentInfo.studentName || 'NAME'})
+            <span className={`w-2 h-2 rounded-full ${writeExif ? 'bg-white' : 'bg-amber-500'}`} />
+            <span>EXIF Writing: {writeExif ? 'ON' : 'OFF'}</span>
           </button>
         </div>
       </div>
@@ -1042,7 +1101,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
                         onClick={handleDownloadMockupDirect}
                         className="flex-1 modern-button-purple text-xs font-semibold py-2"
                     >
-                        Download iPhone Photo (.JPG)
+                        Download Camera Photo (.JPG)
                     </button>
                     <button 
                         onClick={() => setIsEditModalOpen(true)}
@@ -1093,33 +1152,52 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
                 </div>
 
                 <div className={`p-4 border-t flex flex-wrap gap-3 items-center justify-between transition-colors duration-300 ${isDark ? 'bg-zinc-950 border-zinc-800' : 'bg-gray-50'}`}>
-                     {/* Filename Option Selector in Modal */}
-                     <div className="flex items-center gap-2">
-                        <span className={`text-xs font-bold transition-colors ${isDark ? 'text-zinc-400' : 'text-gray-600'}`}>Save Filename:</span>
-                        <div className="flex bg-gray-200 dark:bg-zinc-800 p-0.5 rounded-md border border-gray-300 dark:border-zinc-700">
-                           <button
-                             type="button"
-                             onClick={() => setFileNameOption('id')}
-                             className={`px-2.5 py-1 rounded text-xs font-bold transition-all ${
-                               fileNameOption === 'id'
-                                 ? 'bg-purple-600 text-white'
-                                 : isDark ? 'text-zinc-400 hover:text-white' : 'text-gray-600 hover:text-gray-900'
-                             }`}
-                           >
-                             Student ID No
-                           </button>
-                           <button
-                             type="button"
-                             onClick={() => setFileNameOption('name')}
-                             className={`px-2.5 py-1 rounded text-xs font-bold transition-all ${
-                               fileNameOption === 'name'
-                                 ? 'bg-purple-600 text-white'
-                                 : isDark ? 'text-zinc-400 hover:text-white' : 'text-gray-600 hover:text-gray-900'
-                             }`}
-                           >
-                             Student Name
-                           </button>
+                     {/* Filename & EXIF Option Selectors in Modal */}
+                     <div className="flex flex-wrap items-center gap-3">
+                        <div className="flex items-center gap-2">
+                           <span className={`text-xs font-bold transition-colors ${isDark ? 'text-zinc-400' : 'text-gray-600'}`}>Save Filename:</span>
+                           <div className="flex bg-gray-200 dark:bg-zinc-800 p-0.5 rounded-md border border-gray-300 dark:border-zinc-700">
+                              <button
+                                type="button"
+                                onClick={() => setFileNameOption('id')}
+                                className={`px-2.5 py-1 rounded text-xs font-bold transition-all ${
+                                  fileNameOption === 'id'
+                                    ? 'bg-purple-600 text-white'
+                                    : isDark ? 'text-zinc-400 hover:text-white' : 'text-gray-600 hover:text-gray-900'
+                                }`}
+                              >
+                                Student ID No
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setFileNameOption('name')}
+                                className={`px-2.5 py-1 rounded text-xs font-bold transition-all ${
+                                  fileNameOption === 'name'
+                                    ? 'bg-purple-600 text-white'
+                                    : isDark ? 'text-zinc-400 hover:text-white' : 'text-gray-600 hover:text-gray-900'
+                                }`}
+                              >
+                                Student Name
+                              </button>
+                           </div>
                         </div>
+
+                        <button
+                          type="button"
+                          onClick={handleToggleWriteExif}
+                          aria-pressed={writeExif}
+                          className={`px-3 py-1 rounded-md text-xs font-bold border transition-all flex items-center gap-1.5 cursor-pointer ${
+                            writeExif
+                              ? 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-500'
+                              : isDark
+                              ? 'bg-zinc-800 hover:bg-zinc-700 text-amber-300 border-amber-500/40'
+                              : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300'
+                          }`}
+                          title="Toggle EXIF metadata writing (turn OFF if downloaded photos do not appear in mobile Photos)"
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${writeExif ? 'bg-white' : 'bg-amber-500'}`} />
+                          EXIF: {writeExif ? 'ON' : 'OFF'}
+                        </button>
                      </div>
 
                      <div className="flex flex-wrap gap-2 items-center">

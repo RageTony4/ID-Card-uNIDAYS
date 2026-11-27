@@ -37,7 +37,7 @@ const App: React.FC = () => {
           parsed.photo.includes('randomuser.me') ||
           parsed.photo.includes('thispersondoesnotexist.com')
         ) {
-          parsed.photo = generateRandomStudentInfo(parsed.universityName || 'Community-Ed Academy').photo;
+          parsed.photo = generateRandomStudentInfo(parsed.universityName || 'Durham University').photo;
         }
         parsed.logo = null;
         return parsed;
@@ -45,7 +45,7 @@ const App: React.FC = () => {
         console.error('Failed to parse saved student info', e);
       }
     }
-    return generateRandomStudentInfo('Community-Ed Academy');
+    return generateRandomStudentInfo('Durham University');
   });
 
   const [template, setTemplate] = useState<IdCardTemplate>(() => {

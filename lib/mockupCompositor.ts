@@ -780,6 +780,30 @@ export const CALIBRATED_SCENES: CalibratedSceneConfig[] = [
         featherPx: 2.2
       }
     ]
+  },
+  {
+    id: 'scene_ind1_506n3c2j15',
+    matchKeys: ['506n3c2j15', 'scene_ind1'],
+    tl: [0.1870, 0.2210],
+    tr: [0.9630, 0.2530],
+    br: [0.9980, 0.9580],
+    bl: [0.0910, 0.8850],
+    cornerRadius: 0.044,
+    maskExpand: 0.008,
+    hasPlasticSleeve: true,
+    lightingBlend: 0.22
+  },
+  {
+    id: 'scene_ind2_4m5f6m3j3h',
+    matchKeys: ['4m5f6m3j3h', 'scene_ind2'],
+    tl: [0.0715, 0.4495],
+    tr: [0.9430, 0.4440],
+    br: [0.9490, 0.8420],
+    bl: [0.0785, 0.8540],
+    cornerRadius: 0.042,
+    maskExpand: 0.006,
+    hasPlasticSleeve: false,
+    lightingBlend: 0.22
   }
 ];
 
@@ -826,7 +850,9 @@ export function resolveLocalSceneUrl(sceneUrl: string): string {
     ['3a6w48611n', '/assets/mockups/scene_m7_3a6w48611n.png'],
     ['4y3y384t0t', '/assets/mockups/scene_m2_4y3y384t0t.png'],
     ['3u4j3x322v', '/assets/mockups/scene_m3_3u4j3x322v.png'],
-    ['1x3q1m2a1o', '/assets/mockups/scene_m1_1x3q1m2a1o.png']
+    ['1x3q1m2a1o', '/assets/mockups/scene_m1_1x3q1m2a1o.png'],
+    ['506n3c2j15', '/assets/mockups/scene_ind1_506n3c2j15.png'],
+    ['4m5f6m3j3h', '/assets/mockups/scene_ind2_4m5f6m3j3h.png']
   ];
   for (const [key, localPath] of map) {
     if (clean.includes(key)) return localPath;

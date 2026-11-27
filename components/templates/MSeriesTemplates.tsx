@@ -81,6 +81,106 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
 
   // Cohesive Back Side for M1 - M7
   if (side === 'back') {
+    if (template === 'm2') {
+      const m2RawYear = (studentInfo.academicYear || `${exp.year - 1}/${exp.year}`).trim();
+      const m2YearMatches = m2RawYear.match(/\d{4}/g);
+      const m2FullYear =
+        m2YearMatches && m2YearMatches.length >= 2
+          ? `${m2YearMatches[0]} / ${m2YearMatches[1]}`
+          : `${exp.year - 1} / ${exp.year}`;
+
+      return (
+        <div
+          ref={forwardedRef}
+          className="id-card-container id-card-back shadow-xl bg-white overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 !flex-col justify-between text-[#0A0A0A]"
+        >
+          {/* Top Signature Lime-Green Stripe with Crisp Sky-Blue Accent Trim */}
+          <div className="w-full h-[30px] bg-[#7AD655] border-b-[2.5px] border-[#3B82F6] relative flex-shrink-0 flex items-center justify-between px-3.5 mt-2">
+            <div className="flex items-center gap-1.5 min-w-0 flex-1">
+              <SingleLineText
+                fontSize={10.5}
+                minFontSize={7.8}
+                className="font-sans font-extrabold lowercase tracking-tight text-[#0A0A0A] leading-snug text-left"
+              >
+                {cleanUniName.toLowerCase()}
+              </SingleLineText>
+            </div>
+            <span className="text-[7.5px] font-mono font-extrabold text-[#0A0A0A]/90 flex-shrink-0 tabular-nums">
+              {m2FullYear}
+            </span>
+          </div>
+
+          {/* Body Content */}
+          <div className="px-3.5 py-2 flex-1 min-h-0 flex flex-col justify-between text-left">
+            <div>
+              <div className="flex items-center justify-between border-b border-neutral-200 pb-1 mb-1 gap-2">
+                <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                  <DynamicCrestOrLogo studentInfo={studentInfo} className="w-5 h-5 flex-shrink-0" />
+                  <SingleLineText fontSize={10} minFontSize={7.5} className="font-sans font-extrabold uppercase tracking-wide text-[#1E5E24] leading-snug text-left">
+                    {cleanUniName}
+                  </SingleLineText>
+                </div>
+                <div className="flex items-baseline gap-1 flex-shrink-0">
+                  <span className="font-sans text-[5.8px] font-extrabold uppercase tracking-[0.1em] text-[#2E7D32]">
+                    VALID THRU
+                  </span>
+                  <span className="font-mono text-[9px] font-black text-[#0A0A0A] tabular-nums">
+                    {expiryFormatted}
+                  </span>
+                </div>
+              </div>
+
+              <p className="text-[7px] text-neutral-700 leading-[1.32]">
+                This card remains the property of <span className="font-bold text-[#0A0A0A]">{cleanUniName}</span> and is non-transferable. It must be worn visibly on campus and presented to authorised staff upon request.
+              </p>
+              {studentInfo.course && (
+                <SingleLineText fontSize={6.8} minFontSize={5.8} className="font-semibold text-[#1E5E24] mt-0.5 leading-snug text-left">
+                  {`Programme: ${studentInfo.course}`}
+                </SingleLineText>
+              )}
+            </div>
+
+            <div className="flex items-end justify-between gap-2.5 my-1">
+              <div className="flex-1 bg-[#F3FAF0] border border-[#7AD655]/50 rounded-[3px] px-2 py-1.5 min-w-0">
+                <p className="text-[6px] font-extrabold uppercase tracking-[0.11em] text-[#1E5E24] leading-none mb-0.5">
+                  If found, please return to:
+                </p>
+                <SingleLineText fontSize={6.6} minFontSize={5.6} className="text-neutral-800 font-medium leading-snug text-left">
+                  {studentInfo.address || 'Student Services Reception, Main Campus'}
+                </SingleLineText>
+                <SingleLineText fontSize={6.2} minFontSize={5.4} className="text-neutral-600 leading-snug text-left">
+                  {`${studentInfo.phone || '+44 (0) 1392 400500'}${studentInfo.website ? ` • ${studentInfo.website}` : ''}`}
+                </SingleLineText>
+              </div>
+
+              <div className="w-[92px] flex flex-col items-center flex-shrink-0">
+                <div className="w-full h-[26px] bg-white border border-neutral-300 rounded-[2px] flex items-center justify-center px-1.5">
+                  <SingleLineText fontSize={9.5} minFontSize={7} className="font-serif italic text-neutral-800 leading-snug text-center">
+                    {toTitleCase(fullName)}
+                  </SingleLineText>
+                </div>
+                <span className="text-[5.5px] font-bold uppercase tracking-[0.12em] text-neutral-500 mt-0.5 leading-none">
+                  Cardholder Signature
+                </span>
+              </div>
+            </div>
+
+            {/* Bottom Scannable Barcode Strip */}
+            <div className="pt-1 border-t border-neutral-200 flex items-center justify-between gap-2">
+              <div className="w-[148px] h-[20px] overflow-hidden flex-shrink-0">
+                <ScannableBarcode value={barcodeValue} className="w-full h-full" fill="#09090B" showValue={false} />
+              </div>
+              <div className="flex-1 min-w-0 text-right">
+                <SingleLineText fontSize={8.2} minFontSize={6.5} className="font-mono font-extrabold text-[#0A0A0A] tabular-nums leading-snug text-right">
+                  {`ID: ${displayId}`}
+                </SingleLineText>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     const backTheme = {
       m1: { bar: 'bg-[#9E1B32]', text: 'text-[#9E1B32]', border: 'border-[#9E1B32]/30' },
       m2: { bar: 'bg-[#56B847]', text: 'text-[#2E7D32]', border: 'border-[#56B847]/40' },
@@ -94,7 +194,7 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
     return (
       <div
         ref={forwardedRef}
-        className="id-card-container id-card-back shadow-xl bg-[#FAFBFD] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-neutral-900"
+        className="id-card-container id-card-back shadow-xl bg-[#FAFBFD] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 !flex-col justify-between text-neutral-900"
       >
         {/* Top Magnetic Stripe */}
         <div className={`w-full h-8 ${backTheme.bar} relative flex-shrink-0 flex items-center justify-between px-4 mt-2.5`}>
@@ -270,140 +370,153 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
   // M2: Exeter College Style (Lime Green Top 72% + White Barcode & Valid Thru Bottom 28%)
   // ============================================================================
   if (template === 'm2') {
-    const rawYear = (studentInfo.academicYear || '2026/2027').trim();
-    const yearMatches = rawYear.match(/\d{2,4}/g);
-    const shortAcYear =
+    const rawYear = (studentInfo.academicYear || `${exp.year - 1}/${exp.year}`).trim();
+    const yearMatches = rawYear.match(/\d{4}/g);
+    const fullAcYear =
       yearMatches && yearMatches.length >= 2
-        ? `${yearMatches[0].slice(-2)}/${yearMatches[1].slice(-2)}`
-        : '26/27';
+        ? `${yearMatches[0]} / ${yearMatches[1]}`
+        : `${exp.year - 1} / ${exp.year}`;
 
-    const words = cleanUniName.split(/\s+/);
-    const lowerMainWord = (words[0] || 'exeter').toLowerCase();
-    const lowerSubWord = (words.slice(1).join(' ') || 'college').toLowerCase();
+    const roleLabel =
+      studentInfo.status && !studentInfo.status.toLowerCase().includes('currently enrolled')
+        ? studentInfo.status.toUpperCase()
+        : 'STUDENT';
+
+    const lowerSchoolName = cleanUniName.toLowerCase();
 
     return (
       <div
         ref={forwardedRef}
-        className="id-card-container shadow-xl bg-white overflow-hidden relative rounded-xl border border-neutral-300 !flex-col font-sans select-none animate-in fade-in duration-300 text-neutral-950"
+        className="id-card-container shadow-xl bg-white overflow-hidden relative rounded-xl border border-neutral-300 !flex-col justify-between font-sans select-none animate-in fade-in duration-300 text-[#0A0A0A]"
       >
-        {/* Top ~72% Apple/Lime Green Section */}
-        <div className="w-full h-[72%] bg-[#78D460] px-3.5 pt-2.5 pb-2 relative flex flex-col justify-between overflow-hidden">
+        {/* Top ~72% Vibrant Lime-Apple Green Zone */}
+        <div className="w-full h-[146px] bg-[#7AD655] px-3 pt-2.5 pb-2 relative flex flex-col justify-between overflow-hidden flex-shrink-0">
           <div
-            className={`w-full h-full flex items-start justify-between gap-3 min-h-0 ${
+            className={`w-full h-full flex items-stretch justify-between gap-2.5 min-h-0 ${
               isAvatarLeft ? 'flex-row-reverse' : 'flex-row'
             }`}
           >
-            {/* Details + Lowercase Geometric Wordmark Column */}
-            <div className="flex-1 h-full flex flex-col justify-between min-w-0 text-left">
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <SingleLineText
-                    fontSize={12.5}
-                    minFontSize={9.5}
-                    className="font-sans font-black text-neutral-950 tracking-tight leading-snug text-left"
-                  >
-                    {`${shortAcYear} Student Card`}
-                  </SingleLineText>
-                </div>
+            {/* Left Identity Details + Lowercase Geometric Wordmark & Sky-Blue Sail Swoosh */}
+            <div className="flex-1 h-full flex flex-col justify-between min-w-0 text-left relative">
+              {/* Top Academic Year & Student Identity Stack */}
+              <div className="space-y-[2px] min-w-0 relative z-10">
+                <SingleLineText
+                  fontSize={14.5}
+                  minFontSize={10.5}
+                  className="font-sans font-extrabold text-[#0A0A0A] tracking-[-0.015em] leading-tight text-left"
+                >
+                  {`${fullAcYear} Student Card`}
+                </SingleLineText>
 
-                <div className="mt-1 space-y-0.5 min-w-0">
+                <SingleLineText
+                  fontSize={14}
+                  minFontSize={9.5}
+                  className="font-sans font-black text-[#0A0A0A] uppercase tracking-[0.01em] leading-snug text-left pt-[1px]"
+                >
+                  {fullName.toUpperCase()}
+                </SingleLineText>
+
+                <SingleLineText
+                  fontSize={11.5}
+                  minFontSize={8.8}
+                  className="font-mono font-extrabold text-[#0A0A0A] leading-tight text-left tabular-nums"
+                >
+                  {displayId}
+                </SingleLineText>
+
+                {studentInfo.course && (
                   <SingleLineText
-                    fontSize={13}
-                    minFontSize={9}
-                    className="font-sans font-black text-neutral-950 uppercase leading-snug text-left tracking-tight"
+                    fontSize={9.8}
+                    minFontSize={7.6}
+                    className="font-sans font-semibold text-[#0F172A]/90 leading-snug text-left"
                   >
-                    {fullName.toUpperCase()}
+                    {studentInfo.course}
                   </SingleLineText>
-                  <SingleLineText
-                    fontSize={10.5}
-                    minFontSize={8}
-                    className="font-mono font-extrabold text-neutral-950 leading-snug text-left tabular-nums"
-                  >
-                    {displayId}
-                  </SingleLineText>
-                  {studentInfo.course && (
-                    <SingleLineText
-                      fontSize={8.8}
-                      minFontSize={7}
-                      className="font-sans font-bold text-neutral-900/90 leading-snug text-left"
-                    >
-                      {studentInfo.course}
-                    </SingleLineText>
-                  )}
-                </div>
+                )}
               </div>
 
-              {/* Lowercase Exeter-Style Brand Lockup with Sky-Blue Swoosh */}
-              <div className="relative pt-0.5 flex items-end gap-1.5 min-w-0">
-                <div className="relative flex flex-col leading-none min-w-0 flex-1">
-                  {/* Signature Sky-Blue Arc Swoosh */}
-                  <svg
-                    className="w-24 h-4.5 -mb-1.5 ml-1 pointer-events-none flex-shrink-0"
-                    viewBox="0 0 120 24"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      d="M6 20 C 34 2, 88 2, 114 18"
-                      stroke="#2563EB"
-                      strokeWidth="3.2"
-                      strokeLinecap="round"
-                    />
-                  </svg>
+              {/* Iconic Lowercase Geometric Wordmark + Dynamic Sky-Blue Sail / Boomerang Swoosh */}
+              <div className="relative pt-1 pb-0.5 flex items-end gap-1.5 min-w-0">
+                {/* Signature Sweeping Sky-Blue Wing/Sail Motif Rising to Upper-Right */}
+                <svg
+                  className="absolute right-0 bottom-0 w-[96px] h-[56px] pointer-events-none z-0"
+                  viewBox="0 0 110 64"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M6 34 C 44 28, 76 18, 106 3 C 96 24, 83 45, 65 62 C 74 44, 82 28, 86 16 C 63 26, 36 33, 6 34 Z"
+                    fill="#3B82F6"
+                  />
+                </svg>
+
+                {studentInfo.logo && (
+                  <img
+                    src={studentInfo.logo}
+                    alt={cleanUniName}
+                    className="w-6 h-6 object-contain flex-shrink-0 relative z-10 mb-0.5"
+                    referrerPolicy="no-referrer"
+                  />
+                )}
+
+                <div className="flex-1 min-w-0 relative z-10 pr-5">
                   <SingleLineText
-                    fontSize={lowerMainWord.length > 10 ? 15 : 19}
-                    minFontSize={10}
-                    className="font-sans font-light tracking-tight text-neutral-950 leading-none text-left"
+                    fontSize={lowerSchoolName.length > 18 ? 16 : 20.5}
+                    minFontSize={11}
+                    className="font-sans font-medium tracking-[-0.03em] text-[#0A0A0A] leading-snug text-left"
                   >
-                    {lowerMainWord}
+                    {lowerSchoolName}
                   </SingleLineText>
-                  {lowerSubWord && (
-                    <SingleLineText
-                      fontSize={9.5}
-                      minFontSize={7}
-                      className="font-sans font-semibold tracking-wide text-neutral-900 leading-snug pl-3 -mt-0.5 text-left"
-                    >
-                      {lowerSubWord}
-                    </SingleLineText>
-                  )}
                 </div>
               </div>
             </div>
 
-            {/* Portrait Column with Dark Slate Inner Top Accent Bar */}
-            <div className="w-[82px] flex flex-col items-center flex-shrink-0 pt-0.5">
-              <div className="w-[80px] h-[98px] bg-white p-[2px] shadow-sm border border-black/15 overflow-hidden flex flex-col rounded-[2px]">
-                <div className="w-full h-2.5 bg-[#1E293B] flex-shrink-0" />
-                <div className="w-full flex-1 overflow-hidden bg-neutral-200">
-                  <img
-                    src={photoUrl}
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = '/assets/avatars/male_1.webp';
-                    }}
-                    alt={fullName}
-                    className="w-full h-full object-cover object-top"
-                    referrerPolicy="no-referrer"
-                  />
-                </div>
+            {/* Right Clean Generous Portrait + Anchored Role Caption */}
+            <div className="w-[92px] flex flex-col items-center justify-between flex-shrink-0">
+              <div className="w-[92px] h-[112px] bg-[#E2E8F0] border border-black/15 shadow-xs overflow-hidden flex-shrink-0">
+                <img
+                  src={photoUrl}
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = '/assets/avatars/male_1.webp';
+                  }}
+                  alt={fullName}
+                  className="w-full h-full object-cover object-top"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+              <div className="w-full mt-1">
+                <SingleLineText
+                  fontSize={9.2}
+                  minFontSize={7.5}
+                  className="font-sans font-extrabold text-[#0A0A0A]/85 uppercase tracking-[0.14em] leading-none text-center"
+                >
+                  {roleLabel}
+                </SingleLineText>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Bottom ~28% Pure White Barcode & Valid Thru Section */}
+        {/* Bottom ~28% Crisp Pure White Barcode & Seamlessly Blended Valid Thru Zone */}
         <div
-          className={`w-full flex-1 bg-white px-3.5 py-1.5 flex items-center justify-between gap-3 border-t border-black/10 ${
+          className={`w-full flex-1 bg-white px-3 py-2 flex items-center justify-between gap-2.5 border-t border-black/10 ${
             isAvatarLeft ? 'flex-row-reverse' : 'flex-row'
           }`}
         >
-          <div className="flex-1 max-w-[180px] h-[28px] overflow-hidden flex items-center">
-            <ScannableBarcode value={barcodeValue} className="w-full h-full" fill="#000000" showValue={false} />
+          <div className="flex-1 max-w-[202px] h-[36px] overflow-hidden flex items-center">
+            <ScannableBarcode value={barcodeValue} className="w-full h-full" fill="#09090B" showValue={false} />
           </div>
-          <div className="flex flex-col items-end justify-center flex-shrink-0">
-            <span className="font-sans font-extrabold text-[6px] text-[#2E7D32] uppercase tracking-[0.14em] leading-none">
+          <div
+            className={`flex flex-col justify-center flex-shrink-0 ${
+              isAvatarLeft
+                ? 'items-start border-r border-neutral-200 pr-2.5'
+                : 'items-end border-l border-neutral-200 pl-2.5'
+            }`}
+          >
+            <span className="font-sans font-extrabold text-[6.8px] text-[#2E7D32] uppercase tracking-[0.12em] leading-none">
               VALID THRU
             </span>
-            <span className="font-mono font-black text-[10.5px] text-neutral-950 tracking-tight leading-snug tabular-nums mt-0.5">
+            <span className="font-mono font-black text-[11.5px] text-[#0A0A0A] tracking-tight leading-none tabular-nums mt-1">
               {expiryFormatted}
             </span>
           </div>

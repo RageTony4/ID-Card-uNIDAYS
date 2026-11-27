@@ -227,55 +227,28 @@ const FEMALE_HEADSHOTS = [
 
 const SCHOOL_DATA = {
     'United Kingdom': [
-        'CAY College',
-        'New College',
-        'MPC College',
-        'SCL College',
-        'Kew College',
-        'USP College',
-        'Community-Ed Academy',
-        'University of Glasgow',
-        'Brunel University London',
         'Durham University',
-        'Birmingham City FC Community Trust',
-        'Communicate School',
-        'Manchester Communication Academy',
-        'Ysgol Comins Coch',
-        'Adanac Commercial College',
-        'Giggleswick School',
-        'Carlton Keighley',
-        'CommunityNI',
-        'University of Warwick',
-        'University of Leeds',
-        'Roo University',
-        'Arden University',
-        'University of Buckingham',
-        'University of Surrey',
-        'Brookfield Community School',
-        'Cranford Community College',
-        'Delgado Community College',
-        'Faringdon Community College',
-        'Heston Community School',
-        'Hinds Community College',
-        'Knowsley Community College',
-        'Laurelhill Community College',
-        'Bournemouth University',
-        'Church Stretton School',
-        'Hyde Community College',
-        'Moat Community College',
-        'Montsaye Community College',
-        'School of Business and Law',
         'Leith School of Art',
-        'Leeds School of Art',
-        'Bath School of Art',
-        'Hull School of Art',
-        'Oxford School of Art',
-        'Mayfield Girls',
-        'Mayfield School (Portsmouth)',
-        'Mayfield School (Whitehaven)',
-        'Mayfield School (Dagenham)',
-        'Mayfield School (Ilford)',
-        'Mayfield School (Birmingham)'
+        'Arden University',
+        'Rydon Community College',
+        'SSG College',
+        'MDA College',
+        'ROC College',
+        'Tend Training Ltd',
+        'Tenax Schools Trust',
+        'Tennis Avenue School',
+        'Instep UK',
+        'CFA Institute',
+        'InspireU',
+        'Star Institute',
+        'SANS Institute UK',
+        'The SMAE Institute',
+        'Caramel Rock',
+        'Rochdale Training',
+        'Rock Hall School',
+        'Roch C.P. School',
+        'Mayfield College, Paignton',
+        'Red Moor School'
     ],
     'Kenya': [
         'Kenya Medical Training College (Kakamega)',
@@ -355,7 +328,37 @@ const SCHOOL_DATA = {
         'Pitt Community College',
         'Yuba Community College',
         'Polk Community College',
-        'Pima Community College'
+        'Pima Community College',
+        'Community Day (Sanger)',
+        'Community Day (South San Francisco)',
+        'Community Day (Benicia)',
+        'Community Day (Sunnyvale)',
+        'Community High',
+        'Eureka Community',
+        'Community School',
+        'Community Academy',
+        "Marin's Community",
+        "St. Philip's College - Alamo Colleges",
+        'CAMS (Carson)',
+        'CAMS (Canandaigua)',
+        'CAMHS',
+        'Camp Avery Park Camp',
+        'Campbell H S',
+        'Camel',
+        'Tannersville Campus-Main Campus',
+        'CAM the Ram',
+        'MANC',
+        'Manhattan Institute of Management',
+        'Carbondale Comm H S',
+        'County Community',
+        'Salinas Community',
+        'Commodores',
+        'Global Community Hs',
+        'Commandos',
+        'Commodore',
+        'Gateway Community Day',
+        'Mission Community Day',
+        'Hamilton Community Day'
     ],
     'Canada': [
         'Westdale Secondary School',
@@ -421,7 +424,8 @@ const SCHOOL_DATA = {
         'IGENSIA School of Business',
         'Rennes School of Business',
         'School of La Monne',
-        'School Of La Fraternité'
+        'School Of La Fraternité',
+        'University of Law'
     ],
     'Italy': [
         'Università di Bologna',
@@ -993,6 +997,106 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
             Eastbridge
           </button>
           <button 
+            onClick={() => onTemplateChange('ind1')}
+            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
+              template === 'ind1' 
+                ? 'border-[#365B8C] bg-[#365B8C]/15 text-[#193B68] dark:text-sky-300 shadow-md font-black ring-2 ring-[#365B8C]/40' 
+                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
+            }`}
+          >
+            IND1
+          </button>
+          <button 
+            onClick={() => onTemplateChange('ind2')}
+            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
+              template === 'ind2' 
+                ? 'border-[#1F1C26] bg-[#1F1C26]/15 text-[#1F1C26] dark:text-zinc-200 shadow-md font-black ring-2 ring-[#1F1C26]/40' 
+                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
+            }`}
+          >
+            IND2
+          </button>
+          <button 
+            onClick={() => onTemplateChange('tem1')}
+            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
+              template === 'tem1' 
+                ? 'border-[#E44436] bg-[#E44436]/15 text-[#D93829] dark:text-red-300 shadow-md font-black ring-2 ring-[#E44436]/40' 
+                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
+            }`}
+          >
+            Tem1
+          </button>
+          <button 
+            onClick={() => onTemplateChange('tem2')}
+            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
+              template === 'tem2' 
+                ? 'border-[#8C1D35] bg-[#8C1D35]/15 text-[#8C1D35] dark:text-rose-300 shadow-md font-black ring-2 ring-[#8C1D35]/40' 
+                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
+            }`}
+          >
+            Tem2
+          </button>
+          <button 
+            onClick={() => onTemplateChange('tem3')}
+            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
+              template === 'tem3' 
+                ? 'border-[#114232] bg-[#114232]/15 text-[#114232] dark:text-emerald-300 shadow-md font-black ring-2 ring-[#114232]/40' 
+                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
+            }`}
+          >
+            Tem3
+          </button>
+          <button 
+            onClick={() => onTemplateChange('tem4')}
+            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
+              template === 'tem4' 
+                ? 'border-[#243B4E] bg-[#243B4E]/15 text-[#1E3346] dark:text-slate-200 shadow-md font-black ring-2 ring-[#243B4E]/40' 
+                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
+            }`}
+          >
+            Tem4
+          </button>
+          <button 
+            onClick={() => onTemplateChange('tem5')}
+            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
+              template === 'tem5' 
+                ? 'border-[#4E2A84] bg-[#4E2A84]/15 text-[#4E2A84] dark:text-purple-300 shadow-md font-black ring-2 ring-[#4E2A84]/40' 
+                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
+            }`}
+          >
+            Tem5
+          </button>
+          <button 
+            onClick={() => onTemplateChange('tem6')}
+            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
+              template === 'tem6' 
+                ? 'border-[#7E9CC5] bg-[#8FAAD0]/20 text-[#16325B] dark:text-sky-300 shadow-md font-black ring-2 ring-[#8FAAD0]/40' 
+                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
+            }`}
+          >
+            Tem6
+          </button>
+          <button 
+            onClick={() => onTemplateChange('tem7')}
+            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
+              template === 'tem7' 
+                ? 'border-[#D81E3B] bg-[#162647]/10 text-[#162647] dark:text-rose-300 shadow-md font-black ring-2 ring-[#D81E3B]/35' 
+                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
+            }`}
+          >
+            Tem7
+          </button>
+          <button 
+            onClick={() => onTemplateChange('tem8')}
+            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
+              template === 'tem8' 
+                ? 'border-[#C81E2B] bg-[#111827]/12 text-[#111827] dark:text-red-300 shadow-md font-black ring-2 ring-[#C81E2B]/40' 
+                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
+            }`}
+          >
+            Tem8
+          </button>
+          <button 
             onClick={() => onTemplateChange('sainik')}
             className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
               template === 'sainik' 
@@ -1190,7 +1294,7 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
         )}
 
         {/* One-Click Switch Avatar Side Button */}
-        {(template === 'shepherd' || template === 'utas' || template === 'eastbridge' || template === 'durham' || template === 'brunel' || template === 'hws' || template === 'hcu' || template === 'nsu' || template === 'glasgow' || template === 'williampenn' || template === 'stanford' || template === 'modern' || template === 'g1' || template === 'g2' || template === 'g3' || template === 'g4' || template === 'm1' || template === 'm2' || template === 'm3' || template === 'm4' || template === 'm5' || template === 'm6' || template === 'm7') && (
+        {(template === 'ind1' || template === 'ind2' || template === 'tem1' || template === 'tem2' || template === 'tem3' || template === 'tem4' || template === 'tem5' || template === 'tem6' || template === 'tem7' || template === 'tem8' || template === 'shepherd' || template === 'utas' || template === 'eastbridge' || template === 'durham' || template === 'brunel' || template === 'hws' || template === 'hcu' || template === 'nsu' || template === 'glasgow' || template === 'williampenn' || template === 'stanford' || template === 'modern' || template === 'g1' || template === 'g2' || template === 'g3' || template === 'g4' || template === 'm1' || template === 'm2' || template === 'm3' || template === 'm4' || template === 'm5' || template === 'm6' || template === 'm7') && (
           <div className={`mt-3 p-3 rounded-xl border flex flex-col sm:flex-row items-center justify-between gap-3 animate-in fade-in duration-200 ${
             isDark ? 'bg-zinc-900/90 border-zinc-800' : 'bg-indigo-50/70 border-indigo-200'
           }`}>

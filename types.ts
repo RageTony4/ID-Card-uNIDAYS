@@ -30,7 +30,7 @@ export interface ToastMessage {
   type: ToastType;
 }
 
-export type IdCardTemplate = 'classic' | 'modern' | 'elegant' | 'official' | 'northfield' | 'shepherd' | 'd1' | 'westdale' | 'd2' | 't1' | 't2' | 't3' | 'sainik' | 'uoflife' | 'international' | 'eastbridge' | 'utas' | 'brunel' | 'curtin' | 'durham' | 'seton' | 'harvard' | 'byu' | 'usu' | 'hws' | 'hcu' | 'nsu' | 'glasgow' | 'williampenn' | 'stanford' | 'g1' | 'g2' | 'g3' | 'g4' | 'm1' | 'm2' | 'm3' | 'm4' | 'm5' | 'm6' | 'm7';
+export type IdCardTemplate = 'classic' | 'modern' | 'elegant' | 'official' | 'northfield' | 'shepherd' | 'd1' | 'westdale' | 'd2' | 't1' | 't2' | 't3' | 'sainik' | 'uoflife' | 'international' | 'eastbridge' | 'ind1' | 'ind2' | 'tem1' | 'tem2' | 'tem3' | 'tem4' | 'tem5' | 'tem6' | 'tem7' | 'tem8' | 'utas' | 'brunel' | 'curtin' | 'durham' | 'seton' | 'harvard' | 'byu' | 'usu' | 'hws' | 'hcu' | 'nsu' | 'glasgow' | 'williampenn' | 'stanford' | 'g1' | 'g2' | 'g3' | 'g4' | 'm1' | 'm2' | 'm3' | 'm4' | 'm5' | 'm6' | 'm7';
 
 export interface GenerationHistoryItem {
   id: string;
