@@ -1167,6 +1167,40 @@ const SCHOOL_ADDRESS_MAP: Record<string, { city: string, address: string, postco
   'School of La Monne': { city: 'Saint-Saturnin, France', address: '6 Place de la Monne, Saint-Saturnin', postcode: '63450', country: 'France' },
   'School Of La Fraternité': { city: 'Ambilly, France', address: '24 Rue de la Fraternité, Ambilly', postcode: '74100', country: 'France' },
   'University of Law': { city: 'Nantes, France', address: 'Chemin de la Censive du Tertre, Nantes', postcode: '44313', country: 'France' },
+  'Lycée UFA': { city: 'Sélestat, France', address: '6 Avenue Schweisguth, Sélestat', postcode: '67600', country: 'France' },
+  'Lycée du Barp': { city: 'Le Barp, France', address: '6 Rue des Bouvreuils, Le Barp', postcode: '33114', country: 'France' },
+  'Lycée Sévigné (Compiègne)': { city: 'Compiègne, France', address: '20 Rue de la Sous-Préfecture, Compiègne', postcode: '60200', country: 'France' },
+  'Lycée Marianne': { city: 'Villeneuve-le-Roi, France', address: '38 Avenue Le Foll, Villeneuve-le-Roi', postcode: '94290', country: 'France' },
+  'Lycée Sévigné (Saint-Étienne)': { city: 'Saint-Étienne, France', address: '29 Rue Michelet, Saint-Étienne', postcode: '42000', country: 'France' },
+  'Lycée Thionville': { city: 'Thionville, France', address: '17 Avenue Clémenceau, Thionville', postcode: '57100', country: 'France' },
+  'Lycée Freyssinet': { city: 'Verdun, France', address: '6 Avenue du Président Kennedy, Verdun', postcode: '55100', country: 'France' },
+  'Lycée Lamartine': { city: 'Paris, France', address: '121 Rue du Faubourg-Poissonnière, Paris', postcode: '75009', country: 'France' },
+  'Lycee Sasserno': { city: 'Nice, France', address: '1 Place Sasserno, Nice', postcode: '06000', country: 'France' },
+  'Institute F2i': { city: 'Vincennes, France', address: '22 Rue des Vignerons, Vincennes', postcode: '94300', country: 'France' },
+  'Institut nemo': { city: 'Paris, France', address: '40 Rue de la Colonie, Paris', postcode: '75013', country: 'France' },
+  'Kiwi institute': { city: 'Clichy, France', address: '3 Avenue Anatole France, Clichy', postcode: '92110', country: 'France' },
+  'Institut Monge': { city: 'Paris, France', address: '40 Rue de la Montagne Sainte-Geneviève, Paris', postcode: '75005', country: 'France' },
+  'filea institut': { city: 'Schiltigheim, France', address: '1 Rue Jean Monnet, Schiltigheim', postcode: '67300', country: 'France' },
+  'Institute of IADE': { city: 'Toulouse, France', address: '74 Voie du TOEC, Toulouse', postcode: '31059', country: 'France' },
+  'Cannes Université': { city: 'Cannes, France', address: '10 B Avenue de Vallauris, Cannes', postcode: '06400', country: 'France' },
+  'HESAM University': { city: 'Paris, France', address: '15 Rue Soufflot, Paris', postcode: '75005', country: 'France' },
+  'Data University': { city: 'Bordeaux, France', address: '35 Avenue Abadie, Bordeaux', postcode: '33100', country: 'France' },
+  'École 89': { city: 'Ferrières-en-Brie, France', address: '1 Avenue Joseph Froelicher, Ferrières-en-Brie', postcode: '77164', country: 'France' },
+  'École Axe Sud': { city: 'Marseille, France', address: '9 Rue Fauchier, Marseille', postcode: '13002', country: 'France' },
+  'École Hourdé': { city: 'Paris, France', address: '5 Rue Biot, Paris', postcode: '75017', country: 'France' },
+  'École Jaelys': { city: 'Paris, France', address: '183 Rue de la Pompe, Paris', postcode: '75016', country: 'France' },
+  'Ecole CATC': { city: 'Sainte-Foy-lès-Lyon, France', address: '38 Allée Jean Paul II, Sainte-Foy-lès-Lyon', postcode: '69110', country: 'France' },
+  'Ecole GARTI': { city: 'Neuilly-sur-Seine, France', address: '20 Rue Madeleine Michelis, Neuilly-sur-Seine', postcode: '92200', country: 'France' },
+  'Ecole elementaire privee Ecole du Luat': { city: 'Piscop, France', address: '1 Chemin du Luat, Piscop', postcode: '95350', country: 'France' },
+  'Ecole Monteleger': { city: 'Montéléger, France', address: '9 Rue des Écoles, Montéléger', postcode: '26760', country: 'France' },
+  'Vsm Cfa': { city: 'Gennevilliers, France', address: '20 Avenue des Lots Communaux, Gennevilliers', postcode: '92230', country: 'France' },
+  'CFAAH': { city: 'Auzeville-Tolosane, France', address: '2 Route de Narbonne, Auzeville-Tolosane', postcode: '31320', country: 'France' },
+  'Cfa Albi': { city: 'Albi, France', address: '195 Avenue Albert Thomas, Albi', postcode: '81000', country: 'France' },
+  'CFA SDMI': { city: 'Massy, France', address: '20 Rue Ampère, Massy', postcode: '91300', country: 'France' },
+  'Greta CFA': { city: 'La Roche-sur-Yon, France', address: '29 Boulevard Gaston Guitton, La Roche-sur-Yon', postcode: '85000', country: 'France' },
+  'CFA CEFPF': { city: 'Paris, France', address: '19 Rue de la Justice, Paris', postcode: '75020', country: 'France' },
+  'CFA Afipe': { city: 'Poissy, France', address: "7 Bis Enclos de l'Abbaye, Poissy", postcode: '78300', country: 'France' },
+  'Cfa Alterline': { city: 'Lille, France', address: 'Place du Théâtre, Lille', postcode: '59800', country: 'France' },
   'Farmacia Bologna Unibo': { city: 'Bologna, Italy', address: 'Via Irnerio, 48', postcode: '40126', country: 'Italy' },
   'LICEO MINGHETTI Bologna': { city: 'Bologna, Italy', address: 'Via Nazario Sauro, 18', postcode: '40121', country: 'Italy' },
   'Università di Bologna': { city: 'Bologna, Italy', address: 'Via Zamboni, 33', postcode: '40126', country: 'Italy' },
@@ -1431,6 +1465,40 @@ const getRandomId = (university: string): string => {
   if (university === 'School of La Monne') return `SLM-FR-${year}-${randomNum}`;
   if (university === 'School Of La Fraternité') return `SLF-FR-${year}-${randomNum}`;
   if (university === 'University of Law') return `UOL-FR-${year}-${randomNum}`;
+  if (university === 'Lycée UFA') return `UFA-FR-${year}-${randomNum}`;
+  if (university === 'Lycée du Barp') return `LDB-FR-${year}-${randomNum}`;
+  if (university === 'Lycée Sévigné (Compiègne)') return `LSC-FR-${year}-${randomNum}`;
+  if (university === 'Lycée Marianne') return `LM-FR-${year}-${randomNum}`;
+  if (university === 'Lycée Sévigné (Saint-Étienne)') return `LSE-FR-${year}-${randomNum}`;
+  if (university === 'Lycée Thionville') return `LT-FR-${year}-${randomNum}`;
+  if (university === 'Lycée Freyssinet') return `LF-FR-${year}-${randomNum}`;
+  if (university === 'Lycée Lamartine') return `LL-FR-${year}-${randomNum}`;
+  if (university === 'Lycee Sasserno') return `LS-FR-${year}-${randomNum}`;
+  if (university === 'Institute F2i') return `F2I-FR-${year}-${randomNum}`;
+  if (university === 'Institut nemo') return `NEMO-FR-${year}-${randomNum}`;
+  if (university === 'Kiwi institute') return `KIWI-FR-${year}-${randomNum}`;
+  if (university === 'Institut Monge') return `IM-FR-${year}-${randomNum}`;
+  if (university === 'filea institut') return `FILEA-FR-${year}-${randomNum}`;
+  if (university === 'Institute of IADE') return `IADE-FR-${year}-${randomNum}`;
+  if (university === 'Cannes Université') return `CU-FR-${year}-${randomNum}`;
+  if (university === 'HESAM University') return `HESAM-FR-${year}-${randomNum}`;
+  if (university === 'Data University') return `DATA-FR-${year}-${randomNum}`;
+  if (university === 'École 89') return `E89-FR-${year}-${randomNum}`;
+  if (university === 'École Axe Sud') return `AXESUD-FR-${year}-${randomNum}`;
+  if (university === 'École Hourdé') return `EH-FR-${year}-${randomNum}`;
+  if (university === 'École Jaelys') return `EJ-FR-${year}-${randomNum}`;
+  if (university === 'Ecole CATC') return `CATC-FR-${year}-${randomNum}`;
+  if (university === 'Ecole GARTI') return `GARTI-FR-${year}-${randomNum}`;
+  if (university === 'Ecole elementaire privee Ecole du Luat') return `LUAT-FR-${year}-${randomNum}`;
+  if (university === 'Ecole Monteleger') return `EM-FR-${year}-${randomNum}`;
+  if (university === 'Vsm Cfa') return `VSM-FR-${year}-${randomNum}`;
+  if (university === 'CFAAH') return `CFAAH-FR-${year}-${randomNum}`;
+  if (university === 'Cfa Albi') return `CFAA-FR-${year}-${randomNum}`;
+  if (university === 'CFA SDMI') return `SDMI-FR-${year}-${randomNum}`;
+  if (university === 'Greta CFA') return `GRETA-FR-${year}-${randomNum}`;
+  if (university === 'CFA CEFPF') return `CEFPF-FR-${year}-${randomNum}`;
+  if (university === 'CFA Afipe') return `AFIPE-FR-${year}-${randomNum}`;
+  if (university === 'Cfa Alterline') return `ALT-FR-${year}-${randomNum}`;
   if (university === 'Farmacia Bologna Unibo') return `FBU-IT-${year}-${randomNum}`;
   if (university === 'LICEO MINGHETTI Bologna') return `LMB-IT-${year}-${randomNum}`;
   if (university === 'Università di Bologna') return `UNIBO-IT-${year}-${randomNum}`;
@@ -1833,6 +1901,74 @@ export const generateRandomStudentInfo = (
       ? 'www.ambilly.fr'
       : university === 'University of Law'
       ? 'droit.univ-nantes.fr'
+      : university === 'Lycée UFA'
+      ? 'www.schweisguth.eu'
+      : university === 'Lycée du Barp'
+      ? 'blogpeda.ac-bordeaux.fr/lyceedubarp'
+      : university === 'Lycée Sévigné (Compiègne)'
+      ? 'www.sevigne-compiegne.fr'
+      : university === 'Lycée Marianne'
+      ? 'www.lycee-marianne.fr'
+      : university === 'Lycée Sévigné (Saint-Étienne)'
+      ? 'www.saint-michel-enseignement.com'
+      : university === 'Lycée Thionville'
+      ? 'www.charlemagne-thionville.fr'
+      : university === 'Lycée Freyssinet'
+      ? 'www.lycee-freyssinet.fr'
+      : university === 'Lycée Lamartine'
+      ? 'www.ac-paris.fr'
+      : university === 'Lycee Sasserno'
+      ? 'www.sasserno.com'
+      : university === 'Institute F2i'
+      ? 'www.institut-f2i.fr'
+      : university === 'Institut nemo'
+      ? 'www.institutnemo.fr'
+      : university === 'Kiwi institute'
+      ? 'www.kiwi-institute.fr'
+      : university === 'Institut Monge'
+      ? 'www.institut-monge.fr'
+      : university === 'filea institut'
+      ? 'www.filea-formation.com'
+      : university === 'Institute of IADE'
+      ? 'www.chu-toulouse.fr'
+      : university === 'Cannes Université'
+      ? 'www.cannes-universite.fr'
+      : university === 'HESAM University'
+      ? 'www.hesam.eu'
+      : university === 'Data University'
+      ? 'www.u-bordeaux.fr'
+      : university === 'École 89'
+      ? 'ecole-89.com'
+      : university === 'École Axe Sud'
+      ? 'www.ecoles-conde.com'
+      : university === 'École Hourdé'
+      ? 'www.hourde.com'
+      : university === 'École Jaelys'
+      ? 'www.ecoles-jaelys.com'
+      : university === 'Ecole CATC'
+      ? 'www.catc.fr'
+      : university === 'Ecole GARTI'
+      ? 'www.ecolegarti.com'
+      : university === 'Ecole elementaire privee Ecole du Luat'
+      ? 'www.collegeduluat.com'
+      : university === 'Ecole Monteleger'
+      ? 'www.monteleger.fr'
+      : university === 'Vsm Cfa'
+      ? 'www.vsmcfa.com'
+      : university === 'CFAAH'
+      ? 'citesciencesvertes.educagri.fr'
+      : university === 'Cfa Albi'
+      ? 'www.cfa-albi.fr'
+      : university === 'CFA SDMI'
+      ? 'www.sdmi-edu.fr'
+      : university === 'Greta CFA'
+      ? 'www.greta-cfa-paysdelaloire.fr'
+      : university === 'CFA CEFPF'
+      ? 'www.cefpf.com'
+      : university === 'CFA Afipe'
+      ? 'www.afipe.fr'
+      : university === 'Cfa Alterline'
+      ? 'www.alterline.fr'
       : university === 'University and cultural institutions'
       ? 'www.must.edu.tw'
       : university === 'University of Kang Ning'
