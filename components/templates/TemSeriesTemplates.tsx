@@ -549,59 +549,61 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
           ref={forwardedRef}
           className="id-card-container id-card-back shadow-xl bg-[#FAF8F7] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 !flex-col justify-between text-[#1E293B]"
         >
-          {/* Deep Burgundy Magnetic Stripe */}
+          {/* Deep Charcoal & Burgundy Magnetic Stripe */}
           <div className="w-full h-[27px] bg-[#1E191B] border-b-[3px] border-[#8C1D35] flex items-center justify-between px-4 flex-shrink-0">
-            <span className="text-[6px] font-bold uppercase tracking-[0.2em] text-white/90">
-              Student Identification Card
+            <span className="text-[7px] font-bold uppercase tracking-[0.18em] text-white/90">
+              Official Campus Identification
             </span>
-            <span className="font-mono text-[7px] font-bold text-rose-200 tabular-nums">{expiryFormatted}</span>
+            <span className="font-serif text-[7.5px] font-bold uppercase tracking-[0.14em] text-rose-200">
+              {roleLabel}
+            </span>
           </div>
 
           <div className="px-4 py-2 flex-1 flex flex-col justify-between text-left min-h-0">
             <div className="flex items-center justify-between border-b border-[#8C1D35]/20 pb-1.5 gap-2">
               <div className="flex-1 min-w-0">
-                <SingleLineText fontSize={10.5} minFontSize={7.5} className="font-serif font-bold uppercase tracking-wide text-[#8C1D35] leading-snug text-left">
+                <SingleLineText fontSize={11} minFontSize={8} className="font-serif font-bold uppercase tracking-wide text-[#8C1D35] leading-snug text-left">
                   {cleanUniName}
                 </SingleLineText>
               </div>
-              <div className="flex items-center gap-1 flex-shrink-0">
-                <span className="text-[5.4px] font-bold uppercase tracking-wider text-slate-500">VALID THRU</span>
-                <span className="font-mono text-[8px] font-extrabold text-[#8C1D35] tabular-nums">{expiryFormatted}</span>
+              <div className="flex items-baseline gap-1.5 flex-shrink-0">
+                <span className="text-[6.5px] font-extrabold uppercase tracking-[0.1em] text-[#1E3A5F]">VALID THRU</span>
+                <span className="font-mono text-[9.5px] font-black text-[#8C1D35] tabular-nums">{expiryFormatted}</span>
               </div>
             </div>
 
-            <p className="text-[6.4px] text-slate-700 leading-[1.32]">
+            <p className="text-[7.2px] text-slate-700 leading-[1.35]">
               This official identification card is the property of <span className="font-bold text-[#8C1D35]">{cleanUniName}</span>. Valid for library checkouts, campus transit, meal plans, and academic facility access while enrolled.
             </p>
 
             <div className="flex items-end justify-between gap-2.5">
-              <div className="flex-1 bg-white border border-[#8C1D35]/20 rounded-[4px] p-1.5 min-w-0">
-                <p className="text-[5.5px] font-extrabold uppercase tracking-[0.12em] text-[#8C1D35] leading-none mb-0.5">
+              <div className="flex-1 bg-white border border-[#8C1D35]/20 rounded-[4px] px-2 py-1.5 min-w-0">
+                <p className="text-[6.2px] font-extrabold uppercase tracking-[0.12em] text-[#8C1D35] leading-none mb-0.5">
                   Return if found:
                 </p>
-                <SingleLineText fontSize={6.2} minFontSize={5.2} className="text-slate-700 leading-snug text-left">
+                <SingleLineText fontSize={7.2} minFontSize={5.8} className="text-slate-700 font-medium leading-snug text-left">
                   {studentInfo.address || 'University Student Services & Card Office'}
                 </SingleLineText>
-                <SingleLineText fontSize={5.8} minFontSize={5} className="text-slate-500 leading-snug text-left">
+                <SingleLineText fontSize={6.8} minFontSize={5.5} className="text-slate-500 leading-snug text-left">
                   {`${studentInfo.phone || '+1 (800) 555-0192'} • ${studentInfo.website || 'www.university.edu'}`}
                 </SingleLineText>
               </div>
-              <div className="w-24 flex flex-col items-center flex-shrink-0">
-                <div className="w-full h-6 bg-white border border-slate-300 rounded-[2px] flex items-center justify-center px-1">
-                  <SingleLineText fontSize={9} minFontSize={6.5} className="font-serif italic text-slate-700 leading-snug text-center">
+              <div className="w-[104px] flex flex-col items-center flex-shrink-0">
+                <div className="w-full h-[26px] bg-white border border-slate-300 rounded-[2px] flex items-center justify-center px-1.5">
+                  <SingleLineText fontSize={10.5} minFontSize={7.5} className="font-serif italic text-slate-700 leading-snug text-center">
                     {signatureName}
                   </SingleLineText>
                 </div>
-                <span className="text-[5px] uppercase tracking-[0.12em] text-slate-500 mt-0.5 font-bold">
+                <span className="text-[5.8px] uppercase tracking-[0.12em] text-slate-500 mt-0.5 font-bold">
                   Authorized Signature
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="px-4 py-1.5 bg-white border-t border-slate-200 flex items-center justify-between gap-2 flex-shrink-0">
-            <ScannableBarcode value={barcodeClean} className="h-[18px] w-36 flex-shrink-0" fill="#111827" showValue={false} />
-            <span className="font-mono text-[7.8px] font-extrabold text-[#8C1D35] tabular-nums">{displayId}</span>
+          <div className="px-4 py-1.5 bg-white border-t border-slate-200 flex items-center justify-between gap-2.5 flex-shrink-0">
+            <ScannableBarcode value={barcodeClean} className="h-[22px] w-40 flex-shrink-0" fill="#0F172A" showValue={false} />
+            <span className="font-mono text-[9.5px] font-black tracking-[0.06em] text-[#8C1D35] tabular-nums">{displayId}</span>
           </div>
         </div>
       );
@@ -611,12 +613,12 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
     return (
       <div
         ref={forwardedRef}
-        className="id-card-container shadow-xl overflow-hidden relative rounded-xl border border-sky-300/70 font-sans select-none animate-in fade-in duration-300 !flex-col justify-between text-[#1A202C]"
+        className="id-card-container shadow-xl overflow-hidden relative rounded-xl border border-sky-300/70 font-sans select-none animate-in fade-in duration-300 !flex-col justify-between text-[#0F172A]"
         style={{
           background: 'linear-gradient(160deg, #5AA9E6 0%, #89C8F5 45%, #CBE6F8 100%)',
         }}
       >
-        {/* Realistic Generated California Colonnade Campus Background Photo */}
+        {/* Realistic California Colonnade Campus Background Photo */}
         <img
           src="/assets/card_bg/tem2_campus_colonnade.jpg"
           alt="Campus Scenery"
@@ -625,61 +627,87 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
             (e.target as HTMLElement).style.display = 'none';
           }}
         />
-        {/* Soft Daylight Scrim for High-Contrast Foreground Legibility */}
+        {/* Cohesive Directional Daylight Scrim: Crisp Legibility Behind Editorial Text, Vivid Scenery Behind Portrait */}
         <div
           className="absolute inset-0 z-0 pointer-events-none"
           style={{
-            background:
-              'linear-gradient(180deg, rgba(255,255,255,0.52) 0%, rgba(255,255,255,0.22) 48%, rgba(255,255,255,0.44) 100%)',
+            background: isAvatarLeft
+              ? 'linear-gradient(258deg, rgba(255,255,255,0.93) 0%, rgba(255,255,255,0.87) 58%, rgba(255,255,255,0.28) 80%, rgba(255,255,255,0.08) 100%)'
+              : 'linear-gradient(102deg, rgba(255,255,255,0.93) 0%, rgba(255,255,255,0.87) 58%, rgba(255,255,255,0.28) 80%, rgba(255,255,255,0.08) 100%)',
           }}
         />
 
-        {/* Foreground Content */}
-        <div className="relative z-10 flex-1 flex flex-col justify-between px-3.5 py-2.5 min-h-0">
-          {/* Top Row: Editorial Burgundy Serif School Lockup + Framed Portrait */}
-          <div className={`flex items-start justify-between gap-2.5 min-w-0 ${isAvatarLeft ? 'flex-row-reverse' : 'flex-row'}`}>
-            {/* Institutional Editorial Serif Lockup */}
-            <div className="flex-1 min-w-0 pt-0.5 text-left">
-              <div className="bg-white/75 backdrop-blur-[1.5px] rounded-[4px] px-2 py-1.5 border border-white/80 shadow-2xs">
-                <div className="flex items-center gap-1.5 min-w-0">
+        {/* Top Burgundy Architectural Accent Band */}
+        <div className="relative z-10 w-full h-[3.5px] bg-[#8C1D35] flex-shrink-0" />
+
+        {/* Foreground Content — Full-Canvas Balanced 2-Column Body + Anchored Signature Barcode Strip */}
+        <div className="relative z-10 flex-1 flex flex-col justify-between px-3 pt-2 pb-2 min-h-0">
+          {/* Main Body Row */}
+          <div className={`flex-1 flex items-stretch justify-between gap-2.5 min-h-0 ${isAvatarLeft ? 'flex-row-reverse' : 'flex-row'}`}>
+            {/* Institutional Masthead + Bold Cardholder Identity Column */}
+            <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5 text-left">
+              {/* Editorial Burgundy & Navy Serif School Masthead */}
+              <div>
+                <div className="flex items-center gap-2 min-w-0">
                   {studentInfo.logo && (
                     <img
                       src={studentInfo.logo}
                       alt={cleanUniName}
-                      className="w-6 h-6 object-contain flex-shrink-0 rounded-sm"
+                      className="w-8 h-8 object-contain flex-shrink-0 rounded-sm"
                     />
                   )}
                   <div className="flex-1 min-w-0">
                     <SingleLineText
-                      fontSize={7.8}
-                      minFontSize={6}
-                      className="font-serif font-bold uppercase tracking-[0.14em] text-[#1E3A5F] leading-snug text-left"
+                      fontSize={10}
+                      minFontSize={7.5}
+                      className="font-serif font-bold uppercase tracking-[0.12em] text-[#1E3A5F] leading-snug text-left"
                     >
                       {topLine}
                     </SingleLineText>
                     <SingleLineText
-                      fontSize={16.5}
-                      minFontSize={10.5}
-                      className="font-serif font-black uppercase tracking-[0.03em] text-[#8C1D35] leading-snug text-left -mt-0.5"
+                      fontSize={20}
+                      minFontSize={12.5}
+                      className="font-serif font-black uppercase tracking-[0.02em] text-[#8C1D35] leading-snug text-left -mt-0.5"
                     >
                       {mainLine}
                     </SingleLineText>
                   </div>
                 </div>
-                <div className="mt-0.5 pt-0.5 border-t border-[#8C1D35]/20 flex items-center justify-between gap-1">
-                  <span className="text-[5.8px] font-extrabold uppercase tracking-[0.16em] text-[#1E3A5F]">
-                    Student Identification Card
-                  </span>
-                  <span className="font-mono text-[6.5px] font-bold text-[#8C1D35] tabular-nums">
-                    {expiryFormatted}
-                  </span>
-                </div>
+                <div className="mt-1 h-[1.5px] w-full bg-gradient-to-r from-[#8C1D35] via-[#8C1D35]/40 to-transparent" />
+              </div>
+
+              {/* Prominent Cardholder Name & Program */}
+              <div className="min-w-0">
+                <SingleLineText
+                  fontSize={16.5}
+                  minFontSize={11}
+                  className="font-sans font-black text-[#0F172A] tracking-[-0.01em] leading-snug text-left"
+                >
+                  {formattedName}
+                </SingleLineText>
+                <SingleLineText
+                  fontSize={11}
+                  minFontSize={8.5}
+                  className="font-sans font-bold text-[#1E3A5F] leading-snug text-left mt-0.5"
+                >
+                  {courseLabel}
+                </SingleLineText>
+              </div>
+
+              {/* Seamless Blended Validity Lockup (Synchronized with Back Side) */}
+              <div className="pt-1 border-t border-[#1E3A5F]/15 flex items-baseline gap-2 min-w-0">
+                <span className="text-[7.5px] font-extrabold uppercase tracking-[0.14em] text-[#1E3A5F] flex-shrink-0">
+                  VALID THRU
+                </span>
+                <span className="font-mono text-[11.5px] font-black text-[#8C1D35] tabular-nums leading-snug">
+                  {expiryFormatted}
+                </span>
               </div>
             </div>
 
-            {/* Right/Left Portrait + Centered Nameplate Directly Below */}
-            <div className="w-[78px] flex flex-col items-center flex-shrink-0">
-              <div className="w-[74px] h-[88px] bg-white p-[2px] rounded-[3px] shadow-md border border-white">
+            {/* Generous White-Framed Portrait + Bold Burgundy Serif Role Caption */}
+            <div className="w-[88px] flex-shrink-0 flex flex-col items-center justify-between">
+              <div className="w-[88px] h-[112px] bg-white p-[2.5px] rounded-[3px] shadow-md border border-white">
                 <div className="w-full h-full rounded-[1.5px] overflow-hidden bg-sky-100">
                   <img
                     src={photoSrc}
@@ -690,43 +718,33 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
                   />
                 </div>
               </div>
-              <div className="w-full mt-1 bg-white/92 rounded-[3px] px-1 py-[2px] shadow-2xs border border-white/80">
-                <SingleLineText fontSize={8.6} minFontSize={6.5} className="font-sans font-extrabold text-[#111827] leading-snug text-center">
-                  {formattedName}
+              <div className="w-full mt-1 bg-white/95 rounded-[2.5px] px-1.5 py-[2px] shadow-xs border border-[#8C1D35]/25">
+                <SingleLineText
+                  fontSize={10.5}
+                  minFontSize={8}
+                  className="font-serif font-black uppercase tracking-[0.14em] text-[#8C1D35] leading-snug text-center"
+                >
+                  {roleLabel}
                 </SingleLineText>
               </div>
             </div>
           </div>
 
-          {/* Bottom Signature Row: Wide High-Contrast White Barcode Strip + Spaced Burgundy Digits */}
-          <div className={`flex items-end justify-between gap-2 min-w-0 ${isAvatarLeft ? 'flex-row-reverse' : 'flex-row'}`}>
-            <div className="flex-1 bg-white/95 rounded-[3px] px-2 pt-1.5 pb-1 shadow-sm border border-white min-w-0">
-              <ScannableBarcode
-                value={barcodeClean}
-                className="h-[22px] w-full"
-                fill="#0F172A"
-                showValue={false}
-              />
-              <SingleLineText
-                fontSize={8.2}
-                minFontSize={6.5}
-                className="font-mono font-extrabold tracking-[0.16em] text-[#8C1D35] tabular-nums leading-snug text-center mt-0.5"
-              >
-                {displayId}
-              </SingleLineText>
-            </div>
-
-            <div className="w-[88px] bg-white/90 backdrop-blur-[1px] rounded-[3px] px-2 py-1 border border-white/90 shadow-2xs flex-shrink-0 text-right">
-              <span className="block font-serif font-extrabold text-[8px] uppercase tracking-[0.12em] text-[#8C1D35] leading-snug">
-                {roleLabel}
-              </span>
-              <SingleLineText fontSize={6.4} minFontSize={5.4} className="font-sans font-semibold text-slate-700 leading-snug text-right">
-                {courseLabel}
-              </SingleLineText>
-              <span className="block font-mono text-[6.4px] font-bold text-[#1E3A5F] tabular-nums leading-snug mt-0.5">
-                VALID {expiryFormatted}
-              </span>
-            </div>
+          {/* Anchored Full-Width Signature White Barcode Strip + Spaced Burgundy ID Digits */}
+          <div className="mt-1.5 bg-white/96 rounded-[3px] px-2.5 pt-1.5 pb-1 shadow-sm border border-white flex-shrink-0">
+            <ScannableBarcode
+              value={barcodeClean}
+              className="h-[21px] w-full"
+              fill="#0F172A"
+              showValue={false}
+            />
+            <SingleLineText
+              fontSize={10}
+              minFontSize={8}
+              className="font-mono font-black tracking-[0.22em] text-[#8C1D35] tabular-nums leading-snug text-center mt-0.5"
+            >
+              {displayId}
+            </SingleLineText>
           </div>
         </div>
       </div>

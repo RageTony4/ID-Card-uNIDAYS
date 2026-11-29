@@ -248,7 +248,15 @@ const SCHOOL_DATA = {
         'Rock Hall School',
         'Roch C.P. School',
         'Mayfield College, Paignton',
-        'Red Moor School'
+        'Red Moor School',
+        'Roehampton Hospital School',
+        'FE Business Limited',
+        'Kent Business College',
+        'Reed Business School',
+        'Glas Business Solutions',
+        'CIPS Business Training',
+        'Online Business School',
+        'Liverpool Business College'
     ],
     'Kenya': [
         'Kenya Medical Training College (Kakamega)',

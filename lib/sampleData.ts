@@ -995,6 +995,14 @@ const SCHOOL_ADDRESS_MAP: Record<string, { city: string, address: string, postco
   'Roch C.P. School': { city: 'Pembrokeshire, UK', address: 'Roch, Haverfordwest, Pembrokeshire', postcode: 'SA62 6JU', country: 'UK' },
   'Mayfield College, Paignton': { city: 'Paignton, UK', address: 'Preston Down Road, Paignton, Devon', postcode: 'TQ3 1RN', country: 'UK' },
   'Red Moor School': { city: 'Lanlivery, Cornwall, UK', address: 'Churchtown Farm, Lanlivery, Bodmin, Cornwall', postcode: 'PL30 5BT', country: 'UK' },
+  'Roehampton Hospital School': { city: 'London, UK', address: 'The Priory Hospital Roehampton, Priory Lane, London', postcode: 'SW15 5JJ', country: 'UK' },
+  'FE Business Limited': { city: 'London, UK', address: '1 Long Lane, London', postcode: 'SE1 4PG', country: 'UK' },
+  'Kent Business College': { city: 'Weavering, Maidstone, UK', address: 'Maidstone Innovation Centre, Gidds Pond Way, Weavering, Maidstone', postcode: 'ME14 5FY', country: 'UK' },
+  'Reed Business School': { city: 'Little Compton, UK', address: 'The Manor, Little Compton, Moreton-in-Marsh, Gloucestershire', postcode: 'GL56 0RZ', country: 'UK' },
+  'Glas Business Solutions': { city: 'Pontypridd, Wales, UK', address: 'Unit 18, Business Development Centre, Main Avenue, Treforest Industrial Estate, Pontypridd', postcode: 'CF37 5UR', country: 'UK' },
+  'CIPS Business Training': { city: 'Accrington, UK', address: 'Red Rose Court, Clayton Business Park, Accrington, Lancashire', postcode: 'BB5 5JR', country: 'UK' },
+  'Online Business School': { city: 'Coventry, UK', address: 'Shillingwood House, Westwood Way, Coventry', postcode: 'CV4 8JZ', country: 'UK' },
+  'Liverpool Business College': { city: 'Liverpool, UK', address: '4th Floor, Yorkshire House, 18 Chapel Street, Liverpool', postcode: 'L3 9AG', country: 'UK' },
   'University of Limerick': { city: 'Limerick, Ireland', address: 'Castletroy, Limerick', postcode: 'V94 T9PX', country: 'Ireland' },
   'University of Galway': { city: 'Galway, Ireland', address: 'University Rd, Galway', postcode: 'H91 TK33', country: 'Ireland' },
   'National University of Ireland': { city: 'Dublin, Ireland', address: '49 Merrion Square E, Dublin 2', postcode: 'D02 V632', country: 'Ireland' },
@@ -1525,6 +1533,14 @@ const getRandomId = (university: string): string => {
   if (university === 'Roch C.P. School') return `RCP-UK-${year}-${randomNum}`;
   if (university === 'Mayfield College, Paignton') return `MCP-UK-${year}-${randomNum}`;
   if (university === 'Red Moor School') return `RMS-UK-${year}-${randomNum}`;
+  if (university === 'Roehampton Hospital School') return `ROH-UK-${year}-${randomNum}`;
+  if (university === 'FE Business Limited') return `FEB-UK-${year}-${randomNum}`;
+  if (university === 'Kent Business College') return `KBC-UK-${year}-${randomNum}`;
+  if (university === 'Reed Business School') return `RBS-UK-${year}-${randomNum}`;
+  if (university === 'Glas Business Solutions') return `GBS-UK-${year}-${randomNum}`;
+  if (university === 'CIPS Business Training') return `CIPS-UK-${year}-${randomNum}`;
+  if (university === 'Online Business School') return `OBS-UK-${year}-${randomNum}`;
+  if (university === 'Liverpool Business College') return `LBC-UK-${year}-${randomNum}`;
   if (university === 'University of Limerick') return `UL-IE-${year}-${randomNum}`;
   if (university === 'University of Galway') return `UOG-IE-${year}-${randomNum}`;
   if (university === 'National University of Ireland') return `NUI-IE-${year}-${randomNum}`;
@@ -1851,6 +1867,22 @@ export const generateRandomStudentInfo = (
       ? 'www.mayfieldtorbay.org'
       : university === 'Red Moor School'
       ? 'www.redmoorschool.co.uk'
+      : university === 'Roehampton Hospital School'
+      ? 'www.aspriscs.co.uk'
+      : university === 'FE Business Limited'
+      ? 'www.febusiness.co.uk'
+      : university === 'Kent Business College'
+      ? 'www.kentbusinesscollege.org'
+      : university === 'Reed Business School'
+      ? 'www.reedbusinessschool.co.uk'
+      : university === 'Glas Business Solutions'
+      ? 'www.glastraining.co.uk'
+      : university === 'CIPS Business Training'
+      ? 'www.cipsbusinesstraining.co.uk'
+      : university === 'Online Business School'
+      ? 'www.onlinebusinessschool.com'
+      : university === 'Liverpool Business College'
+      ? 'www.liverpoolbusinesscollege.com'
       : university === 'Ottawa School of Art'
       ? 'www.artottawa.ca'
       : university.toLowerCase() === 'victoria school of the arts'
