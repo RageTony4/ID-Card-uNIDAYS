@@ -68,7 +68,10 @@ const MOCKUP_SCENES = [
   { url: "/assets/mockups/scene_m3_3u4j3x322v.png", label: "Natural View 32" },
   { url: "/assets/mockups/scene_m1_1x3q1m2a1o.png", label: "Natural View 33" },
   { url: "/assets/mockups/scene_ind1_506n3c2j15.png", label: "IND1 Lanyard" },
-  { url: "/assets/mockups/scene_ind2_4m5f6m3j3h.png", label: "IND2 Lanyard" }
+  { url: "/assets/mockups/scene_ind2_4m5f6m3j3h.png", label: "IND2 Lanyard" },
+  { url: "/assets/mockups/scene_nccu_6c320z090m.png", label: "Natural View 34" },
+  { url: "/assets/mockups/scene_nthu_2p510c572x.jpg", label: "Natural View 35" },
+  { url: "/assets/mockups/scene_nus_2e4h2r7243.jpg", label: "Natural View 36" }
 ];
 
 const PreviewPanel: React.FC<PreviewPanelProps> = ({ 
@@ -781,7 +784,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
       )}
 
       {/* One-Click Avatar Side Switcher */}
-      {(template === 'ind1' || template === 'ind2' || template === 'tem1' || template === 'tem2' || template === 'tem3' || template === 'tem4' || template === 'tem5' || template === 'tem6' || template === 'tem7' || template === 'tem8' || template === 'shepherd' || template === 'utas' || template === 'eastbridge' || template === 'durham' || template === 'brunel' || template === 'hws' || template === 'hcu' || template === 'nsu' || template === 'glasgow' || template === 'williampenn' || template === 'stanford' || template === 'byu' || template === 'modern' || template === 't1' || template === 't2' || template === 't3' || template === 'm1' || template === 'm2' || template === 'm3' || template === 'm4' || template === 'm5' || template === 'm6' || template === 'm7') && (
+      {(template === 'ind1' || template === 'ind2' || template === 'tem1' || template === 'tem2' || template === 'tem3' || template === 'tem4' || template === 'tem5' || template === 'tem6' || template === 'tem7' || template === 'tem8' || template === 'shepherd' || template === 'utas' || template === 'eastbridge' || template === 'durham' || template === 'brunel' || template === 'hws' || template === 'hcu' || template === 'nsu' || template === 'glasgow' || template === 'williampenn' || template === 'stanford' || template === 'byu' || template === 'modern' || template === 't1' || template === 't2' || template === 't3' || template === 'm1' || template === 'm2' || template === 'm3' || template === 'm4' || template === 'm5' || template === 'm6' || template === 'm7' || template === 'nthu' || template === 'ntu' || template === 'nccu' || template === 'nus') && (
         <div className={`mb-5 p-1.5 px-3 rounded-full border flex items-center gap-3 shadow-xs transition-all animate-in fade-in duration-200 ${
           isDark ? 'bg-zinc-900/90 border-zinc-800' : 'bg-white/90 border-neutral-300 backdrop-blur-sm'
         }`}>
@@ -914,7 +917,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
           onClick={onGenerateSample}
           disabled={isGeneratingAvatar || !onGenerateSample}
           className="modern-button-green text-xs font-semibold disabled:opacity-60 disabled:cursor-wait"
-          title="Randomize student details directly from preview"
+          title="Randomize student details directly from preview (Ctrl+R)"
         >
           {isGeneratingAvatar ? 'Generating AI Face...' : 'Randomize Data'}
         </button>
@@ -923,7 +926,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
           onClick={onGenerateAiAvatarNow}
           disabled={isGeneratingAvatar || !onGenerateAiAvatarNow}
           className="modern-button-purple text-xs font-semibold disabled:opacity-60 disabled:cursor-wait"
-          title="Generate a new AI avatar face matching the current student"
+          title="Generate a new AI avatar face matching the current student (Ctrl+A)"
         >
           {isGeneratingAvatar ? 'Generating Face...' : 'Generate Avatar Face'}
         </button>

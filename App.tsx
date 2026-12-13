@@ -777,6 +777,85 @@ const App: React.FC = () => {
     setToast({ message, type });
   };
 
+  // Keep global keyboard shortcut handlers always up-to-date without re-binding listeners
+  const shortcutHandlersRef = useRef({
+    randomize: () => {},
+    generateAvatar: () => {},
+    toggleTab: () => {},
+    isGeneratingAvatar: false
+  });
+
+  shortcutHandlersRef.current = {
+    randomize: () => {
+      if (!isGeneratingAvatar) {
+        void handleGenerateSample();
+      }
+    },
+    generateAvatar: () => {
+      if (!isGeneratingAvatar) {
+        void handleGenerateAiAvatarNow();
+      }
+    },
+    toggleTab: () => {
+      setActiveTab(prev => {
+        const next = prev === 'edit' ? 'preview' : 'edit';
+        showToast(
+          next === 'preview'
+            ? 'Switched to Preview tab (Ctrl+S)'
+            : 'Switched to Edit tab (Ctrl+S)',
+          'info'
+        );
+        return next;
+      });
+    },
+    isGeneratingAvatar
+  };
+
+  useEffect(() => {
+    const isTextEditableElement = (target: EventTarget | null): boolean => {
+      if (!(target instanceof HTMLElement)) return false;
+      if (target.isContentEditable) return true;
+      const tag = target.tagName;
+      if (tag === 'TEXTAREA') return true;
+      if (tag === 'INPUT') {
+        const inputType = ((target as HTMLInputElement).type || 'text').toLowerCase();
+        return ['text', 'search', 'email', 'url', 'tel', 'password', 'number'].includes(inputType);
+      }
+      return false;
+    };
+
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.repeat) return;
+
+      const key = e.key.toLowerCase();
+
+      if (key === 'r') {
+        e.preventDefault();
+        e.stopPropagation();
+        shortcutHandlersRef.current.randomize();
+        return;
+      }
+
+      if (key === 'a') {
+        // Allow native Select All only when actively typing inside a text input/textarea
+        if (isTextEditableElement(e.target)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        shortcutHandlersRef.current.generateAvatar();
+        return;
+      }
+
+      if (key === 's') {
+        e.preventDefault();
+        e.stopPropagation();
+        shortcutHandlersRef.current.toggleTab();
+      }
+    };
+
+    window.addEventListener('keydown', handleGlobalKeyDown, true);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown, true);
+  }, []);
+
   return (
     <div className={`min-h-screen flex flex-col items-center justify-center p-0 md:p-4 transition-colors duration-300 ${theme === 'dark' ? 'bg-zinc-950' : 'bg-gray-100'}`}>
       {/* Mobile Tab Switcher */}
@@ -785,6 +864,7 @@ const App: React.FC = () => {
           type="button"
           onClick={() => setActiveTab('edit')}
           className={`px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-wider whitespace-nowrap transition-all duration-300 ${activeTab === 'edit' ? 'bg-white text-black shadow-lg scale-105' : 'text-zinc-400 hover:text-zinc-200'}`}
+          title="Switch to Edit tab (Ctrl+S)"
         >
           Edit
         </button>
@@ -793,7 +873,7 @@ const App: React.FC = () => {
           onClick={handleGenerateSample}
           disabled={isGeneratingAvatar}
           className="px-4 py-2.5 rounded-full text-xs font-black uppercase tracking-wider whitespace-nowrap transition-all duration-200 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white shadow-md disabled:opacity-60 disabled:cursor-wait"
-          title="Randomize student data"
+          title="Randomize student data (Ctrl+R)"
         >
           {isGeneratingAvatar ? 'Generating...' : 'Randomize Data'}
         </button>
@@ -801,6 +881,7 @@ const App: React.FC = () => {
           type="button"
           onClick={() => setActiveTab('preview')}
           className={`px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-wider whitespace-nowrap transition-all duration-300 ${activeTab === 'preview' ? 'bg-white text-black shadow-lg scale-105' : 'text-zinc-400 hover:text-zinc-200'}`}
+          title="Switch to Preview tab (Ctrl+S)"
         >
           Preview
         </button>

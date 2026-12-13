@@ -1029,6 +1029,46 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
             M7
           </button>
           <button 
+            onClick={() => onTemplateChange('nthu')}
+            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
+              template === 'nthu' 
+                ? 'border-[#6A2B8F] bg-[#6A2B8F]/15 text-[#6A2B8F] dark:text-purple-300 shadow-md font-black ring-2 ring-[#6A2B8F]/40' 
+                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
+            }`}
+          >
+            NTHU
+          </button>
+          <button 
+            onClick={() => onTemplateChange('ntu')}
+            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
+              template === 'ntu' 
+                ? 'border-[#1D294D] bg-[#C22737]/15 text-[#1D294D] dark:text-rose-300 shadow-md font-black ring-2 ring-[#C22737]/40' 
+                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
+            }`}
+          >
+            NTU
+          </button>
+          <button 
+            onClick={() => onTemplateChange('nccu')}
+            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
+              template === 'nccu' 
+                ? 'border-[#74B536] bg-[#74B536]/15 text-[#254B14] dark:text-lime-300 shadow-md font-black ring-2 ring-[#74B536]/40' 
+                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
+            }`}
+          >
+            NCCU
+          </button>
+          <button 
+            onClick={() => onTemplateChange('nus')}
+            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
+              template === 'nus' 
+                ? 'border-[#C94A0F] bg-[#C94A0F]/15 text-[#C94A0F] dark:text-orange-300 shadow-md font-black ring-2 ring-[#C94A0F]/40' 
+                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
+            }`}
+          >
+            NUS
+          </button>
+          <button 
             onClick={() => onTemplateChange('eastbridge')}
             className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
               template === 'eastbridge' 
@@ -1336,7 +1376,7 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
         )}
 
         {/* One-Click Switch Avatar Side Button */}
-        {(template === 'ind1' || template === 'ind2' || template === 'tem1' || template === 'tem2' || template === 'tem3' || template === 'tem4' || template === 'tem5' || template === 'tem6' || template === 'tem7' || template === 'tem8' || template === 'shepherd' || template === 'utas' || template === 'eastbridge' || template === 'durham' || template === 'brunel' || template === 'hws' || template === 'hcu' || template === 'nsu' || template === 'glasgow' || template === 'williampenn' || template === 'stanford' || template === 'modern' || template === 'g1' || template === 'g2' || template === 'g3' || template === 'g4' || template === 'm1' || template === 'm2' || template === 'm3' || template === 'm4' || template === 'm5' || template === 'm6' || template === 'm7') && (
+        {(template === 'ind1' || template === 'ind2' || template === 'tem1' || template === 'tem2' || template === 'tem3' || template === 'tem4' || template === 'tem5' || template === 'tem6' || template === 'tem7' || template === 'tem8' || template === 'shepherd' || template === 'utas' || template === 'eastbridge' || template === 'durham' || template === 'brunel' || template === 'hws' || template === 'hcu' || template === 'nsu' || template === 'glasgow' || template === 'williampenn' || template === 'stanford' || template === 'modern' || template === 'g1' || template === 'g2' || template === 'g3' || template === 'g4' || template === 'm1' || template === 'm2' || template === 'm3' || template === 'm4' || template === 'm5' || template === 'm6' || template === 'm7' || template === 'nthu' || template === 'ntu' || template === 'nccu' || template === 'nus') && (
           <div className={`mt-3 p-3 rounded-xl border flex flex-col sm:flex-row items-center justify-between gap-3 animate-in fade-in duration-200 ${
             isDark ? 'bg-zinc-900/90 border-zinc-800' : 'bg-indigo-50/70 border-indigo-200'
           }`}>
@@ -1626,12 +1666,12 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
               }`}
               title={
                 aiAvatarProvider === 'cloudflare'
-                  ? 'Generate a unique university student passport photo with Cloudflare Workers AI (FLUX.1 Schnell)'
+                  ? 'Generate a unique university student passport photo with Cloudflare Workers AI (FLUX.1 Schnell) (Ctrl+A)'
                   : aiAvatarProvider === 'openrouter'
-                  ? 'Generate a unique university student passport photo with Recraft V4.1 Flash (OpenRouter Free)'
+                  ? 'Generate a unique university student passport photo with Recraft V4.1 Flash (OpenRouter Free) (Ctrl+A)'
                   : aiAvatarProvider === 'pollinations'
-                  ? 'Generate a unique university student passport photo with Flux 2 Dev (Pollinations Free)'
-                  : 'Generate a brand-new unique AI face for the current student right now'
+                  ? 'Generate a unique university student passport photo with Flux 2 Dev (Pollinations Free) (Ctrl+A)'
+                  : 'Generate a brand-new unique AI face for the current student right now (Ctrl+A)'
               }
             >
               {isGeneratingAvatar ? (
@@ -1789,7 +1829,7 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
             <button onClick={handleAutoGenerate} disabled={isGeneratingAvatar} className="modern-button-blue">
                 {isGeneratingAvatar ? 'Generating...' : 'Auto'}
             </button>
-            <button onClick={handleRandomize} disabled={isGeneratingAvatar} className="modern-button-green">
+            <button onClick={handleRandomize} disabled={isGeneratingAvatar} className="modern-button-green" title="Randomize student data (Ctrl+R)">
                 {isGeneratingAvatar ? 'Generating AI Face...' : 'Randomize Data'}
             </button>
           </div>

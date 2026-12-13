@@ -804,6 +804,62 @@ export const CALIBRATED_SCENES: CalibratedSceneConfig[] = [
     maskExpand: 0.006,
     hasPlasticSleeve: false,
     lightingBlend: 0.22
+  },
+  {
+    id: 'scene_nccu_6c320z090m',
+    matchKeys: ['6c320z090m', 'scene_nccu'],
+    tl: [0.0000, 0.1555],
+    tr: [0.9845, 0.1515],
+    br: [0.9505, 0.8665],
+    bl: [0.0000, 0.8975],
+    cornerRadius: 0.042,
+    maskExpand: 0.006,
+    hasPlasticSleeve: false,
+    lightingBlend: 0.14,
+    foregroundPolygons: [
+      {
+        // Right thumb holding the right edge of the card
+        points: [
+          [0.980, 0.362],
+          [0.946, 0.367],
+          [0.922, 0.388],
+          [0.910, 0.422],
+          [0.909, 0.456],
+          [0.915, 0.495],
+          [0.930, 0.538],
+          [0.956, 0.576],
+          [0.986, 0.602],
+          [1.000, 0.602],
+          [1.000, 0.360]
+        ],
+        castShadow: true,
+        featherPx: 2.2
+      }
+    ]
+  },
+  {
+    id: 'scene_nthu_2p510c572x',
+    matchKeys: ['2p510c572x', 'scene_nthu'],
+    tl: [0.1635, 0.2495],
+    tr: [0.8925, 0.1965],
+    br: [0.9315, 0.8180],
+    bl: [0.1875, 0.8965],
+    cornerRadius: 0.044,
+    maskExpand: 0.007,
+    hasPlasticSleeve: false,
+    lightingBlend: 0.14
+  },
+  {
+    id: 'scene_nus_2e4h2r7243',
+    matchKeys: ['2e4h2r7243', 'scene_nus'],
+    tl: [0.1205, 0.1365],
+    tr: [0.8835, 0.2125],
+    br: [0.8495, 0.8520],
+    bl: [0.0985, 0.7995],
+    cornerRadius: 0.044,
+    maskExpand: 0.007,
+    hasPlasticSleeve: false,
+    lightingBlend: 0.18
   }
 ];
 
@@ -852,7 +908,10 @@ export function resolveLocalSceneUrl(sceneUrl: string): string {
     ['3u4j3x322v', '/assets/mockups/scene_m3_3u4j3x322v.png'],
     ['1x3q1m2a1o', '/assets/mockups/scene_m1_1x3q1m2a1o.png'],
     ['506n3c2j15', '/assets/mockups/scene_ind1_506n3c2j15.png'],
-    ['4m5f6m3j3h', '/assets/mockups/scene_ind2_4m5f6m3j3h.png']
+    ['4m5f6m3j3h', '/assets/mockups/scene_ind2_4m5f6m3j3h.png'],
+    ['6c320z090m', '/assets/mockups/scene_nccu_6c320z090m.png'],
+    ['2p510c572x', '/assets/mockups/scene_nthu_2p510c572x.jpg'],
+    ['2e4h2r7243', '/assets/mockups/scene_nus_2e4h2r7243.jpg']
   ];
   for (const [key, localPath] of map) {
     if (clean.includes(key)) return localPath;

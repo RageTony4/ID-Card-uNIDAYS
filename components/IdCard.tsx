@@ -11,6 +11,7 @@ import { TemSeriesTemplates } from './templates/TemSeriesTemplates';
 import { NewReferenceTemplates, parseMatchingExpiryDate } from './templates/NewReferenceTemplates';
 import { GSeriesTemplates } from './templates/GSeriesTemplates';
 import { MSeriesTemplates } from './templates/MSeriesTemplates';
+import { AsiaPacificTemplates } from './templates/AsiaPacificTemplates';
 import { ScannableQRCode } from './ScannableQRCode';
 import { ScannableBarcode } from './ScannableBarcode';
 import { UniversityCrest } from './UniversityCrest';
@@ -100,6 +101,14 @@ const formatToMMYYYY = (dateStr: string): string => {
 };
 
 const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'front', template = 'elegant', t1Variant = 'white', avatarSide = 'right' }, ref) => {
+  if (
+    template === 'nthu' ||
+    template === 'ntu' ||
+    template === 'nccu' ||
+    template === 'nus'
+  ) {
+    return <AsiaPacificTemplates studentInfo={studentInfo} side={side} template={template} avatarSide={avatarSide} forwardedRef={ref} />;
+  }
   if (
     template === 'm1' ||
     template === 'm2' ||
