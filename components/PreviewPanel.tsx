@@ -250,7 +250,9 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
     };
   }, [isEditModalOpen, mockupImage]);
 
-  const captureCard = async (ref: React.RefObject<HTMLDivElement>, scaleFactor: number = 4) => {
+  const captureCard = async (ref: React.RefObject<HTMLDivElement>, scaleFactor: number = 4, forInsert = false) => {
+    // Allow any pending React render to mount its final images before cloning.
+    if (forInsert) await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
     let originalCard = ref.current;
     
     // If ref is null, wait a bit and try again (can happen during tab transitions)
@@ -284,6 +286,17 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
       // Clear any active selections which can interfere with text measurement
       window.getSelection()?.removeAllRanges();
 
+      if (forInsert) {
+        const images: NodeListOf<HTMLImageElement> = originalCard.querySelectorAll('img');
+        await Promise.all(Array.from(images).map(async image => {
+          try {
+            await image.decode();
+          } catch {
+            if (!image.complete) await image.decode().catch(() => {});
+          }
+        }));
+      }
+
       // Using html-to-image as it's more stable than html2canvas for complex text/layout
       // and avoids the "setEnd on Range" error.
       const canvas = await htmlToImage.toCanvas(originalCard, {
@@ -293,9 +306,12 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
           transform: 'none',
           margin: '0',
           display: 'flex',
+          // The photographed card supplies the corners and physical shadow.
+          ...(forInsert && { borderRadius: '0', boxShadow: 'none', animation: 'none' }),
         },
         // Filter out problematic external stylesheets that cause CORS errors when reading rules
         filter: (node: any) => {
+          if (forInsert && node instanceof HTMLImageElement && node.naturalWidth === 0) return false;
           if (node.tagName === 'LINK' && node.getAttribute('rel') === 'stylesheet') {
             const href = node.getAttribute('href');
             if (href && (href.includes('cdnjs.cloudflare.com') || href.includes('fonts.googleapis.com'))) {
@@ -663,7 +679,11 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
     try {
       showToast(`Capturing ${mockupSide} of ID card...`, "info");
       const refToCapture = mockupSide === 'front' ? frontCardRef : backCardRef;
-      const cardCanvas = await captureCard(refToCapture, 2.5);
+      // The scene can load while the editor captures the current design.
+      const [cardCanvas, scene] = await Promise.all([
+        captureCard(refToCapture, 2.5, mockupEngine === '3d_fit'),
+        mockupEngine === '3d_fit' ? loadImage(activeReference) : null,
+      ]);
       if (!cardCanvas || cardCanvas.width === 0 || cardCanvas.height === 0) {
          throw new Error("Failed to capture ID card image. Please ensure the card is visible.");
       }
@@ -672,12 +692,11 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
         lightingBlendLevel === 'subtle' ? 0.65 : lightingBlendLevel === 'deep' ? 1.22 : 1.0;
 
       // Mode 1: Calibrated 3D Holder Fit (exact live preview perspective homography + photometric lighting match)
-      if (mockupEngine === '3d_fit') {
+      if (scene) {
         showToast("Fitting & matching scene lighting...", "info");
-        const sceneImg = await loadImage(activeReference);
-        const compositeUrl = compositeCalibratedMockup(sceneImg, cardCanvas, activeReference, blendStrength);
+        const compositeUrl = compositeCalibratedMockup(scene, cardCanvas, activeReference, blendStrength);
         setMockupImage(compositeUrl);
-        showToast("Mockup generated with Studio Lighting Blend!", "success");
+        showToast("Mockup ready with scene lighting matched.", "success");
         setIsEditModalOpen(true);
         return;
       }

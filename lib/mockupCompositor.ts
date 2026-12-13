@@ -1,4 +1,13 @@
-export type Point2D = [number, number]; // Normalized [u, v] in 0..1
+import { applyContacts } from './mockupContacts';
+
+export type Point2D = [number, number];
+
+export interface Contact {
+  points: Point2D[];
+  // Native photo pixels. Direction, softness and strength vary between grips.
+  shadow: [dx: number, dy: number, blur: number, opacity: number];
+  featherPx: number;
+}
 
 export interface CalibratedSceneConfig {
   id: string;
@@ -7,858 +16,707 @@ export interface CalibratedSceneConfig {
   tr: Point2D;
   br: Point2D;
   bl: Point2D;
-  cornerRadius?: number; // Relative to card width (default ~0.046)
-  maskExpand?: number; // Outward expansion in normalized card space to cover 100% of old card
+  cornerRadius?: number;
+  maskExpand?: number;
+  effects?: SurfacePatch[];
+  surfaceContact?: boolean;
+  softnessPx?: number;
   hasPlasticSleeve?: boolean;
-  lightingBlend?: number; // 0..0.25 low-frequency illumination transfer
-  slotPunch?: {
-    u1: number;
-    v1: number;
-    u2: number;
-    v2: number;
-  };
-  foregroundPolygons?: Array<{
-    points: Point2D[];
-    castShadow?: boolean;
-    featherPx?: number;
-  }>;
+  lightingBlend?: number;
+  slotPunch?: { u1: number; v1: number; u2: number; v2: number; angle?: number };
+  foregroundPolygons?: Contact[];
+}
+
+// Keep contact tracings in native pixel coordinates so they can be checked
+// against the photographs. Each open curve ends outside the card.
+function contact(
+  width: number, height: number, path: Point2D[],
+  shadow: Contact['shadow'], featherPx = 0.85
+): Contact {
+  return { points: path.map(([x, y]) => [x / width, y / height]), shadow, featherPx };
 }
 
 export const CALIBRATED_SCENES: CalibratedSceneConfig[] = [
   {
     id: 'scene_01',
     matchKeys: ['021b0u', 'scene_01'],
-    tl: [0.2005, 0.3985],
-    tr: [0.7045, 0.4345],
-    br: [0.6960, 0.9305],
-    bl: [0.1875, 0.8990],
-    cornerRadius: 0.048,
-    maskExpand: 0.008,
+    tl: [0.20579, 0.40135],
+    tr: [0.70313, 0.44179],
+    br: [0.69322, 0.92525],
+    bl: [0.19017, 0.88787],
+    cornerRadius: 0.036,
+    surfaceContact: true,
     hasPlasticSleeve: true,
+    effects: [
+      { path: 'M510 630 L1895 622 L1844 865 Q1084 748 502 941 Z', blur: 78, opacity: 0.069, color: '#fff5d8' }
+    ],
     lightingBlend: 0.10
   },
   {
     id: 'scene_02',
     matchKeys: ['6rjppv', 'scene_02'],
-    tl: [0.0735, 0.1625],
-    tr: [0.9365, 0.1635],
-    br: [0.9495, 0.7135],
-    bl: [0.0665, 0.7135],
-    cornerRadius: 0.048,
-    maskExpand: 0.006,
+    tl: [0.07817, 0.16577],
+    tr: [0.93261, 0.16577],
+    br: [0.95013, 0.71294],
+    bl: [0.06739, 0.71429],
+    cornerRadius: 0.04,
+    softnessPx: 0.73,
     hasPlasticSleeve: false,
+    effects: [
+      { path: 'M97 91 Q219 330 704 413 L713 111 Z', blur: 39, opacity: 0.036, color: '#d5e2f4' }
+    ],
     lightingBlend: 0.12,
     foregroundPolygons: [
-      {
-        // Left thumb holding the edge of the card
-        points: [
-          [0.060, 0.438],
-          [0.082, 0.452],
-          [0.097, 0.478],
-          [0.100, 0.512],
-          [0.096, 0.546],
-          [0.082, 0.568],
-          [0.060, 0.578]
-        ],
-        castShadow: true,
-        featherPx: 2.5
-      }
+      contact(742, 742, [
+        [33, 329], [50, 337], [61, 342], [68, 349], [72, 358], [74, 371],
+        [75, 382], [73, 394], [67, 406], [58, 417], [48, 424], [34, 431]
+      ], [3, 5, 6, 0.21], 1.45)
     ]
   },
   {
     id: 'scene_03',
     matchKeys: ['j9s890', 'scene_03'],
-    tl: [0.3355, 0.3585],
-    tr: [0.6975, 0.3585],
-    br: [0.6980, 0.6525],
-    bl: [0.3350, 0.6525],
-    cornerRadius: 0.032,
-    maskExpand: 0.005,
+    tl: [0.33699, 0.35880],
+    tr: [0.69595, 0.35880],
+    br: [0.69679, 0.65046],
+    bl: [0.33699, 0.65162],
+    cornerRadius: 0.009,
     hasPlasticSleeve: true,
+    effects: [
+      { path: 'M350 292 L615 283 L420 553 L368 544 Z', blur: 26, opacity: 0.08, color: '#fff7e6' }
+    ],
     lightingBlend: 0.10,
     foregroundPolygons: [
-      {
-        // Left thumb overlapping bottom-left corner
-        points: [
-          [0.330, 0.596],
-          [0.352, 0.598],
-          [0.369, 0.610],
-          [0.373, 0.630],
-          [0.372, 0.658],
-          [0.330, 0.658]
-        ],
-        castShadow: true,
-        featherPx: 2.5
-      },
-      {
-        // Right thumb overlapping bottom-right corner
-        points: [
-          [0.702, 0.588],
-          [0.680, 0.592],
-          [0.667, 0.606],
-          [0.665, 0.628],
-          [0.667, 0.658],
-          [0.702, 0.658]
-        ],
-        castShadow: true,
-        featherPx: 2.5
-      }
+      contact(1184, 864, [
+        [377, 529], [392, 522], [401, 519], [413, 520], [423, 523], [432, 530],
+        [438, 539], [441, 549], [440, 562], [436, 572], [418, 596], [370, 595]
+      ], [3, 1, 5, 0.14]),
+      contact(1184, 864, [
+        [851, 530], [836, 517], [820, 513], [810, 515], [799, 521], [792, 531],
+        [790, 544], [791, 557], [797, 568], [805, 585], [858, 590]
+      ], [-8, 3, 9, 0.32], 1.1)
     ]
   },
   {
     id: 'scene_04',
     matchKeys: ['0nk6tf', 'scene_04'],
-    tl: [0.3170, 0.2715],
-    tr: [0.7100, 0.2725],
-    br: [0.7125, 0.6005],
-    bl: [0.3150, 0.6005],
-    cornerRadius: 0.038,
-    maskExpand: 0.005,
-    hasPlasticSleeve: false,
+    tl: [0.31926, 0.27199],
+    tr: [0.70861, 0.27431],
+    br: [0.71030, 0.60069],
+    bl: [0.31672, 0.60069],
+    cornerRadius: 0.028,
+    hasPlasticSleeve: true,
+    effects: [
+      { path: 'M716 560 Q744 509 769 498 Q782 490 806 488 L852 451 L870 536 Z', blur: 3.2, opacity: 0.36, color: '#191722' }
+    ],
     lightingBlend: 0.18,
     foregroundPolygons: [
-      {
-        // Left thumb overlapping bottom-left corner
-        points: [
-          [0.310, 0.530],
-          [0.336, 0.534],
-          [0.354, 0.550],
-          [0.359, 0.576],
-          [0.356, 0.606],
-          [0.310, 0.606]
-        ],
-        castShadow: true,
-        featherPx: 2.5
-      },
-      {
-        // Right thumb overlapping bottom-right corner
-        points: [
-          [0.716, 0.532],
-          [0.694, 0.536],
-          [0.678, 0.552],
-          [0.674, 0.578],
-          [0.676, 0.606],
-          [0.716, 0.606]
-        ],
-        castShadow: true,
-        featherPx: 2.5
-      }
+      contact(1184, 864, [
+        [349, 466], [364, 464], [378, 462], [394, 464], [407, 471], [416, 481],
+        [420, 493], [421, 505], [418, 519], [411, 529], [396, 545], [349, 545]
+      ], [2, 3, 4, 0.12]),
+      contact(1184, 864, [
+        [869, 475], [852, 468], [840, 466], [829, 467], [821, 472], [814, 478],
+        [807, 485], [804, 495], [803, 508], [805, 521], [817, 543], [867, 543]
+      ], [-5, 4, 5, 0.14], 1.1)
     ]
   },
   {
     id: 'scene_05',
     matchKeys: ['jkxmsd', 'scene_05'],
-    tl: [0.3710, 0.3650],
-    tr: [0.7720, 0.3715],
-    br: [0.7975, 0.7125],
-    bl: [0.3555, 0.7050],
-    cornerRadius: 0.044,
-    maskExpand: 0.006,
+    tl: [0.37500, 0.36574],
+    tr: [0.77111, 0.37500],
+    br: [0.80068, 0.71412],
+    bl: [0.35473, 0.70139],
+    cornerRadius: 0.038,
+    surfaceContact: true,
     hasPlasticSleeve: true,
     lightingBlend: 0.10,
-    slotPunch: {
-      u1: 0.508,
-      v1: 0.379,
-      u2: 0.638,
-      v2: 0.408
-    }
+    slotPunch: { u1: 0.50929, v1: 0.38310, u2: 0.63767, v2: 0.40509, angle: 1.1 }
   },
   {
     id: 'scene_06',
     matchKeys: ['mdd3ye', 'scene_06'],
-    tl: [0.2655, 0.2965],
-    tr: [0.8400, 0.3065],
-    br: [0.8800, 0.7855],
-    bl: [0.2285, 0.7735],
-    cornerRadius: 0.045,
-    maskExpand: 0.006,
+    tl: [0.27111, 0.29745],
+    tr: [0.83953, 0.31019],
+    br: [0.88260, 0.79051],
+    bl: [0.22804, 0.77199],
+    cornerRadius: 0.038,
+    surfaceContact: true,
     hasPlasticSleeve: false,
+    effects: [
+      { path: 'M777 360 L1050 403 L1048 424 L770 380 Z M766 393 L1040 438 L1039 457 L759 414 Z M754 427 L1027 473 L1024 493 L749 448 Z', blur: 5, opacity: 0.21, color: '#fffbd6' }
+    ],
     lightingBlend: 0.16
   },
   {
     id: 'scene_07',
     matchKeys: ['2n4y4c1h3m', 'scene_07'],
     // Fits directly inside the inner card pocket of the frosted badge holder (below the top slot)
-    tl: [0.3350, 0.4110],
-    tr: [0.7105, 0.4085],
-    br: [0.7225, 0.7445],
-    bl: [0.3300, 0.7465],
-    cornerRadius: 0.025,
-    maskExpand: 0.005,
+    tl: [0.33953, 0.41169],
+    tr: [0.70777, 0.40915],
+    br: [0.71959, 0.74333],
+    bl: [0.33193, 0.74587],
+    cornerRadius: 0.023,
+    surfaceContact: true,
     hasPlasticSleeve: true,
+    effects: [
+      { path: 'M390 294 L873 293 L877 332 Q450 313 384 352 Z', blur: 12, opacity: 0.1, color: '#151e29' }
+    ],
     lightingBlend: 0.12
   },
   {
     id: 'scene_08',
     matchKeys: ['5p6r5h5n01', 'scene_08'],
-    tl: [0.2005, 0.3465],
-    tr: [0.8795, 0.3420],
-    br: [0.8960, 0.9430],
-    bl: [0.1890, 0.9335],
-    cornerRadius: 0.046,
-    maskExpand: 0.007,
+    tl: [0.20156, 0.34656],
+    tr: [0.87813, 0.34238],
+    br: [0.89531, 0.93946],
+    bl: [0.18906, 0.92693],
+    cornerRadius: 0.035,
+    surfaceContact: true,
     hasPlasticSleeve: false,
     lightingBlend: 0.12
   },
   {
     id: 'scene_09',
     matchKeys: ['000v4c1d4e', 'scene_09'],
-    tl: [0.1805, 0.1055],
-    tr: [0.7675, 0.1115],
-    br: [0.8165, 0.8510],
-    bl: [0.1605, 0.8950],
-    cornerRadius: 0.048,
-    maskExpand: 0.006,
+    tl: [0.1827, 0.1049],
+    tr: [0.7667, 0.1127],
+    br: [0.8176, 0.8434],
+    bl: [0.1626, 0.902],
+    cornerRadius: 0.038,
+    surfaceContact: true,
     hasPlasticSleeve: false,
+    effects: [
+      { path: 'M230 75 L1160 83 Q695 217 523 505 L344 881 Z', blur: 78, opacity: 0.083, color: '#fff6eb' }
+    ],
     lightingBlend: 0.20
   },
   {
     id: 'scene_10',
     matchKeys: ['6l3b513840', 'scene_10'],
-    tl: [0.1165, 0.1835],
-    tr: [0.8330, 0.2005],
-    br: [0.8205, 0.7845],
-    bl: [0.1115, 0.7635],
-    cornerRadius: 0.038,
-    maskExpand: 0.006,
+    tl: [0.11944, 0.18743],
+    tr: [0.83056, 0.21471],
+    br: [0.81759, 0.78055],
+    bl: [0.11204, 0.76038],
+    cornerRadius: 0.029,
+    surfaceContact: true,
     hasPlasticSleeve: true,
+    effects: [
+      { path: 'M95 150 Q171 109 300 128 L920 173 L920 254 Q742 143 455 191 Q361 213 212 176 Q120 163 90 271Z', blur: 9, opacity: 0.12, color: '#f4f2f3' },
+      { path: 'M895 133 L905 268 L838 163 Z M638 164 L806 208 L784 225Z', blur: 5, opacity: 0.2, color: '#dee7ec' }
+    ],
     lightingBlend: 0.14
   },
   {
     id: 'scene_11',
     matchKeys: ['243o6m301q', 'scene_11'],
-    tl: [0.0110, 0.1845],
-    tr: [0.8545, 0.1865],
-    br: [0.8645, 0.8780],
-    bl: [0.0075, 0.9195],
-    cornerRadius: 0.048,
-    maskExpand: 0.005,
+    tl: [0.01250, 0.18611],
+    tr: [0.85000, 0.18889],
+    br: [0.86181, 0.87222],
+    bl: [0.00625, 0.9295],
+    cornerRadius: 0.034,
     hasPlasticSleeve: false,
     lightingBlend: 0.16,
     foregroundPolygons: [
-      {
-        // Bottom thumb supporting lower-center edge of card
-        points: [
-          [0.312, 0.903],
-          [0.365, 0.896],
-          [0.455, 0.893],
-          [0.545, 0.892],
-          [0.585, 0.908],
-          [0.312, 0.915]
-        ],
-        castShadow: true,
-        featherPx: 1.5
-      }
+      contact(1440, 1080, [
+        [433, 1008], [451, 985], [471, 978], [495, 973], [523, 970], [559, 971],
+        [594, 975], [643, 992], [654, 1029], [425, 1029]
+      ], [1, -3, 6, 0.16], 1.35)
     ]
   },
   {
     id: 'scene_12',
     matchKeys: ['4n6f2g4720', 'scene_12'],
-    tl: [0.2400, 0.3025],
-    tr: [0.7350, 0.3110],
-    br: [0.7360, 0.7950],
-    bl: [0.2335, 0.7860],
-    cornerRadius: 0.042,
-    maskExpand: 0.006,
+    tl: [0.24239, 0.30477],
+    tr: [0.73394, 0.31389],
+    br: [0.73529, 0.79006],
+    bl: [0.23462, 0.77840],
+    cornerRadius: 0.036,
+    surfaceContact: true,
     hasPlasticSleeve: false,
     lightingBlend: 0.14
   },
   {
     id: 'scene_13',
     matchKeys: ['5e27000y3s', 'scene_13'],
-    tl: [0.0125, 0.3840],
-    tr: [0.8820, 0.3805],
-    br: [0.8635, 0.7920],
-    bl: [0.0265, 0.7700],
-    cornerRadius: 0.042,
-    maskExpand: 0.006,
+    tl: [0.01204, 0.38494],
+    tr: [0.88148, 0.38145],
+    br: [0.85926, 0.79219],
+    bl: [0.02685, 0.76918],
+    cornerRadius: 0.037,
+    softnessPx: 0.59,
     hasPlasticSleeve: false,
+    effects: [
+      { path: 'M215 1106 Q334 1047 488 1010 Q662 966 774 957 L790 1096 L412 1170 L201 1145 Z', blur: 3, opacity: 0.29, color: '#152343' }
+    ],
     lightingBlend: 0.14,
     foregroundPolygons: [
-      {
-        // Thumb holding bottom-right of card over snow
-        points: [
-          [0.478, 0.782],
-          [0.525, 0.732],
-          [0.585, 0.700],
-          [0.655, 0.678],
-          [0.725, 0.668],
-          [0.785, 0.672],
-          [0.830, 0.692],
-          [0.862, 0.730],
-          [0.870, 0.798]
-        ],
-        castShadow: true,
-        featherPx: 2.5
-      }
+      contact(1080, 1434, [
+        [411, 1157], [467, 1127], [503, 1104], [540, 1077], [567, 1057], [609, 1029],
+        [645, 1002], [675, 984], [700, 974], [735, 963], [755, 957], [782, 956],
+        [805, 961], [829, 963], [855, 972], [876, 987], [896, 1007], [908, 1027],
+        [916, 1050], [919, 1073], [917, 1097], [911, 1115], [900, 1137], [877, 1175],
+        [409, 1189]
+      ], [-5, -3, 6, 0.14], 1)
     ]
   },
   {
     id: 'scene_14',
     matchKeys: ['3y512p0g01', 'scene_14'],
-    tl: [0.3065, 0.3150],
-    tr: [0.7330, 0.3085],
-    br: [0.7485, 0.7035],
-    bl: [0.3025, 0.7100],
-    cornerRadius: 0.044,
-    maskExpand: 0.006,
+    tl: [0.30912, 0.32407],
+    tr: [0.73142, 0.31366],
+    br: [0.74747, 0.69676],
+    bl: [0.30405, 0.70718],
+    cornerRadius: 0.036,
+    surfaceContact: true,
     hasPlasticSleeve: true,
+    effects: [
+      { path: 'M357 582 Q392 566 488 568 C566 571 553 605 493 619 L312 622 Z', blur: 10, opacity: 0.36, color: '#fffdf8' }
+    ],
     lightingBlend: 0.14,
-    slotPunch: {
-      u1: 0.486,
-      v1: 0.333,
-      u2: 0.561,
-      v2: 0.355
-    }
+    slotPunch: { u1: 0.48649, v1: 0.33449, u2: 0.55997, v2: 0.35417, angle: -1 }
   },
   {
     id: 'scene_15',
     matchKeys: ['2i55155k27', 'scene_15'],
-    tl: [0.0055, 0.3235],
-    tr: [0.9620, 0.3165],
-    br: [0.9765, 0.6525],
-    bl: [0.0105, 0.6650],
-    cornerRadius: 0.046,
-    maskExpand: 0.0045,
+    tl: [0.00696, 0.32656],
+    tr: [0.96100, 0.31719],
+    br: [0.97772, 0.65547],
+    bl: [0.01253, 0.66797],
+    cornerRadius: 0.037,
     hasPlasticSleeve: false,
-    lightingBlend: 0.20,
-    foregroundPolygons: [
-      {
-        // Left palm / thumb base supporting bottom-left corner of card
-        points: [
-          [0.002, 0.660],
-          [0.045, 0.663],
-          [0.098, 0.667],
-          [0.102, 0.688],
-          [0.002, 0.688]
-        ],
-        castShadow: true,
-        featherPx: 1.4
-      },
-      {
-        // Index finger pad supporting lower-left/center weight of card
-        points: [
-          [0.142, 0.663],
-          [0.245, 0.660],
-          [0.355, 0.658],
-          [0.436, 0.656],
-          [0.438, 0.682],
-          [0.140, 0.682]
-        ],
-        castShadow: true,
-        featherPx: 1.4
-      },
-      {
-        // Middle finger pad supporting lower-center/right weight of card
-        points: [
-          [0.452, 0.656],
-          [0.545, 0.653],
-          [0.648, 0.651],
-          [0.652, 0.678],
-          [0.450, 0.678]
-        ],
-        castShadow: true,
-        featherPx: 1.4
-      }
-    ]
+    lightingBlend: 0.20
   },
   {
     id: 'scene_16',
     matchKeys: ['4e411e195u', 'scene_16'],
-    tl: [0.0490, 0.2200],
-    tr: [0.9720, 0.2190],
-    br: [0.9805, 0.6605],
-    bl: [0.0450, 0.6585],
-    cornerRadius: 0.046,
-    maskExpand: 0.006,
+    tl: [0.05299, 0.22222],
+    tr: [0.97283, 0.21916],
+    br: [0.98098, 0.66055],
+    bl: [0.04620, 0.65749],
+    cornerRadius: 0.037,
+    surfaceContact: true,
     hasPlasticSleeve: false,
     lightingBlend: 0.14
   },
   {
     id: 'scene_17',
     matchKeys: ['30416n5j5f', 'scene_17'],
-    tl: [0.0165, 0.3075],
-    tr: [0.9985, 0.3315],
-    br: [0.9990, 0.6845],
-    bl: [0.0030, 0.6785],
-    cornerRadius: 0.046,
-    maskExpand: 0.006,
+    tl: [0.02038, 0.30963],
+    tr: [1.00679, 0.33563],
+    br: [1.00679, 0.68272],
+    bl: [0.00272, 0.67584],
+    cornerRadius: 0.04,
+    surfaceContact: true,
     hasPlasticSleeve: false,
     lightingBlend: 0.14
   },
   {
     id: 'scene_18',
     matchKeys: ['6q2k3h3j5y', 'scene_18'],
-    tl: [0.1580, 0.2490],
-    tr: [0.8405, 0.2815],
-    br: [0.8415, 0.8395],
-    bl: [0.1515, 0.8610],
-    cornerRadius: 0.046,
-    maskExpand: 0.005,
+    tl: [0.16033, 0.24275],
+    tr: [0.84103, 0.28623],
+    br: [0.84239, 0.83333],
+    bl: [0.15489, 0.87138],
+    cornerRadius: 0.036,
     hasPlasticSleeve: false,
+    effects: [
+      { path: 'M194 332 a46 46 0 1 0 92 0 a46 46 0 1 0 -92 0', blur: 17, opacity: 0.115, color: '#e6eef7' },
+      { path: 'M225 332 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0', blur: 7, opacity: 0.23, color: '#ffffff' }
+    ],
     lightingBlend: 0.18,
     foregroundPolygons: [
-      {
-        // Top-left index finger pad pinching top edge
-        points: [
-          [0.145, 0.242],
-          [0.215, 0.252],
-          [0.268, 0.250],
-          [0.272, 0.235],
-          [0.145, 0.235]
-        ],
-        castShadow: true,
-        featherPx: 1.6
-      },
-      {
-        // Bottom-left thumb pad supporting lower edge
-        points: [
-          [0.148, 0.866],
-          [0.215, 0.847],
-          [0.310, 0.845],
-          [0.385, 0.855],
-          [0.408, 0.874],
-          [0.148, 0.874]
-        ],
-        castShadow: true,
-        featherPx: 1.8
-      }
+      contact(736, 552, [
+        [91, 145], [115, 147], [139, 148], [158, 147], [178, 144], [193, 140],
+        [201, 135], [201, 115], [90, 111]
+      ], [1, 2, 3, 0.19], 1.25),
+      contact(736, 552, [
+        [92, 484], [126, 474], [155, 469], [180, 468], [198, 468], [220, 470],
+        [244, 473], [265, 478], [296, 497], [100, 508]
+      ], [0, -2, 3, 0.13], 1.15)
     ]
   },
   {
     id: 'scene_19',
     matchKeys: ['6n6e3m654l', 'scene_19'],
-    tl: [0.0185, 0.3075],
-    tr: [0.9400, 0.3025],
-    br: [0.9590, 0.7425],
-    bl: [0.0175, 0.7565],
-    cornerRadius: 0.048,
-    maskExpand: 0.006,
+    tl: [0.01902, 0.30785],
+    tr: [0.93614, 0.30377],
+    br: [0.96060, 0.73802],
+    bl: [0.01630, 0.75637],
+    cornerRadius: 0.037,
+    surfaceContact: true,
     hasPlasticSleeve: false,
+    effects: [
+      { path: 'M486 800 Q592 559 764 555 L780 790Z', blur: 58, opacity: 0.12, color: '#fffbdd' }
+    ],
     lightingBlend: 0.14
   },
   {
     id: 'scene_20',
     matchKeys: ['0p5117681p', 'scene_20'],
-    tl: [0.0735, 0.4010],
-    tr: [0.9175, 0.4155],
-    br: [0.9235, 0.8175],
-    bl: [0.0565, 0.8135],
-    cornerRadius: 0.046,
-    maskExpand: 0.006,
+    tl: [0.08288, 0.40163],
+    tr: [0.91576, 0.41692],
+    br: [0.92255, 0.81957],
+    bl: [0.05707, 0.81346],
+    cornerRadius: 0.036,
+    surfaceContact: true,
     hasPlasticSleeve: false,
     lightingBlend: 0.14,
-    slotPunch: {
-      u1: 0.832,
-      v1: 0.538,
-      u2: 0.862,
-      v2: 0.635
-    }
+    slotPunch: { u1: 0.83288, v1: 0.54027, u2: 0.86005, v2: 0.63507, angle: -0.5 }
   },
   {
     id: 'natural_view_19',
     matchKeys: ['3k0t4v194f', 'natural_view_19'],
-    tl: [0.0955, 0.1815],
-    tr: [0.8455, 0.1815],
-    br: [0.8455, 0.8405],
-    bl: [0.0955, 0.8405],
-    cornerRadius: 0.048,
-    maskExpand: 0.006,
+    tl: [0.09684, 0.18478],
+    tr: [0.84404, 0.18478],
+    br: [0.84404, 0.83832],
+    bl: [0.09684, 0.83832],
+    cornerRadius: 0.037,
+    surfaceContact: true,
     hasPlasticSleeve: false,
+    effects: [
+      { path: 'M57 113 L385 100 L588 668 L40 698 Z', blur: 84, opacity: 0.032, color: '#fff7e9' }
+    ],
     lightingBlend: 0.12
   },
   {
     id: 'scene_22',
     matchKeys: ['1p23565p63', 'scene_22'],
-    tl: [0.0020, 0.4645],
-    tr: [0.9545, 0.4695],
-    br: [0.9475, 0.8075],
-    bl: [0.0005, 0.8025],
-    cornerRadius: 0.045,
-    maskExpand: 0.006,
+    tl: [0.00313, 0.46567],
+    tr: [0.95455, 0.47095],
+    br: [0.94357, 0.80546],
+    bl: [0.00157, 0.80106],
+    cornerRadius: 0.035,
     hasPlasticSleeve: false,
     lightingBlend: 0.14,
     foregroundPolygons: [
-      {
-        // Thumb on bottom-right corner
-        points: [
-          [0.868, 0.812],
-          [0.882, 0.768],
-          [0.912, 0.752],
-          [0.956, 0.728],
-          [0.958, 0.812]
-        ],
-        castShadow: true,
-        featherPx: 2.0
-      }
+      contact(638, 1136, [
+        [639, 864], [618, 860], [603, 861], [591, 868], [581, 878], [573, 894],
+        [573, 912], [578, 929], [591, 950], [650, 950]
+      ], [-17, 7, 12, 0.33], 1.9)
     ]
   },
   {
     id: 'natural_view_21',
     matchKeys: ['58086o0p28', 'natural_view_21'],
-    tl: [0.0705, 0.0965],
-    tr: [0.9275, 0.0965],
-    br: [0.9305, 0.9090],
-    bl: [0.0685, 0.9090],
-    cornerRadius: 0.046,
-    maskExpand: 0.004,
+    tl: [0.07422, 0.09766],
+    tr: [0.92773, 0.09766],
+    br: [0.93034, 0.90918],
+    bl: [0.06901, 0.90918],
+    cornerRadius: 0.038,
+    surfaceContact: true,
     hasPlasticSleeve: true,
     lightingBlend: 0.10
   },
   {
     id: 'scene_seton_656u69492z',
     matchKeys: ['656u69492z', 'scene_seton'],
-    tl: [0.1375, 0.1780],
-    tr: [0.8115, 0.1675],
-    br: [0.8225, 0.4910],
-    bl: [0.1410, 0.4960],
-    cornerRadius: 0.046,
-    maskExpand: 0.005,
+    tl: [0.13995, 0.18552],
+    tr: [0.80978, 0.16616],
+    br: [0.82337, 0.49032],
+    bl: [0.14130, 0.49745],
+    cornerRadius: 0.037,
     hasPlasticSleeve: false,
+    effects: [
+      { path: 'M69 312 Q137 314 139 348 L138 500 L82 506 Z', blur: 4.4, opacity: 0.26, color: '#2b2d47' }
+    ],
     lightingBlend: 0.16,
     foregroundPolygons: [
-      {
-        // Left thumb with French manicure overlapping left edge of card
-        points: [
-          [0.132, 0.285],
-          [0.158, 0.292],
-          [0.173, 0.308],
-          [0.171, 0.342],
-          [0.162, 0.376],
-          [0.146, 0.402],
-          [0.132, 0.415]
-        ],
-        castShadow: true,
-        featherPx: 2.0
-      },
-      {
-        // Supporting finger contact along bottom-left edge
-        points: [
-          [0.215, 0.494],
-          [0.310, 0.493],
-          [0.412, 0.493],
-          [0.415, 0.508],
-          [0.215, 0.508]
-        ],
-        castShadow: true,
-        featherPx: 1.4
-      }
+      contact(736, 981, [
+        [72, 282], [91, 281], [104, 284], [115, 289], [124, 295], [127, 301],
+        [125, 308], [120, 320], [124, 332], [125, 346], [124, 361], [119, 379],
+        [112, 397], [101, 416], [82, 441], [63, 443]
+      ], [6, 8, 5, 0.17], 1.25)
     ]
   },
   {
     id: 'scene_byu_6o4f1c3r4o',
     matchKeys: ['6o4f1c3r4o', 'scene_byu'],
-    tl: [0.0245, 0.2375],
-    tr: [0.9380, 0.2315],
-    br: [0.9355, 0.7955],
-    bl: [0.0355, 0.8065],
-    cornerRadius: 0.046,
-    maskExpand: 0.005,
+    tl: [0.02288, 0.24673],
+    tr: [0.93791, 0.23039],
+    br: [0.93464, 0.79412],
+    bl: [0.04085, 0.80392],
+    cornerRadius: 0.032,
+    softnessPx: 0.78,
     hasPlasticSleeve: false,
+    effects: [
+      { path: 'M-30 550 L-12 356 Q196 403 336 566 Z', blur: 61, opacity: 0.11, color: '#ffcc86' }
+    ],
     lightingBlend: 0.16,
     foregroundPolygons: [
-      {
-        // Top-right index finger gripping upper-right edge
-        points: [
-          [0.640, 0.225],
-          [0.720, 0.244],
-          [0.835, 0.246],
-          [0.915, 0.234],
-          [0.915, 0.218],
-          [0.640, 0.218]
-        ],
-        castShadow: true,
-        featherPx: 1.8
-      },
-      {
-        // Bottom-right thumb overlapping lower-right edge
-        points: [
-          [0.668, 0.804],
-          [0.715, 0.774],
-          [0.790, 0.764],
-          [0.875, 0.764],
-          [0.942, 0.775],
-          [0.942, 0.808]
-        ],
-        castShadow: true,
-        featherPx: 2.0
-      }
+      contact(612, 612, [
+        [378, 121], [382, 137], [390, 144], [412, 144], [433, 146], [462, 151],
+        [487, 150], [509, 147], [528, 144], [548, 149], [588, 157], [601, 107],
+        [381, 102]
+      ], [0, 2, 3, 0.19], 1.15),
+      contact(612, 612, [
+        [393, 512], [406, 490], [421, 482], [441, 480], [458, 476], [479, 472],
+        [508, 469], [531, 468], [557, 470], [580, 473], [605, 490], [600, 528],
+        [394, 531]
+      ], [-1, -3, 4, 0.12], 1.2)
     ]
   },
   {
     id: 'scene_durham_303r4n681v',
     matchKeys: ['303r4n681v', 'scene_durham'],
-    tl: [0.1775, 0.2475],
-    tr: [0.8585, 0.2555],
-    br: [0.8695, 0.8225],
-    bl: [0.1775, 0.8525],
-    cornerRadius: 0.046,
-    maskExpand: 0.006,
+    tl: [0.17935, 0.25000],
+    tr: [0.85598, 0.25725],
+    br: [0.87092, 0.81884],
+    bl: [0.17935, 0.84964],
+    cornerRadius: 0.035,
+    surfaceContact: true,
     hasPlasticSleeve: false,
+    effects: [
+      { path: 'M445 87 L537 91 L535 157 L611 153 L627 209 L537 214 L518 315 L468 309 L462 220 L401 212 L400 163 L449 148 Z', blur: 17, opacity: 0.27, color: '#fffff5' }
+    ],
     lightingBlend: 0.16
   },
   {
     id: 'scene_hws_170p6e501a',
     matchKeys: ['170p6e501a', 'scene_hws'],
-    tl: [0.0375, 0.2155],
-    tr: [0.9985, 0.2075],
-    br: [0.9985, 0.8185],
-    bl: [0.0485, 0.8265],
-    cornerRadius: 0.044,
-    maskExpand: 0.005,
+    tl: [0.03804, 0.21875],
+    tr: [1.01766, 0.21060],
+    br: [1.01766, 0.81929],
+    bl: [0.05027, 0.82609],
+    cornerRadius: 0.034,
     hasPlasticSleeve: false,
+    effects: [
+      { path: 'M-50 128 Q160 170 298 124 L221 173 L32 203 Z', blur: 16, opacity: 0.12, color: '#c64970' }
+    ],
     lightingBlend: 0.18,
     foregroundPolygons: [
-      {
-        // Bottom-left thumb edge
-        points: [
-          [0.042, 0.785],
-          [0.115, 0.792],
-          [0.185, 0.808],
-          [0.215, 0.830],
-          [0.042, 0.830]
-        ],
-        castShadow: true,
-        featherPx: 2.0
-      }
+      contact(736, 736, [
+        [9, 182], [25, 176], [53, 170], [83, 164], [112, 160], [140, 150],
+        [162, 119], [10, 99]
+      ], [6, 9, 9, 0.34], 1.7),
+      contact(736, 736, [
+        [8, 580], [37, 581], [64, 582], [94, 585], [116, 590], [137, 598],
+        [150, 607], [161, 621], [161, 644], [4, 643]
+      ], [1, -3, 4, 0.19], 1.1)
     ]
   },
   {
     id: 'scene_utas_1i5g121y6m',
     matchKeys: ['1i5g121y6m', 'scene_utas'],
-    tl: [0.1245, 0.1175],
-    tr: [0.8185, 0.0615],
-    br: [0.8195, 0.6985],
-    bl: [0.1375, 0.6755],
-    cornerRadius: 0.046,
-    maskExpand: 0.0045,
+    tl: [0.12500, 0.12500],
+    tr: [0.82031, 0.05833],
+    br: [0.81875, 0.70000],
+    bl: [0.13906, 0.67500],
+    cornerRadius: 0.037,
+    softnessPx: 1.05,
     hasPlasticSleeve: false,
-    lightingBlend: 0.18,
-    foregroundPolygons: [
-      {
-        // Supporting thumb/palm along bottom edge of card
-        points: [
-          [0.372, 0.683],
-          [0.485, 0.688],
-          [0.645, 0.694],
-          [0.785, 0.698],
-          [0.785, 0.720],
-          [0.372, 0.720]
-        ],
-        castShadow: true,
-        featherPx: 1.5
-      }
-    ]
+    effects: [
+      { path: 'M-18 0 L156 0 Q153 104 391 339 L49 350 Z', blur: 20, opacity: 0.09, color: '#c8cdf1' }
+    ],
+    lightingBlend: 0.18
   },
   {
     id: 'scene_usu_3350531a5z',
     matchKeys: ['3350531a5z', 'scene_usu'],
-    tl: [0.0555, 0.2175],
-    tr: [0.9785, 0.2315],
-    br: [0.9745, 0.8085],
-    bl: [0.0485, 0.8085],
-    cornerRadius: 0.046,
-    maskExpand: 0.006,
+    tl: [0.05800, 0.21800],
+    tr: [0.97800, 0.23400],
+    br: [0.97600, 0.80800],
+    bl: [0.05000, 0.80800],
+    cornerRadius: 0.035,
+    surfaceContact: true,
+    softnessPx: 0.69,
     hasPlasticSleeve: false,
+    effects: [
+      { path: 'M319 101 L284 134 L325 150 L337 138 Z M275 148 L265 165 L355 200 L362 184 Z M253 175 L243 189 L349 229 L360 212 Z M239 201 L231 218 L345 255 L349 240 Z', blur: 3, opacity: 0.2, color: '#fffae9' },
+      { path: 'M276 100 L489 106 L500 419 L161 420 Z', blur: 28, opacity: 0.061, color: '#fff6e6' }
+    ],
     lightingBlend: 0.16
   },
   {
     id: 'scene_52426q1b6r',
     matchKeys: ['52426q1b6r', 'scene_52426q1b6r'],
-    tl: [0.0520, 0.0335],
-    tr: [0.9635, 0.1145],
-    br: [0.9225, 0.8965],
-    bl: [0.0175, 0.8155],
-    cornerRadius: 0.048,
-    maskExpand: 0.006,
+    tl: [0.05383, 0.02609],
+    tr: [0.96273, 0.11014],
+    br: [0.9224, 0.9014],
+    bl: [0.0176, 0.83],
+    cornerRadius: 0.035,
+    softnessPx: 0.8,
     hasPlasticSleeve: false,
+    effects: [
+      { path: 'M-26 0 L260 0 L370 331 L0 297 Z', blur: 32, opacity: 0.078, color: '#7493ff' }
+    ],
     lightingBlend: 0.16
   },
   {
     id: 'scene_m4_230d4i6o3l',
     matchKeys: ['230d4i6o3l', 'scene_m4'],
-    tl: [0.0330, 0.1410],
-    tr: [0.9030, 0.1140],
-    br: [0.9160, 0.8000],
-    bl: [0.0490, 0.8250],
-    cornerRadius: 0.048,
-    maskExpand: 0.008,
+    tl: [0.03265, 0.14116],
+    tr: [0.90340, 0.11395],
+    br: [0.91701, 0.80102],
+    bl: [0.04898, 0.82993],
+    cornerRadius: 0.034,
+    surfaceContact: true,
+    softnessPx: 0.64,
     hasPlasticSleeve: false,
     lightingBlend: 0.14
   },
   {
     id: 'scene_m7_3a6w48611n',
     matchKeys: ['3a6w48611n', 'scene_m7'],
-    tl: [0.0840, 0.2520],
-    tr: [0.9440, 0.1860],
-    br: [0.9700, 0.8650],
-    bl: [0.1200, 0.9450],
-    cornerRadius: 0.042,
-    maskExpand: 0.008,
+    tl: [0.08288, 0.261],
+    tr: [0.94293, 0.1845],
+    br: [0.97011, 0.86458],
+    bl: [0.11957, 0.95139],
+    cornerRadius: 0.029,
+    softnessPx: 0.72,
     hasPlasticSleeve: false,
+    effects: [
+      { path: 'M43 237 Q177 208 238 235 L232 257 Q164 243 39 264 Z', blur: 6, opacity: 0.12, color: '#9298ff' }
+    ],
     lightingBlend: 0.14,
+    slotPunch: { u1: 0.46739, v1: 0.29514, u2: 0.60598, v2: 0.33507, angle: -4.2 },
     foregroundPolygons: [
-      {
-        // Bottom thumb overlapping lower-left/center edge of card
-        points: [
-          [0.165, 0.945],
-          [0.215, 0.915],
-          [0.310, 0.895],
-          [0.420, 0.895],
-          [0.525, 0.915],
-          [0.555, 0.955],
-          [0.165, 0.955]
-        ],
-        castShadow: true,
-        featherPx: 2.0
-      }
+      contact(736, 576, [
+        [30, 166], [62, 161], [90, 153], [122, 147], [153, 143], [171, 138],
+        [190, 118], [186, 82], [28, 92]
+      ], [3, 7, 6, 0.32], 1.7),
+      contact(736, 576, [
+        [96, 567], [139, 552], [179, 538], [207, 528], [241, 521], [274, 517],
+        [307, 516], [332, 517], [348, 521], [363, 529], [377, 544], [393, 574],
+        [94, 596]
+      ], [-1, -3, 5, 0.16], 1.05)
     ]
   },
   {
     id: 'scene_m2_4y3y384t0t',
     matchKeys: ['4y3y384t0t', 'scene_m2'],
-    tl: [0.1600, 0.4050],
-    tr: [0.8550, 0.4190],
-    br: [0.8420, 0.7400],
-    bl: [0.1530, 0.7360],
-    cornerRadius: 0.036,
-    maskExpand: 0.007,
+    tl: [0.16168, 0.40469],
+    tr: [0.85870, 0.41998],
+    br: [0.84511, 0.74108],
+    bl: [0.15353, 0.73802],
+    cornerRadius: 0.032,
     hasPlasticSleeve: true,
+    effects: [
+      { path: 'M183 392 L438 382 L557 408 L570 455 L240 430 Z', blur: 3, opacity: 0.11, color: '#171e2a' }
+    ],
     lightingBlend: 0.12,
     foregroundPolygons: [
-      {
-        // Left thumb gripping lower-left plastic sleeve edge
-        points: [
-          [0.145, 0.615],
-          [0.168, 0.635],
-          [0.174, 0.685],
-          [0.168, 0.742],
-          [0.145, 0.745]
-        ],
-        castShadow: true,
-        featherPx: 2.0
-      }
+      contact(736, 981, [
+        [72, 612], [87, 634], [99, 659], [109, 690], [117, 716], [126, 744],
+        [127, 767], [71, 770]
+      ], [3, -2, 7, 0.2], 1.2)
     ]
   },
   {
     id: 'scene_m3_3u4j3x322v',
     matchKeys: ['3u4j3x322v', 'scene_m3'],
-    tl: [0.1220, 0.4850],
-    tr: [0.8260, 0.3900],
-    br: [0.8960, 0.8080],
-    bl: [0.1720, 0.8980],
-    cornerRadius: 0.044,
-    maskExpand: 0.008,
+    tl: [0.12245, 0.48223],
+    tr: [0.82313, 0.38959],
+    br: [0.89932, 0.80838],
+    bl: [0.17143, 0.90736],
+    cornerRadius: 0.034,
+    softnessPx: 0.62,
     hasPlasticSleeve: false,
     lightingBlend: 0.14
   },
   {
     id: 'scene_m1_1x3q1m2a1o',
     matchKeys: ['1x3q1m2a1o', 'scene_m1'],
-    tl: [0.3080, 0.4400],
-    tr: [0.9140, 0.4780],
-    br: [0.9000, 0.7740],
-    bl: [0.2660, 0.7320],
-    cornerRadius: 0.042,
-    maskExpand: 0.008,
+    tl: [0.31444, 0.43917],
+    tr: [0.91444, 0.47667],
+    br: [0.90222, 0.7755],
+    bl: [0.26556, 0.73000],
+    cornerRadius: 0.035,
+    softnessPx: 0.69,
     hasPlasticSleeve: false,
+    effects: [
+      { path: 'M480 956 Q520 880 612 870 Q740 885 866 865 L852 986 Z', blur: 14, opacity: 0.31, color: '#321d19' }
+    ],
     lightingBlend: 0.14,
     foregroundPolygons: [
-      {
-        // Thumb overlapping bottom-center barcode area of the card
-        points: [
-          [0.415, 0.752],
-          [0.450, 0.718],
-          [0.510, 0.708],
-          [0.575, 0.708],
-          [0.625, 0.718],
-          [0.655, 0.748],
-          [0.680, 0.790],
-          [0.400, 0.790]
-        ],
-        castShadow: true,
-        featherPx: 2.2
-      }
+      contact(900, 1200, [
+        [347, 933], [385, 914], [416, 894], [434, 883], [460, 871], [483, 864],
+        [505, 858], [521, 853], [538, 854], [553, 859], [566, 870], [574, 883],
+        [577, 904], [578, 922], [568, 955], [338, 967]
+      ], [7, 3, 8, 0.23], 1.2)
     ]
   },
   {
     id: 'scene_ind1_506n3c2j15',
     matchKeys: ['506n3c2j15', 'scene_ind1'],
-    tl: [0.1870, 0.2210],
-    tr: [0.9630, 0.2530],
-    br: [0.9980, 0.9580],
-    bl: [0.0910, 0.8850],
-    cornerRadius: 0.044,
-    maskExpand: 0.008,
+    tl: [0.18667, 0.21875],
+    tr: [0.97000, 0.25000],
+    br: [1.00000, 0.96429],
+    bl: [0.09000, 0.88393],
+    cornerRadius: 0.037,
+    maskExpand: 0.002,
+    surfaceContact: true,
     hasPlasticSleeve: true,
+    effects: [
+      { path: 'M22 192 Q53 158 85 185 Q97 193 68 211 L31 209 Z', blur: 3, opacity: 0.56, color: '#e5faff' }
+    ],
     lightingBlend: 0.22
   },
   {
     id: 'scene_ind2_4m5f6m3j3h',
     matchKeys: ['4m5f6m3j3h', 'scene_ind2'],
-    tl: [0.0715, 0.4495],
-    tr: [0.9430, 0.4440],
-    br: [0.9490, 0.8420],
-    bl: [0.0785, 0.8540],
-    cornerRadius: 0.042,
-    maskExpand: 0.006,
-    hasPlasticSleeve: false,
+    tl: [0.07065, 0.4472],
+    tr: [0.946, 0.4318],
+    br: [0.95516, 0.84200],
+    bl: [0.07745, 0.86748],
+    cornerRadius: 0.036,
+    surfaceContact: true,
+    hasPlasticSleeve: true,
+    effects: [
+      { path: 'M186 392 L591 381 L598 451 Q598 461 587 461 L201 470 Q187 470 188 457 Z', blur: 2.4, opacity: 0.18 },
+      { path: 'M190 376 L597 382 L595 445 Q595 451 585 451 L205 461 Q190 461 190 449 Z', blur: 1.2, opacity: 0.24, color: '#fff1c7' },
+      { path: 'M191 864 L193 832 Q193 820 207 820 L556 805 Q569 805 569 815 L572 851 Z', blur: 2, opacity: 0.14, color: '#f6e0ba' },
+      { path: 'M193 839 L193 826 Q193 820 207 820 L556 805 Q569 805 569 815 L569 820 L566 813 Q565 808 555 808 L206 824 Q196 824 193 839 Z', blur: 1, opacity: 0.22 }
+    ],
     lightingBlend: 0.22
   },
   {
     id: 'scene_nccu_6c320z090m',
     matchKeys: ['6c320z090m', 'scene_nccu'],
-    tl: [0.0000, 0.1555],
-    tr: [0.9845, 0.1515],
-    br: [0.9505, 0.8665],
-    bl: [0.0000, 0.8975],
-    cornerRadius: 0.042,
-    maskExpand: 0.006,
+    tl: [-0.02740, 0.16000],
+    tr: [0.98630, 0.15333],
+    br: [0.94521, 0.86000],
+    bl: [-0.00457, 0.90000],
+    cornerRadius: 0.033,
+    softnessPx: 0.76,
     hasPlasticSleeve: false,
+    effects: [
+      { path: 'M595 657 Q695 613 801 604 L820 694 L677 689Z', blur: 12, opacity: 0.046, color: '#fbf5de' }
+    ],
     lightingBlend: 0.14,
     foregroundPolygons: [
-      {
-        // Right thumb holding the right edge of the card
-        points: [
-          [0.980, 0.362],
-          [0.946, 0.367],
-          [0.922, 0.388],
-          [0.910, 0.422],
-          [0.909, 0.456],
-          [0.915, 0.495],
-          [0.930, 0.538],
-          [0.956, 0.576],
-          [0.986, 0.602],
-          [1.000, 0.602],
-          [1.000, 0.360]
-        ],
-        castShadow: true,
-        featherPx: 2.2
-      }
+      contact(876, 750, [
+        [898, 289], [867, 278], [852, 275], [839, 277], [826, 284], [816, 294],
+        [806, 308], [801, 323], [799, 340], [800, 358], [805, 374], [814, 392],
+        [828, 413], [844, 428], [868, 443], [890, 453]
+      ], [-9, 11, 12, 0.24], 1.65)
     ]
   },
   {
     id: 'scene_nthu_2p510c572x',
     matchKeys: ['2p510c572x', 'scene_nthu'],
-    tl: [0.1635, 0.2495],
-    tr: [0.8925, 0.1965],
-    br: [0.9315, 0.8180],
-    bl: [0.1875, 0.8965],
-    cornerRadius: 0.044,
-    maskExpand: 0.007,
+    tl: [0.16260, 0.25098],
+    tr: [0.89404, 0.19594],
+    br: [0.93457, 0.81848],
+    bl: [0.18652, 0.89908],
+    cornerRadius: 0.036,
+    surfaceContact: true,
     hasPlasticSleeve: false,
     lightingBlend: 0.14
   },
   {
     id: 'scene_nus_2e4h2r7243',
     matchKeys: ['2e4h2r7243', 'scene_nus'],
-    tl: [0.1205, 0.1365],
-    tr: [0.8835, 0.2125],
-    br: [0.8495, 0.8520],
-    bl: [0.0985, 0.7995],
-    cornerRadius: 0.044,
-    maskExpand: 0.007,
+    tl: [0.12, 0.1274],
+    tr: [0.8875, 0.2061],
+    br: [0.848, 0.8538],
+    bl: [0.09750, 0.79911],
+    cornerRadius: 0.034,
     hasPlasticSleeve: false,
+    effects: [
+      { path: 'M1069 375 C1011 476 951 590 955 660 Q954 762 1009 761 L1076 768 Z', blur: 3.5, opacity: 0.39, color: '#162238' }
+    ],
     lightingBlend: 0.18
   }
 ];
@@ -869,6 +727,7 @@ export const CALIBRATED_SCENES: CalibratedSceneConfig[] = [
 export function resolveLocalSceneUrl(sceneUrl: string): string {
   if (!sceneUrl) return sceneUrl;
   const clean = sceneUrl.trim();
+  if (/^(data|blob):/i.test(clean)) return clean;
   const map: Array<[string, string]> = [
     ['021b0u', '/assets/mockups/scene_01.png'],
     ['6rjppv', '/assets/mockups/scene_02.jpg'],
@@ -927,6 +786,7 @@ export function getCalibratedSceneConfig(
   sceneUrl: string,
   sceneImg: HTMLImageElement
 ): CalibratedSceneConfig {
+  if (/^(data|blob):/i.test(sceneUrl)) return detectCustomSceneQuad(sceneImg);
   const clean = (sceneUrl || '').toLowerCase();
   for (const cfg of CALIBRATED_SCENES) {
     if (cfg.matchKeys.some((k) => clean.includes(k.toLowerCase()))) {
@@ -942,7 +802,7 @@ export function getCalibratedSceneConfig(
 function detectCustomSceneQuad(sceneImg: HTMLImageElement): CalibratedSceneConfig {
   try {
     const w = 240;
-    const h = Math.max(120, Math.round((sceneImg.naturalHeight || sceneImg.height) * (w / (sceneImg.naturalWidth || sceneImg.width || 1))));
+    const h = Math.min(640, Math.max(120, Math.round((sceneImg.naturalHeight || sceneImg.height) * (w / (sceneImg.naturalWidth || sceneImg.width || 1)))));
     const c = document.createElement('canvas');
     c.width = w;
     c.height = h;
@@ -1031,12 +891,12 @@ function detectCustomSceneQuad(sceneImg: HTMLImageElement): CalibratedSceneConfi
  * Solves the 3x3 2D projective homography matrix H mapping unit square (s, t) in [0, 1]^2
  * to the 4 destination corners (x0, y0), (x1, y1), (x2, y2), (x3, y3) in pixel coordinates.
  */
-function computeUnitSquareHomography(
+function cardProjection(
   tl: [number, number],
   tr: [number, number],
   br: [number, number],
   bl: [number, number]
-): (s: number, t: number) => [number, number] {
+) {
   const [x0, y0] = tl;
   const [x1, y1] = tr;
   const [x2, y2] = br;
@@ -1050,19 +910,8 @@ function computeUnitSquareHomography(
   const dy3 = y0 - y1 + y2 - y3;
 
   const det = dx1 * dy2 - dx2 * dy1;
-  if (Math.abs(det) < 1e-10) {
-    // Fallback bilinear if degenerate
-    return (s: number, t: number) => {
-      const topX = x0 + (x1 - x0) * s;
-      const topY = y0 + (y1 - y0) * s;
-      const botX = x3 + (x2 - x3) * s;
-      const botY = y3 + (y2 - y3) * s;
-      return [topX + (botX - topX) * t, topY + (botY - topY) * t];
-    };
-  }
-
-  const g = (dx3 * dy2 - dx2 * dy3) / det;
-  const h = (dx1 * dy3 - dx3 * dy1) / det;
+  const g = Math.abs(det) < 1e-10 ? 0 : (dx3 * dy2 - dx2 * dy3) / det;
+  const h = Math.abs(det) < 1e-10 ? 0 : (dx1 * dy3 - dx3 * dy1) / det;
   const a = x1 - x0 + g * x1;
   const b = x3 - x0 + h * x3;
   const c = x0;
@@ -1070,125 +919,17 @@ function computeUnitSquareHomography(
   const e = y3 - y0 + h * y3;
   const f = y0;
 
-  return (s: number, t: number) => {
+  const project = (s: number, t: number): Point2D => {
     const denom = g * s + h * t + 1;
     return [(a * s + b * t + c) / denom, (d * s + e * t + f) / denom];
   };
-}
-
-/**
- * Offsets a triangle's 3 vertices outward so every edge moves perpendicularly outward
- * by `padPx` pixels. This eliminates sub-pixel anti-aliasing seams along acute diagonals.
- */
-function expandTrianglePerpendicular(
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
-  padPx: number = 1.45
-): [number, number, number, number, number, number] {
-  const signedArea2 = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
-  const orient = signedArea2 >= 0 ? 1 : -1;
-
-  const edgeNormal = (ax: number, ay: number, bx: number, by: number): [number, number] => {
-    const ex = bx - ax;
-    const ey = by - ay;
-    const len = Math.hypot(ex, ey) || 1;
-    // Outward normal for given winding
-    return [(ey / len) * orient, (-ex / len) * orient];
-  };
-
-  const [n01x, n01y] = edgeNormal(x0, y0, x1, y1);
-  const [n12x, n12y] = edgeNormal(x1, y1, x2, y2);
-  const [n20x, n20y] = edgeNormal(x2, y2, x0, y0);
-
-  const offsetVertex = (
-    vx: number,
-    vy: number,
-    nAx: number,
-    nAy: number,
-    nBx: number,
-    nBy: number
-  ): [number, number] => {
-    let bx = nAx + nBx;
-    let by = nAy + nBy;
-    const bLen = Math.hypot(bx, by);
-    if (bLen < 1e-4) {
-      return [vx + nAx * padPx, vy + nAy * padPx];
-    }
-    bx /= bLen;
-    by /= bLen;
-    const cosHalf = Math.max(0.32, Math.abs(bx * nAx + by * nAy));
-    const dist = Math.min(padPx * 3.0, padPx / cosHalf);
-    return [vx + bx * dist, vy + by * dist];
-  };
-
-  const [ox0, oy0] = offsetVertex(x0, y0, n20x, n20y, n01x, n01y);
-  const [ox1, oy1] = offsetVertex(x1, y1, n01x, n01y, n12x, n12y);
-  const [ox2, oy2] = offsetVertex(x2, y2, n12x, n12y, n20x, n20y);
-  return [ox0, oy0, ox1, oy1, ox2, oy2];
-}
-
-/**
- * Draws a single textured triangle from source canvas (sx0, sy0)..(sx2, sy2)
- * to destination canvas (dx0, dy0)..(dx2, dy2) using exact affine transformation.
- */
-function drawTexturedTriangle(
-  ctx: CanvasRenderingContext2D,
-  src: HTMLCanvasElement,
-  sx0: number,
-  sy0: number,
-  sx1: number,
-  sy1: number,
-  sx2: number,
-  sy2: number,
-  dx0: number,
-  dy0: number,
-  dx1: number,
-  dy1: number,
-  dx2: number,
-  dy2: number
-) {
-  const [ex0, ey0, ex1, ey1, ex2, ey2] = expandTrianglePerpendicular(
-    dx0,
-    dy0,
-    dx1,
-    dy1,
-    dx2,
-    dy2,
-    1.45
-  );
-
-  const denom = sx0 * (sy1 - sy2) + sx1 * (sy2 - sy0) + sx2 * (sy0 - sy1);
-  if (Math.abs(denom) < 1e-8) return;
-
-  const m11 = (dx0 * (sy1 - sy2) + dx1 * (sy2 - sy0) + dx2 * (sy0 - sy1)) / denom;
-  const m12 = (dy0 * (sy1 - sy2) + dy1 * (sy2 - sy0) + dy2 * (sy0 - sy1)) / denom;
-  const m21 = (dx0 * (sx2 - sx1) + dx1 * (sx0 - sx2) + dx2 * (sx1 - sx0)) / denom;
-  const m22 = (dy0 * (sx2 - sx1) + dy1 * (sx0 - sx2) + dy2 * (sx1 - sx0)) / denom;
-  const dx =
-    (dx0 * (sx1 * sy2 - sx2 * sy1) +
-      dx1 * (sx2 * sy0 - sx0 * sy2) +
-      dx2 * (sx0 * sy1 - sx1 * sy0)) /
-    denom;
-  const dy =
-    (dy0 * (sx1 * sy2 - sx2 * sy1) +
-      dy1 * (sx2 * sy0 - sx0 * sy2) +
-      dy2 * (sx0 * sy1 - sx1 * sy0)) /
-    denom;
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(ex0, ey0);
-  ctx.lineTo(ex1, ey1);
-  ctx.lineTo(ex2, ey2);
-  ctx.closePath();
-  ctx.clip();
-  ctx.transform(m11, m12, m21, m22, dx, dy);
-  ctx.drawImage(src, 0, 0);
-  ctx.restore();
+  // Adjugate of H. The determinant cancels in homogeneous coordinates.
+  const inverse = [
+    e - f * h, c * h - b, b * f - c * e,
+    f * g - d, a - c * g, c * d - a * f,
+    d * h - e * g, b * g - a * h, a * e - b * d,
+  ];
+  return { project, inverse };
 }
 
 interface ScenePhotometrics {
@@ -1198,1054 +939,450 @@ interface ScenePhotometrics {
   bpR: number;
   bpG: number;
   bpB: number;
-  shadowTintR: number;
-  shadowTintG: number;
-  shadowTintB: number;
-  gamma: number;
-  saturation: number;
-  directionalGrid: number[][]; // 4 rows x 6 cols of local illumination multipliers [0.64..1.10]
-  lightDirX: number; // Normalized primary light direction X in [-1..1]
-  lightDirY: number; // Normalized primary light direction Y in [-1..1]
-  peakS: number; // Normalized horizontal highlight focal coordinate [0..1]
-  peakT: number; // Normalized vertical highlight focal coordinate [0..1]
-  contrastSpan: number; // Scene directional brightness contrast [0.12..0.42]
+  directionalGrid: number[][]; // Relative irradiance, in linear light, not printed image brightness.
+  lightDirX: number; // Direction toward the light, in card coordinates.
+  lightDirY: number;
+  lightConfidence: number;
+  peakS: number;
+  peakT: number;
+  contrastSpan: number;
+  reflectionStrength: number;
+  grainStd: number;
+  softnessPx: number; // Camera softness measured/applied in output pixels.
+}
+
+const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
+const srgbToLinear = (value: number) => {
+  const v = clamp(value / 255, 0, 1);
+  return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+};
+const linearToSrgb = (value: number) => {
+  const v = clamp(value, 0, 1);
+  return 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
+};
+const luminance = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+
+function pointInPolygon(x: number, y: number, points: Point2D[]): boolean {
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [xi, yi] = points[i];
+    const [xj, yj] = points[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+interface LightSample {
+  s: number;
+  t: number;
+  value: number;
+  weight: number;
+}
+
+/** Fit a smooth light field, downweighting dark printed panels and isolated highlights. */
+function fitLightPlane(samples: LightSample[], fallback: number): number[] {
+  let plane = [fallback, 0, 0];
+  for (let iteration = 0; iteration < 4; iteration++) {
+    const matrix = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+    for (const sample of samples) {
+      const basis = [1, sample.s - 0.5, sample.t - 0.5];
+      const predicted = plane[0] + plane[1] * basis[1] + plane[2] * basis[2];
+      const residual = sample.value - predicted;
+      const limit = Math.max(8, fallback * 0.09);
+      const robust = iteration === 0 ? 1 : Math.min(1, limit / Math.max(limit, Math.abs(residual)));
+      const inkPenalty = iteration > 0 && residual < -limit ? 0.2 : 1;
+      const weight = sample.weight * robust * inkPenalty;
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) matrix[r][c] += basis[r] * basis[c] * weight;
+        matrix[r][3] += basis[r] * sample.value * weight;
+      }
+    }
+    // Regularize gradients when white substrate is visible in only a few cells.
+    matrix[1][1] += 0.12;
+    matrix[2][2] += 0.12;
+    let valid = true;
+    for (let column = 0; column < 3; column++) {
+      let pivot = column;
+      for (let row = column + 1; row < 3; row++) if (Math.abs(matrix[row][column]) > Math.abs(matrix[pivot][column])) pivot = row;
+      [matrix[column], matrix[pivot]] = [matrix[pivot], matrix[column]];
+      const divisor = matrix[column][column];
+      if (Math.abs(divisor) < 1e-7) { valid = false; break; }
+      for (let c = column; c < 4; c++) matrix[column][c] /= divisor;
+      for (let row = 0; row < 3; row++) {
+        if (row === column) continue;
+        const factor = matrix[row][column];
+        for (let c = column; c < 4; c++) matrix[row][c] -= factor * matrix[column][c];
+      }
+    }
+    if (valid) plane = matrix.map(row => row[3]);
+  }
+  return plane;
 }
 
 /**
- * Analyzes the reference scene's ambient exposure, white point, shadow floor (black point),
- * color temperature/tint cast, and 2D spatial directional illumination across BOTH the card quad
- * and the surrounding background (fingers, denim, surface).
- * This ensures the rendered card's brightness variation matches the surrounding hand and fabric.
+ * Estimate illumination from the old card's neutral substrate. Skin, printed
+ * artwork and background albedo must not become a new card's lighting pattern.
  */
-function analyzeScenePhotometrics(
-  sceneImg: HTMLImageElement,
-  cfg: CalibratedSceneConfig
-): ScenePhotometrics {
-  const defaultProfile: ScenePhotometrics = {
-    wpR: 222,
-    wpG: 220,
-    wpB: 216,
-    bpR: 14,
-    bpG: 14,
-    bpB: 16,
-    shadowTintR: 22,
-    shadowTintG: 26,
-    shadowTintB: 34,
-    gamma: 1.04,
-    saturation: 0.92,
-    directionalGrid: [
-      [1.06, 1.04, 1.00, 0.95, 0.90, 0.86],
-      [1.04, 1.02, 0.98, 0.93, 0.88, 0.83],
-      [0.98, 0.96, 0.93, 0.89, 0.84, 0.79],
-      [0.92, 0.91, 0.88, 0.84, 0.80, 0.75],
-    ],
-    lightDirX: -0.65,
-    lightDirY: -0.55,
-    peakS: 0.24,
-    peakT: 0.26,
-    contrastSpan: 0.26,
+function analyzeScenePhotometrics(sceneImg: HTMLImageElement, cfg: CalibratedSceneConfig): ScenePhotometrics {
+  const fallback: ScenePhotometrics = {
+    wpR: 235, wpG: 233, wpB: 230,
+    bpR: 3, bpG: 3, bpB: 4,
+    directionalGrid: Array.from({ length: 6 }, () => Array(10).fill(1)),
+    lightDirX: 0, lightDirY: 0, lightConfidence: 0,
+    peakS: 0.5, peakT: 0.5, contrastSpan: 0,
+    reflectionStrength: 0.003, grainStd: 0.9, softnessPx: 0.45,
   };
-
   try {
-    const AW = 192;
-    const AH = 192;
-    const c = document.createElement('canvas');
-    c.width = AW;
-    c.height = AH;
-    const ctx = c.getContext('2d');
-    if (!ctx) return defaultProfile;
-
-    ctx.drawImage(sceneImg, 0, 0, AW, AH);
-    const imgData = ctx.getImageData(0, 0, AW, AH).data;
-
-    const tl: [number, number] = [cfg.tl[0] * AW, cfg.tl[1] * AH];
-    const tr: [number, number] = [cfg.tr[0] * AW, cfg.tr[1] * AH];
-    const br: [number, number] = [cfg.br[0] * AW, cfg.br[1] * AH];
-    const bl: [number, number] = [cfg.bl[0] * AW, cfg.bl[1] * AH];
-    const project = computeUnitSquareHomography(tl, tr, br, bl);
-
-    const samplePixel = (x: number, y: number): [number, number, number, number] => {
-      const ix = Math.max(0, Math.min(AW - 1, Math.round(x)));
-      const iy = Math.max(0, Math.min(AH - 1, Math.round(y)));
-      const idx = (iy * AW + ix) * 4;
-      const r = imgData[idx];
-      const g = imgData[idx + 1];
-      const b = imgData[idx + 2];
-      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      return [r, g, b, lum];
-    };
-
-    // 1. Sample interior of the card AND surrounding peripheral background on a 6x4 grid
-    const gridRows = 4;
-    const gridCols = 6;
-    const cardSamples: Array<[number, number, number, number]> = [];
-    const cellCombinedLums: number[][] = [];
-
-    for (let gr = 0; gr < gridRows; gr++) {
-      const rowLums: number[] = [];
-      for (let gc = 0; gc < gridCols; gc++) {
-        const innerSamples: Array<[number, number, number, number]> = [];
-        const outerSamples: Array<[number, number, number, number]> = [];
-
-        for (let sy = 0; sy < 5; sy++) {
-          for (let sx = 0; sx < 5; sx++) {
-            const uNorm = (gc + (sx + 0.5) / 5) / gridCols;
-            const vNorm = (gr + (sy + 0.5) / 5) / gridRows;
-
-            // Interior card point
-            const sIn = 0.04 + uNorm * 0.92;
-            const tIn = 0.04 + vNorm * 0.92;
-            const [pxIn, pyIn] = project(sIn, tIn);
-            const spIn = samplePixel(pxIn, pyIn);
-            innerSamples.push(spIn);
-            cardSamples.push(spIn);
-
-            // Surrounding background point just outside the card edge in the same direction
-            const sOut = -0.16 + uNorm * 1.32;
-            const tOut = -0.16 + vNorm * 1.32;
-            const [pxOut, pyOut] = project(sOut, tOut);
-            outerSamples.push(samplePixel(pxOut, pyOut));
-          }
-        }
-
-        innerSamples.sort((a, b) => a[3] - b[3]);
-        outerSamples.sort((a, b) => a[3] - b[3]);
-
-        // 84th percentile of inner card cell (captures local PVC illumination)
-        const inP84 = innerSamples[Math.min(innerSamples.length - 1, Math.floor(innerSamples.length * 0.84))][3];
-        // 75th percentile of outer environment cell (captures adjacent finger/denim brightness falloff)
-        const outP75 = outerSamples[Math.min(outerSamples.length - 1, Math.floor(outerSamples.length * 0.75))][3];
-
-        // Blend inner card lighting with surrounding background lighting variation so the card
-        // reflects the same directional falloff as the fingers and denim
-        rowLums.push(inP84 * 0.58 + outP75 * 0.42);
-      }
-      cellCombinedLums.push(rowLums);
-    }
-
-    // 2. Sample ambient environment ring outside the card quad
-    const envSamples: Array<[number, number, number, number]> = [];
-    const ringOffsets = [-0.22, -0.11, 1.11, 1.22];
-    for (let i = 0; i <= 20; i++) {
-      const u = i / 20;
-      for (const off of ringOffsets) {
-        const [x1, y1] = project(u, off);
-        envSamples.push(samplePixel(x1, y1));
-        const [x2, y2] = project(off, u);
-        envSamples.push(samplePixel(x2, y2));
-      }
-    }
-    for (let y = 8; y < AH; y += 16) {
-      for (let x = 8; x < AW; x += 16) {
-        envSamples.push(samplePixel(x, y));
-      }
-    }
-
-    cardSamples.sort((a, b) => a[3] - b[3]);
-    envSamples.sort((a, b) => a[3] - b[3]);
-
-    // Average 78th to 92nd percentile of card samples for the photographed card's white point
-    const cStart = Math.floor(cardSamples.length * 0.78);
-    const cEnd = Math.max(cStart + 1, Math.floor(cardSamples.length * 0.92));
-    let cR = 0, cG = 0, cB = 0, cLum = 0;
-    for (let i = cStart; i < cEnd; i++) {
-      cR += cardSamples[i][0];
-      cG += cardSamples[i][1];
-      cB += cardSamples[i][2];
-      cLum += cardSamples[i][3];
-    }
-    const cCount = cEnd - cStart;
-    cR /= cCount;
-    cG /= cCount;
-    cB /= cCount;
-    cLum /= cCount;
-
-    // Average 75th to 90th percentile of environment samples for scene ambient light
-    const eStart = Math.floor(envSamples.length * 0.75);
-    const eEnd = Math.max(eStart + 1, Math.floor(envSamples.length * 0.90));
-    let eR = 0, eG = 0, eB = 0;
-    for (let i = eStart; i < eEnd; i++) {
-      eR += envSamples[i][0];
-      eG += envSamples[i][1];
-      eB += envSamples[i][2];
-    }
-    const eCount = eEnd - eStart;
-    eR /= eCount;
-    eG /= eCount;
-    eB /= eCount;
-
-    const cardWeight = cLum > 140 ? 0.68 : 0.30;
-    const envWeight = 1 - cardWeight;
-
-    const rawWpR = cR * cardWeight + eR * envWeight;
-    const rawWpG = cG * cardWeight + eG * envWeight;
-    const rawWpB = cB * cardWeight + eB * envWeight;
-
-    // Preserve the scene's color temperature/tint cast while keeping white point in a natural photographic range [174..234]
-    const rawWpLum = Math.max(1, 0.299 * rawWpR + 0.587 * rawWpG + 0.114 * rawWpB);
-    const targetWpLum = Math.max(176, Math.min(232, rawWpLum * 0.94));
-    const wpScale = targetWpLum / rawWpLum;
-
-    const wpR = Math.max(166, Math.min(238, Math.round(rawWpR * wpScale)));
-    const wpG = Math.max(166, Math.min(238, Math.round(rawWpG * wpScale)));
-    const wpB = Math.max(166, Math.min(238, Math.round(rawWpB * wpScale)));
-
-    // Compute scene black point (shadow floor) and ambient shadow tint (e.g. denim blue or warm shadow)
-    const bStart = Math.floor(envSamples.length * 0.05);
-    const bEnd = Math.max(bStart + 1, Math.floor(envSamples.length * 0.18));
-    let sR = 0, sG = 0, sB = 0;
-    for (let i = bStart; i < bEnd; i++) {
-      sR += envSamples[i][0];
-      sG += envSamples[i][1];
-      sB += envSamples[i][2];
-    }
-    const bCount = bEnd - bStart;
-    sR /= bCount;
-    sG /= bCount;
-    sB /= bCount;
-
-    const bpR = Math.max(10, Math.min(26, Math.round(sR * 0.44 + 8)));
-    const bpG = Math.max(10, Math.min(26, Math.round(sG * 0.44 + 8)));
-    const bpB = Math.max(10, Math.min(28, Math.round(sB * 0.44 + 9)));
-
-    const shadowTintR = Math.max(12, Math.min(48, Math.round(sR)));
-    const shadowTintG = Math.max(12, Math.min(48, Math.round(sG)));
-    const shadowTintB = Math.max(12, Math.min(54, Math.round(sB)));
-
-    // Compute directional illumination grid with realistic dynamic contrast matching fingers/denim
-    const flatCells = cellCombinedLums.flat().slice().sort((a, b) => a - b);
-    const refLow = Math.max(25, flatCells[1] || 95);
-    const refHigh = Math.max(refLow + 20, flatCells[flatCells.length - 2] || 205);
-    const rawSpan = Math.max(0.16, Math.min(0.45, (refHigh - refLow) / refHigh));
-    // Ensure a meaningful directional brightness gradient (at least ~22% falloff across the card)
-    const contrastSpan = Math.max(0.22, Math.min(0.36, rawSpan * 1.15));
-
-    let weightedS = 0;
-    let weightedT = 0;
-    let weightSum = 0;
-    let gradX = 0;
-    let gradY = 0;
-
-    const directionalGrid = cellCombinedLums.map((row, rIdx) =>
-      row.map((val, cIdx) => {
-        const sNorm = (cIdx + 0.5) / gridCols;
-        const tNorm = (rIdx + 0.5) / gridRows;
-        const normPos = Math.max(0, Math.min(1, (val - refLow) / Math.max(1, refHigh - refLow)));
-
-        const w = Math.pow(normPos, 2) + 0.05;
-        weightedS += sNorm * w;
-        weightedT += tNorm * w;
-        weightSum += w;
-
-        gradX += (sNorm - 0.5) * (normPos - 0.5);
-        gradY += (tNorm - 0.5) * (normPos - 0.5);
-
-        // Map [0..1] relative brightness into [1.06 - contrastSpan .. 1.06]
-        const mult = 1.06 - contrastSpan * (1 - normPos);
-        return Math.max(0.64, Math.min(1.08, mult));
-      })
+    const nativeWidth = sceneImg.naturalWidth || sceneImg.width || 1;
+    const nativeHeight = sceneImg.naturalHeight || sceneImg.height || 1;
+    const analysisScale = Math.min(1, 480 / Math.max(nativeWidth, nativeHeight));
+    const width = Math.max(1, Math.round(nativeWidth * analysisScale));
+    const height = Math.max(1, Math.round(nativeHeight * analysisScale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return fallback;
+    ctx.drawImage(sceneImg, 0, 0, width, height);
+    const data = ctx.getImageData(0, 0, width, height).data;
+    const { project } = cardProjection(
+      [cfg.tl[0] * width, cfg.tl[1] * height], [cfg.tr[0] * width, cfg.tr[1] * height],
+      [cfg.br[0] * width, cfg.br[1] * height], [cfg.bl[0] * width, cfg.bl[1] * height]
     );
+    type Pixel = { r: number; g: number; b: number; lum: number; x: number; y: number };
+    const pixelAt = (x: number, y: number): Pixel => {
+      const ix = clamp(Math.round(x), 0, width - 1), iy = clamp(Math.round(y), 0, height - 1);
+      const index = (iy * width + ix) * 4;
+      const r = data[index], g = data[index + 1], b = data[index + 2];
+      return { r, g, b, lum: luminance(r, g, b), x: ix, y: iy };
+    };
+    const rows = 6, columns = 10;
+    const cells: Array<{ s: number; t: number; pixels: Pixel[] }> = [];
+    const cardPixels: Pixel[] = [];
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        const pixels: Pixel[] = [];
+        for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) {
+          const s = 0.035 + (column + (x + 0.5) / 7) / columns * 0.93;
+          const t = 0.045 + (row + (y + 0.5) / 7) / rows * 0.91;
+          const [px, py] = project(s, t);
+          if (px < 1 || py < 1 || px >= width - 1 || py >= height - 1) continue;
+          const nx = px / width, ny = py / height;
+          if (cfg.foregroundPolygons?.some(poly => pointInPolygon(nx, ny, poly.points))) continue;
+          if (cfg.slotPunch && nx >= cfg.slotPunch.u1 && nx <= cfg.slotPunch.u2 && ny >= cfg.slotPunch.v1 && ny <= cfg.slotPunch.v2) continue;
+          const pixel = pixelAt(px, py);
+          pixels.push(pixel); cardPixels.push(pixel);
+        }
+        cells.push({ s: (column + 0.5) / columns, t: (row + 0.5) / rows, pixels });
+      }
+    }
+    if (cardPixels.length < 50) return fallback;
+    const neutral = (p: Pixel) => p.lum > 45 && (Math.max(p.r, p.g, p.b) - Math.min(p.r, p.g, p.b)) / Math.max(1, p.lum) < 0.3;
+    const neutrals = cardPixels.filter(neutral).sort((a, b) => a.lum - b.lum);
+    const pool = neutrals.length > 30 ? neutrals : cardPixels.slice().sort((a, b) => a.lum - b.lum);
+    const whites = pool.slice(Math.floor(pool.length * 0.76), Math.max(1, Math.floor(pool.length * 0.94)));
+    const average = (key: 'r' | 'g' | 'b' | 'lum') => whites.reduce((sum, pixel) => sum + pixel[key], 0) / Math.max(1, whites.length);
+    const refLuma = Math.max(1, average('lum'));
+    const chroma = [average('r'), average('g'), average('b')].map(channel => clamp(channel / refLuma, 0.88, 1.12));
+    const sameSubstrate = (p: Pixel) => p.lum > refLuma * 0.46 && p.lum > 30 &&
+      Math.abs(p.r / p.lum - chroma[0]) + Math.abs(p.g / p.lum - chroma[1]) + Math.abs(p.b / p.lum - chroma[2]) < 0.24;
+    const lightSamples: LightSample[] = [];
+    for (const cell of cells) {
+      const candidates = cell.pixels.filter(sameSubstrate).sort((a, b) => a.lum - b.lum);
+      if (candidates.length < 6) continue;
+      const bright = candidates.slice(Math.floor(candidates.length * 0.7), Math.max(1, Math.ceil(candidates.length * 0.94)));
+      const value = bright.reduce((sum, pixel) => sum + pixel.lum, 0) / bright.length;
+      if (value < refLuma * 0.58) continue;
+      lightSamples.push({ s: cell.s, t: cell.t, value, weight: Math.min(1, candidates.length / 25) });
+    }
+    const plane = fitLightPlane(lightSamples, refLuma);
+    // An imbalanced print (e.g. a white footer on a dark card) provides
+    // little evidence for extrapolating exposure to the opposite edge.
+    const center = clamp(plane[0], Math.max(70, refLuma * 0.8), Math.min(253, Math.max(90, refLuma * 1.12)));
+    const coverage = clamp(lightSamples.reduce((sum, sample) => sum + sample.weight, 0) / (rows * columns * 0.55), 0, 1);
+    const confidence = 0.28 + coverage * 0.72;
+    plane[1] *= confidence;
+    plane[2] *= confidence;
+    const reliable = lightSamples.filter(sample => Math.abs(sample.value - (plane[0] + plane[1] * (sample.s - 0.5) + plane[2] * (sample.t - 0.5))) < center * 0.12);
+    const directionalGrid = Array.from({ length: rows }, (_, row) => Array.from({ length: columns }, (_, column) => {
+      const s = (column + 0.5) / columns, t = (row + 0.5) / rows;
+      const fitted = plane[0] + plane[1] * (s - 0.5) + plane[2] * (t - 0.5);
+      let residual = 0, weights = 0;
+      for (const sample of reliable) {
+        const distance = Math.pow((sample.s - s) * columns / 1.7, 2) + Math.pow((sample.t - t) * rows / 1.7, 2);
+        const weight = Math.exp(-distance / 2) * sample.weight;
+        residual += (sample.value - plane[0] - plane[1] * (sample.s - 0.5) - plane[2] * (sample.t - 0.5)) * weight;
+        weights += weight;
+      }
+      const localWhite = clamp(fitted + (weights > 0 ? residual / weights * 0.5 : 0), center * 0.68, Math.min(255, center * 1.26));
+      return clamp(srgbToLinear(localWhite) / Math.max(0.02, srgbToLinear(center)), 0.45, 1.65);
+    }));
+    const span = clamp(Math.hypot(plane[1], plane[2]) / center, 0, 0.5);
+    const lightConfidence = clamp(span / 0.18, 0, 1) * coverage;
+    const directionLength = Math.hypot(plane[1], plane[2]);
+    const lightDirX = directionLength > 0.5 ? plane[1] / directionLength : 0;
+    const lightDirY = directionLength > 0.5 ? plane[2] / directionLength : 0;
 
-    const peakS = weightSum > 0 ? Math.max(0.08, Math.min(0.92, weightedS / weightSum)) : 0.25;
-    const peakT = weightSum > 0 ? Math.max(0.08, Math.min(0.92, weightedT / weightSum)) : 0.25;
-
-    const gradLen = Math.hypot(gradX, gradY);
-    const lightDirX = gradLen > 1e-3 ? gradX / gradLen : -0.65;
-    const lightDirY = gradLen > 1e-3 ? gradY / gradLen : -0.55;
-
-    const gamma = targetWpLum < 205 ? 1.08 : 1.04;
-    const saturation = targetWpLum < 205 ? 0.88 : 0.91;
-
+    // Estimate camera noise only in flat neutral patches, rejecting text and image edges.
+    const noiseResiduals: number[] = [];
+    for (const pixel of cardPixels.filter(sameSubstrate)) {
+      if (pixel.x < 1 || pixel.y < 1 || pixel.x >= width - 1 || pixel.y >= height - 1) continue;
+      const neighbors = [pixelAt(pixel.x - 1, pixel.y).lum, pixelAt(pixel.x + 1, pixel.y).lum, pixelAt(pixel.x, pixel.y - 1).lum, pixelAt(pixel.x, pixel.y + 1).lum];
+      if (Math.max(pixel.lum, ...neighbors) - Math.min(pixel.lum, ...neighbors) > 10) continue;
+      noiseResiduals.push(Math.abs(pixel.lum - neighbors.reduce((a, b) => a + b, 0) / 4));
+    }
+    noiseResiduals.sort((a, b) => a - b);
+    const mad = noiseResiduals[Math.floor(noiseResiduals.length * 0.5)] || 0;
+    const grainStd = clamp(mad * 1.326 * Math.sqrt(Math.min(3, 1 / analysisScale)) * 0.85 + 0.45, 0.85, 2.2);
+    const dark = cardPixels.slice().sort((a, b) => a.lum - b.lum);
+    const ink = dark[Math.floor(dark.length * 0.04)];
+    const blackFloor = clamp(ink.lum * 0.52, 12, cfg.hasPlasticSleeve ? 43 : 32);
+    const glint = pool[Math.floor(pool.length * 0.98)]?.lum || refLuma;
+    const reflectionStrength = (cfg.hasPlasticSleeve ? 0.013 : 0.004) + clamp((glint - refLuma) / Math.max(1, refLuma), 0, 0.3) * 0.025;
     return {
-      wpR,
-      wpG,
-      wpB,
-      bpR,
-      bpG,
-      bpB,
-      shadowTintR,
-      shadowTintG,
-      shadowTintB,
-      gamma,
-      saturation,
-      directionalGrid,
-      lightDirX,
-      lightDirY,
-      peakS,
-      peakT,
-      contrastSpan,
+      wpR: clamp(center * chroma[0], 50, 254), wpG: clamp(center * chroma[1], 50, 254), wpB: clamp(center * chroma[2], 50, 254),
+      bpR: blackFloor, bpG: blackFloor, bpB: blackFloor,
+      directionalGrid, lightDirX, lightDirY, lightConfidence,
+      peakS: clamp(0.5 + lightDirX * lightConfidence * 0.4, 0.1, 0.9),
+      peakT: clamp(0.5 + lightDirY * lightConfidence * 0.4, 0.1, 0.9),
+      contrastSpan: span, reflectionStrength, grainStd, softnessPx: clamp(0.38 + grainStd * 0.075, 0.43, 0.58),
     };
   } catch {
-    return defaultProfile;
+    return fallback;
   }
 }
 
-/**
- * Prepares a rounded-corner version of the captured live ID card and grades its
- * exposure, white point, black point, color temperature, multi-zone directional shading,
- * anisotropic semi-matte PVC surface reflection (visible on both light and dark card areas),
- * and realistic die-cut PVC edge bevel & micro-wear.
- */
-function prepareRoundedCardCanvas(
-  cardCanvas: HTMLCanvasElement,
-  cornerRadiusRatio: number = 0.046,
-  photometrics?: ScenePhotometrics,
-  blendStrength: number = 1.0
-): { canvas: HTMLCanvasElement; edgeColor: string } {
-  const w = cardCanvas.width;
-  const h = cardCanvas.height;
-  const out = document.createElement('canvas');
-  out.width = w;
-  out.height = h;
-  const ctx = out.getContext('2d')!;
+/** Convert a light direction on the card plane to the image axes before casting shadows. */
+function projectLightDirection(project: (s: number, t: number) => [number, number], profile: ScenePhotometrics): [number, number] {
+  const [cx, cy] = project(0.5, 0.5);
+  const [sx, sy] = project(0.51, 0.5), [tx, ty] = project(0.5, 0.51);
+  const sLength = Math.hypot(sx - cx, sy - cy) || 1, tLength = Math.hypot(tx - cx, ty - cy) || 1;
+  const dx = (sx - cx) / sLength * profile.lightDirX + (tx - cx) / tLength * profile.lightDirY;
+  const dy = (sy - cy) / sLength * profile.lightDirX + (ty - cy) / tLength * profile.lightDirY;
+  const length = Math.hypot(dx, dy);
+  return length > 0.001 ? [dx / length, dy / length] : [0, 0];
+}
 
-  const radius = Math.round(w * cornerRadiusRatio);
+// Broad light/shadow features in the original photo, traced independently of
+// its artwork (sun through a window, a sleeve lip, or a hard cast shadow).
+interface SurfacePatch {
+  path: string;
+  blur: number;
+  opacity: number;
+  color?: string;
+}
+
+const toLinear = Float32Array.from({ length: 256 }, (_, i) => srgbToLinear(i));
+const toByte = Float32Array.from({ length: 8193 }, (_, i) => linearToSrgb(i / 8192));
+const encode = (light: number) => toByte[clamp(Math.round(light * 8192), 0, 8192)];
+
+function prepareTexture(card: HTMLCanvasElement, targetWidth: number, targetHeight: number, softness: number) {
+  // Downsample once with the browser's area filter before projecting. This
+  // prevents aliasing of fine print when the insert occupies a small area.
+  const texture = document.createElement('canvas');
+  const w = texture.width = Math.max(2, Math.min(card.width, Math.ceil(targetWidth * 1.32)));
+  const h = texture.height = Math.max(2, Math.min(card.height, Math.ceil(targetHeight * 1.32)));
+  const ctx = texture.getContext('2d', { willReadFrequently: true })!;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, w, h);
+  if (softness > 0) ctx.filter = `blur(${(softness * w / Math.max(1, targetWidth)).toFixed(2)}px)`;
+  ctx.drawImage(card, 0, 0, w, h);
+  return ctx.getImageData(0, 0, w, h);
+}
+
+interface Insert {
+  left: number;
+  top: number;
+  surface: ImageData;
+}
+
+function renderCardSurface(
+  ctx: CanvasRenderingContext2D, card: HTMLCanvasElement, cfg: CalibratedSceneConfig,
+  profile: ScenePhotometrics, strength: number
+): Insert {
+  const { width, height } = ctx.canvas;
+  const corners: Point2D[] = [cfg.tl, cfg.tr, cfg.br, cfg.bl].map(([x, y]) => [x * width, y * height]);
+  const [tl, tr, br, bl] = corners;
+  const { project, inverse } = cardProjection(tl, tr, br, bl);
+  const [lx, ly] = projectLightDirection(project, profile);
+  const distance = (a: Point2D, b: Point2D) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const cardWidth = Math.max(1, (distance(tl, tr) + distance(bl, br)) / 2);
+  const cardHeight = Math.max(1, (distance(tl, bl) + distance(tr, br)) / 2);
+  const expand = Math.max(0.65, cardWidth * (cfg.maskExpand ?? 0.0015));
+  const pad = Math.ceil(expand + 7);
+  const left = clamp(Math.floor(Math.min(...corners.map(p => p[0]))) - pad, 0, width - 1);
+  const top = clamp(Math.floor(Math.min(...corners.map(p => p[1]))) - pad, 0, height - 1);
+  const right = clamp(Math.ceil(Math.max(...corners.map(p => p[0]))) + pad, left + 1, width);
+  const bottom = clamp(Math.ceil(Math.max(...corners.map(p => p[1]))) + pad, top + 1, height);
+  const surface = ctx.createImageData(right - left, bottom - top);
+  const { data, width: stride } = surface;
+  const material = cfg.hasPlasticSleeve ? 1 : 0;
+  const amount = Math.min(strength, 1.2);
+  const softness = cfg.softnessPx ?? (profile.softnessPx + material * 0.1);
+  const texture = prepareTexture(card, cardWidth, cardHeight, softness * amount);
+  const { width: sw, height: sh, data: pixels } = texture;
+  const radius = Math.min((cfg.cornerRadius ?? 0.04) * cardWidth, cardHeight * 0.3);
+  // Estimate each channel of the white point independently. Bound Deep in
+  // low light to avoid crushed ink and use a modest roll-off on bright whites.
+  const match = strength <= 1 ? strength : 1 + 0.22 * (strength - 1);
+  const exposure = 1 - (0.055 + 0.10 * clamp((profile.wpG - 150) / 100, 0, 1)) * amount;
+  const white = (channel: number) => (1 + (srgbToLinear(channel) - 1) * match) * exposure;
+  const wr = white(profile.wpR) * (1 + amount * 0.008);
+  const wg = white(profile.wpG);
+  const wb = white(profile.wpB) * (1 - amount * 0.023);
+  const blackR = srgbToLinear(profile.bpR) * amount;
+  const blackG = srgbToLinear(profile.bpG) * amount;
+  const blackB = srgbToLinear(profile.bpB) * amount;
+  const desaturate = (0.065 + 0.04 * material) * amount;
+  const reflection = profile.reflectionStrength * amount;
+  const contact = cfg.surfaceContact ? (cfg.hasPlasticSleeve ? 0.11 : 0.23) * amount : 0;
+  const grain = (profile.grainStd + 0.65) * amount;
+  const variation = (cfg.lightingBlend ?? 0.14) * amount;
+  const rimSize = clamp(cardWidth * 0.0022, 0.95, 2.7);
+  const edgeSoftness = 1.1 + 1.55 * softness;
+  // Duplicate the last grid row and column once. This lets all four lighting
+  // samples use the same offsets, including along the card's outer edges.
+  const { directionalGrid, peakS, peakT, lightConfidence } = profile;
+  const cols = directionalGrid[0].length, rows = directionalGrid.length;
+  const grid = new Float64Array((cols + 1) * (rows + 1));
+  for (let y = 0; y <= rows; y++) {
+    const row = directionalGrid[Math.min(y, rows - 1)];
+    grid.set(row, y * (cols + 1));
+    grid[y * (cols + 1) + cols] = row[cols - 1];
+  }
+  let seed = 0x35249b37;
+
+  // Inverse-map each covered output pixel once. Increment homogeneous
+  // coordinates along the scanline, without triangle seams or subsampled UVs.
+  const [a,b,c,d,e,f,g,h,k] = inverse;
+  for (let y = top; y < bottom; y++) {
+    let u = a * (left + 0.5) + b * (y + 0.5) + c;
+    let v = d * (left + 0.5) + e * (y + 0.5) + f;
+    let z = g * (left + 0.5) + h * (y + 0.5) + k;
+    let i = (y - top) * stride * 4;
+    for (let x = left; x < right; x++, u += a, v += d, z += g, i += 4) {
+      const s = u / z, t = v / z;
+      const edgeX = Math.min(s, 1 - s) * cardWidth + expand;
+      const edgeY = Math.min(t, 1 - t) * cardHeight + expand;
+      let edge = Math.min(edgeX, edgeY);
+      if (edgeX < radius && edgeY < radius) {
+        edge = radius - Math.sqrt((edgeX - radius) ** 2 + (edgeY - radius) ** 2);
+      }
+      const alpha = clamp(0.5 + edge / edgeSoftness, 0, 1);
+      // Retain the photo's wider cast shadow. The thin contact darkening
+      // only belongs on a surface or inside a sleeve, never on a hand.
+      if (!alpha) {
+        if (contact && edge > -6) data[i + 3] = 255 * contact * (1 + edge / 6) ** 3;
+        continue;
+      }
+
+      const tx = clamp(s * sw - 0.5, 0, sw - 1.00001);
+      const ty = clamp(t * sh - 0.5, 0, sh - 1.00001);
+      const x0 = Math.floor(tx), y0 = Math.floor(ty);
+      const fx = tx - x0, fy = ty - y0;
+      const p = 4 * (y0 * sw + x0), q = p + 4 * sw;
+      const p0 = (1 - fx) * (1 - fy), p1 = fx * (1 - fy);
+      const q0 = (1 - fx) * fy, q1 = fx * fy;
+      const r = toLinear[Math.round(pixels[p] * p0 + pixels[p+4] * p1 + pixels[q] * q0 + pixels[q+4] * q1)];
+      const green = toLinear[Math.round(pixels[p+1] * p0 + pixels[p+5] * p1 + pixels[q+1] * q0 + pixels[q+5] * q1)];
+      const blue = toLinear[Math.round(pixels[p+2] * p0 + pixels[p+6] * p1 + pixels[q+2] * q0 + pixels[q+6] * q1)];
+      const luma = luminance(r, green, blue);
+      const gx = clamp(s * cols - 0.5, 0, cols - 1), gy = clamp(t * rows - 0.5, 0, rows - 1);
+      const ix = Math.floor(gx), iy = Math.floor(gy);
+      const dx = gx - ix, dy = gy - iy;
+      const j = iy * (cols + 1) + ix, next = j + cols + 1;
+      const illum = (grid[j] * (1 - dx) + grid[j + 1] * dx) * (1 - dy)
+        + (grid[next] * (1 - dx) + grid[next + 1] * dx) * dy;
+      let diffuse = clamp(1 + (illum - 1) * strength, 0.36, 1.7);
+      const falloff = (s - peakS) ** 2 + (t - peakT) ** 2;
+      let sheen = reflection / (1 + 6 * falloff);
+      // Low contrast, nonrepeating surface variation follows card coordinates.
+      const finish = (s - 0.39) * (t - 0.58);
+      diffuse *= 1 + variation * (finish - 0.03);
+      sheen += variation * 0.025 * (1 - t);
+      if (edge < rimSize && strength > 0) {
+        const alignment = edgeX < edgeY ? (s < 0.5 ? -lx : lx) : (t < 0.5 ? -ly : ly);
+        const rim = clamp(1 - edge / rimSize, 0, 1) * amount;
+        diffuse *= 1 - (0.11 - alignment * lightConfidence * 0.08) * rim;
+        sheen += rim * (0.025 + 0.05 * (seed & 255) / 255 + 0.06 * Math.max(0, alignment) * lightConfidence);
+      }
+      const ambient = diffuse * luma * desaturate + sheen;
+      const ink = diffuse * (1 - desaturate);
+      seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+      const noise = ((seed >>> 16) + (seed & 65535) - 65535) * (2.44949 / 65535) * grain;
+      data[i] = encode(blackR + (wr - blackR) * (ambient + r * ink)) + noise;
+      data[i+1] = encode(blackG + (wg - blackG) * (ambient + green * ink)) + noise;
+      data[i+2] = encode(blackB + (wb - blackB) * (ambient + blue * ink)) + noise;
+      data[i+3] = 255 * alpha;
+    }
+  }
+  return { surface, left, top };
+}
+
+function applySurfacePatches(insert: Insert, patches: SurfacePatch[], scale: number, strength: number) {
+  const { surface, left, top } = insert;
+  const canvas = document.createElement('canvas');
+  canvas.width = surface.width; canvas.height = surface.height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  // Avoid hard-edged patches on browsers without canvas blur support.
+  if (!('filter' in ctx) || typeof Path2D === 'undefined') return;
+  ctx.putImageData(surface, 0, 0);
+  ctx.setTransform(scale, 0, 0, scale, -left, -top);
+  ctx.globalCompositeOperation = 'source-atop';
+  for (const patch of patches) {
+    ctx.globalAlpha = Math.min(1, patch.opacity * strength);
+    ctx.fillStyle = patch.color || '#18171e';
+    ctx.filter = `blur(${(patch.blur * scale).toFixed(2)}px)`;
+    ctx.fill(new Path2D(patch.path));
+  }
+  insert.surface = ctx.getImageData(0, 0, canvas.width, canvas.height);
+}
+
+function restoreSlot(ctx: CanvasRenderingContext2D, scene: HTMLImageElement, slot: NonNullable<CalibratedSceneConfig['slotPunch']>) {
+  const {width, height} = ctx.canvas;
+  const w = (slot.u2 - slot.u1) * width, h = (slot.v2 - slot.v1) * height;
+  const radius = Math.min(w,h) / 2;
   ctx.save();
   ctx.beginPath();
-  ctx.roundRect(0, 0, w, h, radius);
-  ctx.closePath();
+  ctx.translate((slot.u1 + slot.u2) * width / 2, (slot.v1 + slot.v2) * height / 2);
+  ctx.rotate((slot.angle ?? 0) * Math.PI / 180);
+  ctx.roundRect(-w / 2, -h / 2, w, h, radius);
+  ctx.resetTransform();
   ctx.clip();
-
-  // 1. Apply subtle optical lens softness & slight desaturation so vector DOM capture matches real camera lens MTF
-  const sat = photometrics ? 1 - (1 - photometrics.saturation) * blendStrength : 0.92;
-  const blurPx = Math.max(0.38, Math.min(0.68, w * 0.00048)) * blendStrength;
-  try {
-    ctx.filter = `blur(${blurPx.toFixed(2)}px) saturate(${sat.toFixed(3)})`;
-  } catch {
-    // fallback if filter unsupported
-  }
-  ctx.drawImage(cardCanvas, 0, 0, w, h);
-  ctx.filter = 'none';
-
-  // 2. Apply smooth 2D spatial directional shading map + semi-matte PVC specular response in card space
-  if (photometrics && blendStrength > 0) {
-    const grid = photometrics.directionalGrid;
-    const gRows = grid.length;
-    const gCols = grid[0].length;
-    const effStrength = Math.min(1.35, blendStrength);
-
-    // 2A. Multiplicative Diffuse Illumination Map (darkens shadow zones to match denim/finger falloff)
-    const tinyC = document.createElement('canvas');
-    tinyC.width = gCols;
-    tinyC.height = gRows;
-    const tCtx = tinyC.getContext('2d');
-    if (tCtx) {
-      const tImg = tCtx.createImageData(gCols, gRows);
-      for (let r = 0; r < gRows; r++) {
-        for (let c = 0; c < gCols; c++) {
-          const cellMult = grid[r][c];
-          const mult = 1 - (1 - cellMult) * effStrength;
-          const shadowFactor = Math.max(0, Math.min(1, (0.98 - cellMult) * 2.2)) * effStrength;
-
-          // Subtly shift shadow cells toward the scene's ambient shadow tint (e.g. denim cool shadow or warm indoor shadow)
-          const baseV = Math.max(0, Math.min(255, Math.round(mult * 255)));
-          const tintShiftR = (photometrics.shadowTintR - 28) * 0.35 * shadowFactor;
-          const tintShiftG = (photometrics.shadowTintG - 28) * 0.35 * shadowFactor;
-          const tintShiftB = (photometrics.shadowTintB - 28) * 0.35 * shadowFactor;
-
-          const idx = (r * gCols + c) * 4;
-          tImg.data[idx] = Math.max(0, Math.min(255, Math.round(baseV + tintShiftR)));
-          tImg.data[idx + 1] = Math.max(0, Math.min(255, Math.round(baseV + tintShiftG)));
-          tImg.data[idx + 2] = Math.max(0, Math.min(255, Math.round(baseV + tintShiftB)));
-          tImg.data[idx + 3] = 255;
-        }
-      }
-      tCtx.putImageData(tImg, 0, 0);
-
-      const shadeC = document.createElement('canvas');
-      shadeC.width = 256;
-      shadeC.height = 160;
-      const sCtx = shadeC.getContext('2d');
-      if (sCtx) {
-        sCtx.imageSmoothingEnabled = true;
-        sCtx.imageSmoothingQuality = 'high';
-        try {
-          sCtx.filter = 'blur(20px)';
-        } catch {
-          // ignore
-        }
-        sCtx.drawImage(tinyC, -18, -18, 256 + 36, 160 + 36);
-        sCtx.filter = 'none';
-
-        ctx.save();
-        ctx.globalCompositeOperation = 'multiply';
-        ctx.drawImage(shadeC, 0, 0, w, h);
-        ctx.restore();
-      }
-    }
-
-    // 2B. Semi-Matte PVC Directional Surface Reflection (Screen + Soft-Light Lobe)
-    // Crucial for dark headers/cards (e.g. MILA UNIVERSITY) so dark PVC shows pronounced directional
-    // brightness variation matching the fingers and denim rather than looking flatly illuminated.
-    const peakX = photometrics.peakS * w;
-    const peakY = photometrics.peakT * h;
-    const outerRadius = Math.hypot(w, h) * 0.95;
-
-    ctx.save();
-    ctx.globalCompositeOperation = 'screen';
-    const sheenAlpha = Math.min(0.20, (0.09 + photometrics.contrastSpan * 0.22) * effStrength);
-    const radGrad = ctx.createRadialGradient(
-      peakX,
-      peakY,
-      w * 0.04,
-      peakX - photometrics.lightDirX * w * 0.25,
-      peakY - photometrics.lightDirY * h * 0.25,
-      outerRadius
-    );
-    radGrad.addColorStop(0, `rgba(${photometrics.wpR}, ${photometrics.wpG}, ${photometrics.wpB}, ${sheenAlpha.toFixed(3)})`);
-    radGrad.addColorStop(0.42, `rgba(${photometrics.wpR}, ${photometrics.wpG}, ${photometrics.wpB}, ${(sheenAlpha * 0.42).toFixed(3)})`);
-    radGrad.addColorStop(0.78, `rgba(${photometrics.wpR}, ${photometrics.wpG}, ${photometrics.wpB}, ${(sheenAlpha * 0.08).toFixed(3)})`);
-    radGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = radGrad;
-    ctx.fillRect(0, 0, w, h);
-    ctx.restore();
-
-    // Directional linear light-to-shadow gradient across the entire card plane
-    const l0x = w * (0.5 + photometrics.lightDirX * 0.55);
-    const l0y = h * (0.5 + photometrics.lightDirY * 0.55);
-    const l1x = w * (0.5 - photometrics.lightDirX * 0.55);
-    const l1y = h * (0.5 - photometrics.lightDirY * 0.55);
-
-    ctx.save();
-    ctx.globalCompositeOperation = 'soft-light';
-    const linGrad = ctx.createLinearGradient(l0x, l0y, l1x, l1y);
-    const hlAlpha = Math.min(0.26, 0.16 * effStrength);
-    const shAlpha = Math.min(0.32, 0.22 * effStrength);
-    linGrad.addColorStop(0, `rgba(${photometrics.wpR}, ${photometrics.wpG}, ${photometrics.wpB}, ${hlAlpha.toFixed(3)})`);
-    linGrad.addColorStop(0.48, 'rgba(128, 128, 128, 0)');
-    linGrad.addColorStop(1, `rgba(${photometrics.bpR}, ${photometrics.bpG}, ${photometrics.bpB}, ${shAlpha.toFixed(3)})`);
-    ctx.fillStyle = linGrad;
-    ctx.fillRect(0, 0, w, h);
-    ctx.restore();
-  }
-
-  // 3. Per-pixel Photometric Grading + Matte PVC Micro-Texture & Organic Edge Wear
-  if (photometrics && blendStrength > 0) {
-    try {
-      const imgData = ctx.getImageData(0, 0, w, h);
-      const d = imgData.data;
-
-      const s = Math.min(1.25, Math.max(0, blendStrength));
-      const wpR = 255 + (photometrics.wpR - 255) * s;
-      const wpG = 255 + (photometrics.wpG - 255) * s;
-      const wpB = 255 + (photometrics.wpB - 255) * s;
-
-      const bpR = photometrics.bpR * s;
-      const bpG = photometrics.bpG * s;
-      const bpB = photometrics.bpB * s;
-
-      const gamma = 1 + (photometrics.gamma - 1) * s;
-
-      const lutR = new Uint8Array(256);
-      const lutG = new Uint8Array(256);
-      const lutB = new Uint8Array(256);
-
-      for (let i = 0; i < 256; i++) {
-        const norm = i / 255;
-        const curved = Math.pow(norm, gamma);
-        const rolloff = curved - 0.038 * s * Math.pow(norm, 3.4);
-        const t = Math.max(0, Math.min(1, rolloff));
-
-        lutR[i] = Math.max(0, Math.min(255, Math.round(bpR + t * (wpR - bpR))));
-        lutG[i] = Math.max(0, Math.min(255, Math.round(bpG + t * (wpG - bpG))));
-        lutB[i] = Math.max(0, Math.min(255, Math.round(bpB + t * (wpB - bpB))));
-      }
-
-      let seed = 1337;
-      const grainAmp = 2.6 * Math.min(1.05, s);
-      const edgeBandPx = Math.max(4, Math.round(w * 0.008));
-
-      for (let y = 0; y < h; y++) {
-        const distY = Math.min(y, h - 1 - y);
-        for (let x = 0; x < w; x++) {
-          const i = (y * w + x) * 4;
-          if (d[i + 3] === 0) continue;
-
-          seed = (seed * 1664525 + 1013904223) | 0;
-          const r1 = ((seed >>> 16) & 255) / 127.5 - 1.0;
-          seed = (seed * 1664525 + 1013904223) | 0;
-          const r2 = ((seed >>> 16) & 255) / 255.0;
-
-          let noise = r1 * grainAmp;
-
-          // Subtle physical edge micro-wear & matte bevel texture in the outer edgeBandPx
-          // Replaces the overly clean digital border look with realistic die-cut PVC edge variation
-          const distX = Math.min(x, w - 1 - x);
-          const distEdge = Math.min(distX, distY);
-          if (distEdge < edgeBandPx) {
-            const edgeFactor = 1 - distEdge / edgeBandPx;
-            // Low-frequency spatial modulation along the perimeter for natural edge wear
-            const wave =
-              Math.sin(x * 0.07 + y * 0.05) * 0.5 +
-              Math.cos(x * 0.23 - y * 0.19) * 0.5;
-            const wearScuff = edgeFactor * (wave * 7.5 + (r2 - 0.42) * 9.0) * Math.min(1.0, s);
-            noise += wearScuff;
-          }
-
-          d[i] = Math.max(0, Math.min(255, lutR[d[i]] + noise));
-          d[i + 1] = Math.max(0, Math.min(255, lutG[d[i + 1]] + noise));
-          d[i + 2] = Math.max(0, Math.min(255, lutB[d[i + 2]] + noise));
-        }
-      }
-
-      ctx.putImageData(imgData, 0, 0);
-    } catch {
-      // Fallback if getImageData fails
-    }
-  }
-
-  // 4. Soften any built-in CSS template border around the outer perimeter so it doesn't look like a clean vector box
-  const edgeAoAlpha = 0.12 * Math.min(1.2, blendStrength);
-  if (edgeAoAlpha > 0.01) {
-    ctx.save();
-    ctx.strokeStyle = `rgba(16, 14, 12, ${edgeAoAlpha.toFixed(3)})`;
-    ctx.lineWidth = Math.max(3, w * 0.008);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  ctx.restore();
-
-  // Sample average graded edge color from `out`
-  const rimR = photometrics ? photometrics.wpR : 220;
-  const rimG = photometrics ? photometrics.wpG : 218;
-  const rimB = photometrics ? photometrics.wpB : 214;
-  let rSum = rimR, gSum = rimG, bSum = rimB;
-  try {
-    const sampleC = document.createElement('canvas');
-    sampleC.width = 16;
-    sampleC.height = 16;
-    const sCtx = sampleC.getContext('2d');
-    if (sCtx) {
-      sCtx.drawImage(out, 0, 0, 16, 16);
-      const d = sCtx.getImageData(0, 0, 16, 16).data;
-      let r = 0, g = 0, b = 0, count = 0;
-      for (let i = 0; i < 16; i++) {
-        const idxTop = i * 4;
-        const idxBot = ((15 * 16) + i) * 4;
-        r += d[idxTop] + d[idxBot];
-        g += d[idxTop + 1] + d[idxBot + 1];
-        b += d[idxTop + 2] + d[idxBot + 2];
-        count += 2;
-      }
-      rSum = Math.round(r / count);
-      gSum = Math.round(g / count);
-      bSum = Math.round(b / count);
-    }
-  } catch {
-    // default graded edge
-  }
-  const edgeColor = `rgb(${rSum}, ${gSum}, ${bSum})`;
-
-  return { canvas: out, edgeColor };
-}
-
-/**
- * Traces a smooth rounded quadrilateral path on a 2D canvas given 4 perspective corners.
- */
-function traceRoundedPerspectiveQuad(
-  ctx: CanvasRenderingContext2D,
-  project: (s: number, t: number) => [number, number],
-  sMin: number,
-  tMin: number,
-  sMax: number,
-  tMax: number,
-  cornerRadiusRatio: number
-) {
-  const pts = sampleRoundedPerspectivePerimeter(project, sMin, tMin, sMax, tMax, cornerRadiusRatio);
-  ctx.beginPath();
-  for (let i = 0; i < pts.length; i++) {
-    const [x, y] = pts[i];
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.closePath();
-}
-
-/**
- * Returns ordered perimeter points `[x, y, s, t]` around the rounded perspective quad.
- */
-function sampleRoundedPerspectivePerimeter(
-  project: (s: number, t: number) => [number, number],
-  sMin: number,
-  tMin: number,
-  sMax: number,
-  tMax: number,
-  cornerRadiusRatio: number
-): Array<[number, number, number, number]> {
-  const rx = cornerRadiusRatio * (sMax - sMin);
-  const ry = cornerRadiusRatio * 1.58 * (tMax - tMin);
-  const stepsPerEdge = 20;
-  const stepsPerCorner = 10;
-  const pts: Array<[number, number, number, number]> = [];
-
-  const pushPt = (s: number, t: number) => {
-    const [x, y] = project(s, t);
-    pts.push([x, y, s, t]);
-  };
-
-  // Top edge
-  for (let i = 0; i <= stepsPerEdge; i++) {
-    const s = sMin + rx + ((sMax - sMin - 2 * rx) * i) / stepsPerEdge;
-    pushPt(s, tMin);
-  }
-  // Top-right corner
-  for (let i = 1; i <= stepsPerCorner; i++) {
-    const ang = -Math.PI / 2 + (Math.PI / 2) * (i / stepsPerCorner);
-    pushPt(sMax - rx + Math.cos(ang) * rx, tMin + ry + Math.sin(ang) * ry);
-  }
-  // Right edge
-  for (let i = 1; i <= stepsPerEdge; i++) {
-    const t = tMin + ry + ((tMax - tMin - 2 * ry) * i) / stepsPerEdge;
-    pushPt(sMax, t);
-  }
-  // Bottom-right corner
-  for (let i = 1; i <= stepsPerCorner; i++) {
-    const ang = 0 + (Math.PI / 2) * (i / stepsPerCorner);
-    pushPt(sMax - rx + Math.cos(ang) * rx, tMax - ry + Math.sin(ang) * ry);
-  }
-  // Bottom edge
-  for (let i = 1; i <= stepsPerEdge; i++) {
-    const s = sMax - rx - ((sMax - sMin - 2 * rx) * i) / stepsPerEdge;
-    pushPt(s, tMax);
-  }
-  // Bottom-left corner
-  for (let i = 1; i <= stepsPerCorner; i++) {
-    const ang = Math.PI / 2 + (Math.PI / 2) * (i / stepsPerCorner);
-    pushPt(sMin + rx + Math.cos(ang) * rx, tMax - ry + Math.sin(ang) * ry);
-  }
-  // Left edge
-  for (let i = 1; i <= stepsPerEdge; i++) {
-    const t = tMax - ry - ((tMax - tMin - 2 * ry) * i) / stepsPerEdge;
-    pushPt(sMin, t);
-  }
-  // Top-left corner
-  for (let i = 1; i < stepsPerCorner; i++) {
-    const ang = Math.PI + (Math.PI / 2) * (i / stepsPerCorner);
-    pushPt(sMin + rx + Math.cos(ang) * rx, tMin + ry + Math.sin(ang) * ry);
-  }
-
-  return pts;
-}
-
-/**
- * Renders physically realistic die-cut PVC card edges:
- * 1. Subtle 3D CR80 PVC core thickness on camera-facing edges
- * 2. Light-direction-dependent specular bevel reflection (brighter where facing the scene light source,
- *    darker shadow bevel on the opposite side, never a uniform digital outline)
- * 3. Organic micro-wear / surface reflection variation along the edge and corners
- */
-function renderPhysicalCardEdges(
-  ctx: CanvasRenderingContext2D,
-  project: (s: number, t: number) => [number, number],
-  sMin: number,
-  tMin: number,
-  sMax: number,
-  tMax: number,
-  cornerRadius: number,
-  photometrics: ScenePhotometrics,
-  W: number,
-  H: number,
-  hasPlasticSleeve: boolean,
-  blendStrength: number
-) {
-  const pts = sampleRoundedPerspectivePerimeter(project, sMin, tMin, sMax, tMax, cornerRadius);
-  if (pts.length < 4) return;
-
-  const baseWidth = Math.max(1.2, W * 0.0016);
-
-  // 1. Subtle 0.76mm PVC core thickness along the bottom/camera-facing rim
-  ctx.save();
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-
-  for (let i = 0; i < pts.length; i++) {
-    const [x0, y0, s0, t0] = pts[i];
-    const [x1, y1] = pts[(i + 1) % pts.length];
-    const dx = x1 - x0;
-    const dy = y1 - y0;
-    const segLen = Math.hypot(dx, dy);
-    if (segLen < 0.5) continue;
-
-    // Outward normal for clockwise perimeter in screen coords
-    const nx = dy / segLen;
-    const ny = -dx / segLen;
-
-    // Alignment with scene light source vector
-    const lightAlign = nx * photometrics.lightDirX + ny * photometrics.lightDirY;
-
-    // Organic micro-variation along the die-cut edge so reflection isn't mathematically uniform
-    const microVar =
-      0.78 +
-      0.22 * Math.sin(i * 0.63 + s0 * 11.0 + t0 * 7.0) +
-      0.14 * Math.cos(i * 1.73 - s0 * 19.0);
-
-    // Local brightness from directional grid
-    const gRows = photometrics.directionalGrid.length;
-    const gCols = photometrics.directionalGrid[0].length;
-    const gr = Math.max(0, Math.min(gRows - 1, Math.floor(Math.max(0, Math.min(0.999, t0)) * gRows)));
-    const gc = Math.max(0, Math.min(gCols - 1, Math.floor(Math.max(0, Math.min(0.999, s0)) * gCols)));
-    const localMult = photometrics.directionalGrid[gr][gc];
-
-    if (lightAlign > -0.15) {
-      // Lit bevel edge: catches directional specular highlight from the scene light source
-      const specFactor = Math.max(0, Math.min(1, (lightAlign + 0.15) / 1.15)) * microVar * localMult;
-      const alpha = (hasPlasticSleeve ? 0.34 : 0.26) * specFactor * Math.min(1.2, blendStrength);
-      const r = Math.min(245, Math.round(photometrics.wpR * (0.94 + 0.08 * specFactor)));
-      const g = Math.min(245, Math.round(photometrics.wpG * (0.94 + 0.08 * specFactor)));
-      const b = Math.min(245, Math.round(photometrics.wpB * (0.94 + 0.08 * specFactor)));
-
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x1, y1);
-      ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
-      ctx.lineWidth = baseWidth * (0.85 + 0.45 * specFactor);
-      ctx.stroke();
-    } else {
-      // Away-facing bevel edge: soft matte PVC core edge with shadow falloff
-      const shadeFactor = Math.max(0, Math.min(1, (-lightAlign - 0.15) / 0.85)) * microVar;
-      // Subtle matte PVC core thickness (off-white/grey core in shadow) + outer dark crevice
-      const coreR = Math.round(photometrics.wpR * 0.62 * localMult);
-      const coreG = Math.round(photometrics.wpG * 0.62 * localMult);
-      const coreB = Math.round(photometrics.wpB * 0.64 * localMult);
-      const coreAlpha = 0.18 * (0.7 + 0.3 * microVar);
-
-      ctx.beginPath();
-      ctx.moveTo(x0 + nx * 0.6, y0 + ny * 0.6);
-      ctx.lineTo(x1 + nx * 0.6, y1 + ny * 0.6);
-      ctx.strokeStyle = `rgba(${coreR}, ${coreG}, ${coreB}, ${coreAlpha.toFixed(3)})`;
-      ctx.lineWidth = baseWidth * 0.95;
-      ctx.stroke();
-
-      const darkAlpha = 0.24 * shadeFactor * Math.min(1.2, blendStrength);
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x1, y1);
-      ctx.strokeStyle = `rgba(${photometrics.bpR}, ${photometrics.bpG}, ${photometrics.bpB}, ${darkAlpha.toFixed(3)})`;
-      ctx.lineWidth = baseWidth * 0.9;
-      ctx.stroke();
-    }
-  }
-
+  ctx.drawImage(scene, 0, 0, width, height);
+  ctx.strokeStyle = 'rgba(0,0,0,0.32)';
+  ctx.lineWidth = Math.max(1.25, radius * 0.32);
+  ctx.stroke();
   ctx.restore();
 }
 
-/**
- * Main calibrated 4-corner perspective homography compositor.
- * Replaces 100% of the underlying card in the scene with the exact live ID card preview,
- * applies scene-adaptive photometric color grading, white-point matching, directional shading,
- * plastic holder shadows/reflections, physical die-cut edge bevels, and restores overlapping
- * foreground thumbs/fingers with realistic weight-bearing contact physics.
- */
+/** Keep the source photograph intact everywhere beyond the projected insert. */
 export function compositeCalibratedMockup(
-  sceneImg: HTMLImageElement,
-  cardCanvas: HTMLCanvasElement,
-  sceneUrl: string,
-  blendStrength: number = 1.0
+  sceneImg: HTMLImageElement, cardCanvas: HTMLCanvasElement, sceneUrl: string, blendStrength = 1
 ): string {
   const cfg = getCalibratedSceneConfig(sceneUrl, sceneImg);
-
-  const natW = sceneImg.naturalWidth || sceneImg.width || 1200;
-  const natH = sceneImg.naturalHeight || sceneImg.height || 900;
-  const maxDim = 1600;
-  const scale = Math.min(1, maxDim / Math.max(natW, natH));
-  const W = Math.max(1, Math.round(natW * scale));
-  const H = Math.max(1, Math.round(natH * scale));
-
-  const outCanvas = document.createElement('canvas');
-  outCanvas.width = W;
-  outCanvas.height = H;
-  const ctx = outCanvas.getContext('2d')!;
-  ctx.imageSmoothingEnabled = true;
+  const strength = Number.isFinite(blendStrength) ? clamp(blendStrength, 0, 1.3) : 1;
+  const w = sceneImg.naturalWidth || sceneImg.width || 1200;
+  const h = sceneImg.naturalHeight || sceneImg.height || 900;
+  const scale = Math.min(1, 1600 / Math.max(w, h));
+  const out = document.createElement('canvas');
+  out.width = Math.max(1, Math.round(w * scale));
+  out.height = Math.max(1, Math.round(h * scale));
+  const ctx = out.getContext('2d', { willReadFrequently: true })!;
   ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(sceneImg, 0, 0, out.width, out.height);
 
-  // 1. Draw base scene image
-  ctx.drawImage(sceneImg, 0, 0, W, H);
+  const profile = analyzeScenePhotometrics(sceneImg, cfg);
+  const insert = renderCardSurface(ctx, cardCanvas, cfg, profile, strength);
+  if (cfg.effects && strength > 0) applySurfacePatches(insert, cfg.effects, scale, strength);
+  const { surface, left, top } = insert;
+  applyContacts(ctx, surface, left, top, cfg, scale, strength);
 
-  // Convert normalized corners to pixel coordinates
-  const tl: [number, number] = [cfg.tl[0] * W, cfg.tl[1] * H];
-  const tr: [number, number] = [cfg.tr[0] * W, cfg.tr[1] * H];
-  const br: [number, number] = [cfg.br[0] * W, cfg.br[1] * H];
-  const bl: [number, number] = [cfg.bl[0] * W, cfg.bl[1] * H];
-
-  const project = computeUnitSquareHomography(tl, tr, br, bl);
-  const cornerRadius = cfg.cornerRadius ?? 0.046;
-  const maskExpand = cfg.maskExpand ?? 0.0055;
-
-  // Analyze scene photometrics (white point, black point, color cast, 2D directional shading & light vector)
-  const photometrics = analyzeScenePhotometrics(sceneImg, cfg);
-
-  // Prepare rounded & photometrically graded live card canvas
-  const { canvas: roundedCard, edgeColor } = prepareRoundedCardCanvas(
-    cardCanvas,
-    cornerRadius,
-    photometrics,
-    blendStrength
-  );
-
-  // 2. Mask out 100% of the old underlying card and render directional contact shadow
-  // Notice: when fingers support the bottom edge (foregroundPolygons present), we keep downward
-  // shadow offset tight so it never obscures the finger contact line.
-  const hasFingerSupport = Boolean(cfg.foregroundPolygons && cfg.foregroundPolygons.length > 0);
-  ctx.save();
-  traceRoundedPerspectiveQuad(
-    ctx,
-    project,
-    -maskExpand,
-    -maskExpand * 1.25,
-    1 + maskExpand,
-    1 + maskExpand * (hasFingerSupport ? 0.85 : 1.25),
-    cornerRadius
-  );
-  ctx.shadowColor = hasFingerSupport ? 'rgba(0, 0, 0, 0.28)' : 'rgba(0, 0, 0, 0.42)';
-  ctx.shadowBlur = Math.max(3, Math.round(W * (hasFingerSupport ? 0.004 : 0.0065)));
-  ctx.shadowOffsetX = Math.round(-photometrics.lightDirX * W * 0.0018);
-  ctx.shadowOffsetY = hasFingerSupport
-    ? Math.max(0, Math.round(H * 0.0008))
-    : Math.max(1, Math.round(H * 0.0024));
-  ctx.fillStyle = edgeColor;
-  ctx.fill();
-  ctx.restore();
-
-  // 3. Warp the live ID card into the exact 4-corner perspective using a seam-free 28x20 projective mesh
-  ctx.save();
-  traceRoundedPerspectiveQuad(
-    ctx,
-    project,
-    -maskExpand * 0.5,
-    -maskExpand * 0.65,
-    1 + maskExpand * 0.5,
-    1 + maskExpand * (hasFingerSupport ? 0.45 : 0.65),
-    cornerRadius
-  );
-  ctx.clip();
-
-  const cols = 28;
-  const rows = 20;
-  const sw = roundedCard.width;
-  const sh = roundedCard.height;
-
-  const botExpand = hasFingerSupport ? maskExpand * 0.45 : maskExpand * 0.65;
-  const topExpand = maskExpand * 0.65;
-
-  // Draw a 2-triangle coarse base pass of roundedCard first so sub-pixel AA never sees a contrasting background color
-  {
-    const [bx00, by00] = project(-maskExpand * 0.5, -topExpand);
-    const [bx10, by10] = project(1 + maskExpand * 0.5, -topExpand);
-    const [bx11, by11] = project(1 + maskExpand * 0.5, 1 + botExpand);
-    const [bx01, by01] = project(-maskExpand * 0.5, 1 + botExpand);
-    drawTexturedTriangle(ctx, roundedCard, 0, 0, sw, 0, sw, sh, bx00, by00, bx10, by10, bx11, by11);
-    drawTexturedTriangle(ctx, roundedCard, 0, 0, sw, sh, 0, sh, bx00, by00, bx11, by11, bx01, by01);
-  }
-
-  for (let r = 0; r < rows; r++) {
-    const t0 = r / rows;
-    const t1 = (r + 1) / rows;
-    const sy0 = t0 * sh;
-    const sy1 = t1 * sh;
-
-    const mt0 = -topExpand + t0 * (1 + topExpand + botExpand);
-    const mt1 = -topExpand + t1 * (1 + topExpand + botExpand);
-
-    for (let c = 0; c < cols; c++) {
-      const s0 = c / cols;
-      const s1 = (c + 1) / cols;
-      const sx0 = s0 * sw;
-      const sx1 = s1 * sw;
-
-      const ms0 = -maskExpand * 0.5 + s0 * (1 + maskExpand);
-      const ms1 = -maskExpand * 0.5 + s1 * (1 + maskExpand);
-
-      const [x00, y00] = project(ms0, mt0);
-      const [x10, y10] = project(ms1, mt0);
-      const [x11, y11] = project(ms1, mt1);
-      const [x01, y01] = project(ms0, mt1);
-
-      drawTexturedTriangle(ctx, roundedCard, sx0, sy0, sx1, sy0, sx1, sy1, x00, y00, x10, y10, x11, y11);
-      drawTexturedTriangle(ctx, roundedCard, sx0, sy0, sx1, sy1, sx0, sy1, x00, y00, x11, y11, x01, y01);
-    }
-  }
-
-  // 4. Transfer low-frequency ambient lighting & color mood from the surrounding scene
-  const baseLightingBlend = cfg.lightingBlend ?? 0.15;
-  const effectiveLightingBlend = baseLightingBlend * Math.max(0.6, blendStrength);
-  if (effectiveLightingBlend > 0) {
-    try {
-      const lightC = document.createElement('canvas');
-      lightC.width = W;
-      lightC.height = H;
-      const lCtx = lightC.getContext('2d');
-      if (lCtx) {
-        const blurPx = Math.max(46, Math.round(W * 0.075));
-        lCtx.filter = `blur(${blurPx}px) saturate(0.45)`;
-        lCtx.drawImage(sceneImg, 0, 0, W, H);
-        ctx.save();
-        ctx.globalCompositeOperation = 'soft-light';
-        ctx.globalAlpha = Math.min(0.36, effectiveLightingBlend * 1.55);
-        ctx.drawImage(lightC, 0, 0);
-        ctx.restore();
-      }
-    } catch {
-      // Ignore if canvas filter unsupported
-    }
-  }
-
-  // 5. Add physical PVC surface response & optional plastic badge sleeve sheen using scene light vector
-  const wpColor = `${photometrics.wpR}, ${photometrics.wpG}, ${photometrics.wpB}`;
-  const [cX, cY] = project(0.5, 0.5);
-  const [eX, eY] = project(0.5 + photometrics.lightDirX * 0.55, 0.5 + photometrics.lightDirY * 0.55);
-  const [oX, oY] = project(0.5 - photometrics.lightDirX * 0.55, 0.5 - photometrics.lightDirY * 0.55);
-
-  if (cfg.hasPlasticSleeve) {
-    const sheenGrad = ctx.createLinearGradient(eX, eY, oX, oY);
-    sheenGrad.addColorStop(0, `rgba(${wpColor}, 0.12)`);
-    sheenGrad.addColorStop(0.32, `rgba(${wpColor}, 0.03)`);
-    sheenGrad.addColorStop(0.48, `rgba(${wpColor}, 0.13)`);
-    sheenGrad.addColorStop(0.58, `rgba(${wpColor}, 0.01)`);
-    sheenGrad.addColorStop(1, 'rgba(0, 0, 0, 0.11)');
-    ctx.fillStyle = sheenGrad;
-    ctx.fillRect(0, 0, W, H);
-  } else {
-    // Realistic matte/satin PVC surface reflection & shadow falloff aligned with the scene light vector
-    const matteGrad = ctx.createLinearGradient(eX, eY, oX, oY);
-    matteGrad.addColorStop(0, `rgba(${wpColor}, 0.07)`);
-    matteGrad.addColorStop(0.45, 'rgba(0, 0, 0, 0)');
-    matteGrad.addColorStop(1, 'rgba(0, 0, 0, 0.11)');
-    ctx.fillStyle = matteGrad;
-    ctx.fillRect(0, 0, W, H);
-  }
-
-  // Restore clip before drawing physical perimeter bevels
-  ctx.restore();
-
-  // 5B. Render directional, light-reactive physical PVC edge bevel & micro-wear
-  renderPhysicalCardEdges(
-    ctx,
-    project,
-    -maskExpand * 0.45,
-    -topExpand * 0.92,
-    1 + maskExpand * 0.45,
-    1 + botExpand * 0.92,
-    cornerRadius,
-    photometrics,
-    W,
-    H,
-    Boolean(cfg.hasPlasticSleeve),
-    blendStrength
-  );
-
-  // 6. Restore lanyard slot punch hole if present in this scene
-  if (cfg.slotPunch) {
-    const sp = cfg.slotPunch;
-    const sx = sp.u1 * W;
-    const sy = sp.v1 * H;
-    const swSlot = (sp.u2 - sp.u1) * W;
-    const shSlot = (sp.v2 - sp.v1) * H;
-    const rSlot = Math.min(swSlot, shSlot) * 0.48;
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(sx, sy, swSlot, shSlot, rSlot);
-    ctx.closePath();
-    ctx.clip();
-    ctx.drawImage(sceneImg, 0, 0, W, H);
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.28)';
-    ctx.lineWidth = Math.max(1.5, W * 0.002);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // 7. Restore foreground occlusions (thumbs, supporting fingers, clips) with physical weight-contact shading
-  if (cfg.foregroundPolygons && cfg.foregroundPolygons.length > 0) {
-    for (const poly of cfg.foregroundPolygons) {
-      if (!poly.points || poly.points.length < 3) continue;
-
-      // Compute polygon centroid to determine direction from finger contact into the card interior
-      let polyCx = 0;
-      let polyCy = 0;
-      for (const [u, v] of poly.points) {
-        polyCx += u * W;
-        polyCy += v * H;
-      }
-      polyCx /= poly.points.length;
-      polyCy /= poly.points.length;
-
-      const toCardX = cX - polyCx;
-      const toCardY = cY - polyCy;
-      const toCardLen = Math.hypot(toCardX, toCardY) || 1;
-      const inNx = toCardX / toCardLen;
-      const inNy = toCardY / toCardLen;
-
-      if (poly.castShadow) {
-        ctx.save();
-        traceRoundedPerspectiveQuad(
-          ctx,
-          project,
-          -maskExpand * 0.5,
-          -topExpand,
-          1 + maskExpand * 0.5,
-          1 + botExpand,
-          cornerRadius
-        );
-        ctx.clip();
-
-        // Layer A: Broad soft ambient occlusion where finger/thumb approaches the card surface
-        ctx.beginPath();
-        poly.points.forEach(([u, v], idx) => {
-          const px = u * W;
-          const py = v * H;
-          if (idx === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        });
-        ctx.closePath();
-        ctx.shadowColor = 'rgba(12, 8, 6, 0.34)';
-        ctx.shadowBlur = Math.max(5, Math.round(W * 0.0065));
-        ctx.shadowOffsetX = inNx * Math.max(1.5, W * 0.0022);
-        ctx.shadowOffsetY = inNy * Math.max(1.5, H * 0.0022);
-        ctx.fillStyle = 'rgba(12, 8, 6, 0.22)';
-        ctx.fill();
-
-        // Layer B: Tight high-precision contact crevice line (1.5px-2.5px) right at the finger-to-card weight-bearing boundary
-        ctx.shadowColor = 'rgba(8, 5, 4, 0.52)';
-        ctx.shadowBlur = Math.max(1.5, Math.round(W * 0.0018));
-        ctx.shadowOffsetX = inNx * Math.max(0.8, W * 0.001);
-        ctx.shadowOffsetY = inNy * Math.max(0.8, H * 0.001);
-        ctx.strokeStyle = 'rgba(15, 10, 8, 0.38)';
-        ctx.lineWidth = Math.max(1.4, W * 0.0018);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // Composite the original scene's thumb/finger pixels with a crisp feathered mask so the skin contact edge is clearly visible
-      const maskCanvas = document.createElement('canvas');
-      maskCanvas.width = W;
-      maskCanvas.height = H;
-      const mCtx = maskCanvas.getContext('2d')!;
-      const feather = poly.featherPx ?? 1.6;
-      try {
-        mCtx.filter = `blur(${feather}px)`;
-      } catch {
-        // fallback no blur
-      }
-      mCtx.beginPath();
-      poly.points.forEach(([u, v], idx) => {
-        const px = u * W;
-        const py = v * H;
-        if (idx === 0) mCtx.moveTo(px, py);
-        else mCtx.lineTo(px, py);
-      });
-      mCtx.closePath();
-      mCtx.fillStyle = '#ffffff';
-      mCtx.fill();
-
-      mCtx.filter = 'none';
-      mCtx.globalCompositeOperation = 'source-in';
-      mCtx.drawImage(sceneImg, 0, 0, W, H);
-
-      ctx.drawImage(maskCanvas, 0, 0);
-    }
-  }
-
-  return outCanvas.toDataURL('image/jpeg', 0.94);
+  const layer = document.createElement('canvas');
+  layer.width = surface.width; layer.height = surface.height;
+  layer.getContext('2d')!.putImageData(surface, 0, 0);
+  ctx.drawImage(layer, left, top);
+  if (cfg.slotPunch) restoreSlot(ctx, sceneImg, cfg.slotPunch);
+  return out.toDataURL('image/jpeg', 0.94);
 }
 
