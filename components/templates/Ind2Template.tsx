@@ -129,17 +129,19 @@ export const Ind2Template: React.FC<Ind2TemplateProps> = ({
         className="id-card-container id-card-back shadow-xl bg-[#FFFFFF] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 !flex-col justify-between text-[#1C1A22]"
       >
         {/* Top Obsidian Magnetic Stripe */}
-        <div className="w-full h-[28px] bg-[#1F1C26] relative flex-shrink-0 flex items-center justify-between px-4 z-10">
-          <span className="font-sans text-[6.2px] font-bold uppercase tracking-[0.22em] text-white/90">
-            Student Identification Card
+        <div className="w-full h-[27px] bg-[#1F1C26] relative flex-shrink-0 flex items-center justify-between px-4 z-10">
+          <span className="font-sans text-[7px] font-bold uppercase tracking-[0.2em] text-white/95">
+            Official Student Identification
           </span>
-          <div className="h-1.5 w-14 bg-white/15 rounded-full" />
+          <span className="font-sans text-[7.5px] font-bold uppercase tracking-[0.16em] text-neutral-300">
+            {verticalRole}
+          </span>
         </div>
 
         {/* Back Body Content */}
         <div className="px-4 py-2 flex-1 min-h-0 flex flex-col justify-between text-left relative z-10">
           <div>
-            <div className="flex items-center justify-between border-b border-neutral-200 pb-1.5 mb-1 gap-2">
+            <div className="flex items-center justify-between border-b border-neutral-200 pb-1.5 mb-1.5 gap-2">
               <div className="flex items-center gap-2 flex-1 min-w-0">
                 {studentInfo.logo ? (
                   <div className="w-6 h-6 bg-white border border-neutral-300 p-[1.5px] flex items-center justify-center flex-shrink-0 overflow-hidden">
@@ -147,7 +149,7 @@ export const Ind2Template: React.FC<Ind2TemplateProps> = ({
                   </div>
                 ) : (
                   <div className="w-6 h-6 bg-[#1F1C26] text-white flex items-center justify-center flex-shrink-0">
-                    <span className="font-sans font-extrabold text-[8px] tracking-tight leading-none">
+                    <span className="font-sans font-extrabold text-[8.5px] tracking-tight leading-none">
                       {cleanUniName
                         .split(/\s+/)
                         .filter(Boolean)
@@ -158,65 +160,60 @@ export const Ind2Template: React.FC<Ind2TemplateProps> = ({
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <SingleLineText fontSize={9.2} minFontSize={7} className="font-sans font-bold uppercase tracking-wide text-[#1C1A22] leading-snug text-left">
+                  <SingleLineText fontSize={10.5} minFontSize={8} className="font-sans font-bold uppercase tracking-wide text-[#1C1A22] leading-snug text-left">
                     {cleanUniName}
                   </SingleLineText>
                 </div>
               </div>
-              <div className="flex items-center gap-1 flex-shrink-0">
-                <span className="text-[5.2px] font-bold uppercase tracking-[0.08em] text-neutral-500">VALID THRU</span>
-                <span className="font-mono text-[8px] font-extrabold text-[#1C1A22] tabular-nums">
+              <div className="flex items-baseline gap-1.5 flex-shrink-0">
+                <span className="text-[6.2px] font-bold uppercase tracking-[0.1em] text-neutral-500">EXPIRES</span>
+                <span className="font-mono text-[9.5px] font-black text-[#1C1A22] tabular-nums">
                   {expiryFormatted}
                 </span>
               </div>
             </div>
 
-            <p className="text-[6.4px] text-neutral-600 leading-[1.32]">
-              This card remains the property of <span className="font-semibold text-[#1C1A22]">{cleanUniName}</span> and is non-transferable. It must be carried on campus and displayed at examinations upon request.
+            <p className="text-[7.2px] text-neutral-700 leading-[1.35]">
+              This card remains the property of <span className="font-bold text-[#1C1A22]">{cleanUniName}</span> and is non-transferable. It must be carried on campus and displayed at examinations upon request.
             </p>
-            {courseLabel && (
-              <SingleLineText fontSize={6.2} minFontSize={5.4} className="font-semibold text-neutral-800 mt-0.5 leading-snug text-left">
-                {`Program: ${courseLabel}${studentInfo.academicYear ? ` • ${studentInfo.academicYear}` : ''}`}
-              </SingleLineText>
-            )}
           </div>
 
           <div className="flex items-end justify-between gap-2.5 my-1">
-            <div className="flex-1 bg-neutral-50 border border-neutral-200 rounded-[3px] p-1.5 min-w-0">
-              <p className="text-[5.6px] font-bold uppercase tracking-[0.12em] text-neutral-700 leading-none mb-0.5">
+            <div className="flex-1 bg-neutral-50 border border-neutral-200 rounded-[3px] px-2 py-1.5 min-w-0">
+              <p className="text-[6.2px] font-extrabold uppercase tracking-[0.12em] text-neutral-700 leading-none mb-0.5">
                 If found, please return to:
               </p>
-              <SingleLineText fontSize={6.1} minFontSize={5.2} className="text-neutral-700 leading-snug text-left">
+              <SingleLineText fontSize={7.2} minFontSize={5.8} className="text-neutral-700 font-medium leading-snug text-left">
                 {studentInfo.address || 'Student Services & Campus Security Office'}
               </SingleLineText>
-              <SingleLineText fontSize={5.8} minFontSize={5} className="text-neutral-500 leading-snug text-left">
-                {`Tel: ${studentInfo.phone || '+44 20 8417 9000'} • ${studentInfo.website || 'www.university.ac.uk'}`}
+              <SingleLineText fontSize={6.6} minFontSize={5.5} className="text-neutral-500 leading-snug text-left">
+                {`${studentInfo.phone || '+44 20 8417 9000'} • ${studentInfo.website || 'www.university.ac.uk'}`}
               </SingleLineText>
             </div>
 
-            <div className="w-24 flex flex-col items-center flex-shrink-0">
-              <div className="w-full h-6 bg-white border border-neutral-300 rounded-[2px] flex items-center justify-center px-1">
-                <SingleLineText fontSize={9} minFontSize={6.5} className="font-serif italic text-neutral-700 leading-snug text-center">
+            <div className="w-[104px] flex flex-col items-center flex-shrink-0">
+              <div className="w-full h-[26px] bg-white border border-neutral-300 rounded-[2px] flex items-center justify-center px-1.5">
+                <SingleLineText fontSize={10.5} minFontSize={7.5} className="font-serif italic text-neutral-800 leading-snug text-center">
                   {signatureName}
                 </SingleLineText>
               </div>
-              <span className="text-[5.2px] uppercase tracking-[0.12em] text-neutral-500 mt-0.5 font-semibold">
+              <span className="text-[5.8px] uppercase tracking-[0.12em] text-neutral-500 mt-0.5 font-bold">
                 Cardholder Signature
               </span>
             </div>
           </div>
 
           {/* Bottom Scannable Barcode Row */}
-          <div className="pt-1 border-t border-neutral-200 flex items-center justify-between gap-2">
+          <div className="pt-1.5 border-t border-neutral-200 flex items-center justify-between gap-2.5">
             <ScannableBarcode
               value={displayId.replace(/\s+/g, '') || 'K2481904'}
-              className="h-4 w-36 flex-shrink-0"
+              className="h-[22px] w-40 flex-shrink-0"
               fill="#09090B"
               showValue={false}
             />
             <div className="flex-1 min-w-0 text-right">
-              <SingleLineText fontSize={6.9} minFontSize={5.6} className="font-mono font-bold text-[#1C1A22] tabular-nums leading-snug text-right">
-                {`ID: ${displayId} • ISSUE ${issueNo}`}
+              <SingleLineText fontSize={9} minFontSize={7} className="font-mono font-extrabold text-[#1C1A22] tabular-nums leading-snug text-right">
+                {`${displayId} • ISS ${issueNo}`}
               </SingleLineText>
             </div>
           </div>
@@ -231,7 +228,7 @@ export const Ind2Template: React.FC<Ind2TemplateProps> = ({
       ref={forwardedRef}
       className="id-card-container shadow-xl bg-[#FFFFFF] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 !flex-col justify-between text-[#1C1A22]"
       style={{
-        background: 'linear-gradient(160deg, #FFFFFF 0%, #FAFAFB 70%, #F4F4F6 100%)'
+        background: 'linear-gradient(160deg, #FFFFFF 0%, #FAFAFB 72%, #F3F4F6 100%)'
       }}
     >
       {/* Subtle Matte PVC Sheen */}
@@ -242,96 +239,112 @@ export const Ind2Template: React.FC<Ind2TemplateProps> = ({
         }}
       />
 
-      {/* Main Split Canvas: Left Institutional/Identity Column + Right Portrait/Validity Column + Outer Vertical Role Anchor */}
+      {/* Main Split Canvas: Swiss Brand Monolith + Bold Identity/Barcode Column | Generous Portrait + Validity + Vertical STUDENT Anchor */}
       <div className={`relative z-10 flex-1 flex items-stretch justify-between min-h-0 px-3 py-2.5 gap-2.5 ${isAvatarLeft ? 'flex-row-reverse' : 'flex-row'}`}>
         {/* PRIMARY IDENTITY & BARCODE COLUMN */}
         <div className="flex-1 flex flex-col justify-between min-w-0 text-left">
-          {/* Top Signature Obsidian Square Brand Monolith + Minimal Designation */}
-          <div className="flex items-start justify-between gap-2 min-w-0">
+          {/* Top Signature Obsidian Swiss Brand Monolith (Zero Duplicate Labels, Bold Uncompressed Type) */}
+          <div className="flex items-start min-w-0">
             {studentInfo.logo ? (
-              <div className="w-[62px] h-[54px] bg-[#1F1C26] p-1.5 flex items-center justify-center flex-shrink-0 shadow-2xs">
-                <div className="w-full h-full bg-white flex items-center justify-center p-1 overflow-hidden">
-                  <img
-                    src={studentInfo.logo}
-                    alt={cleanUniName}
-                    className="w-full h-full object-contain"
-                  />
+              <div className="flex items-center gap-2 min-w-0 w-full">
+                <div className="w-[52px] h-[52px] bg-[#1F1C26] p-1.5 flex items-center justify-center flex-shrink-0 shadow-2xs">
+                  <div className="w-full h-full bg-white flex items-center justify-center p-0.5 overflow-hidden">
+                    <img
+                      src={studentInfo.logo}
+                      alt={cleanUniName}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <SingleLineText
+                    fontSize={12.5}
+                    minFontSize={9}
+                    className="font-sans font-extrabold text-[#1F1C26] tracking-tight leading-snug text-left"
+                  >
+                    {line1}
+                  </SingleLineText>
+                  {line2 && (
+                    <SingleLineText
+                      fontSize={12}
+                      minFontSize={9}
+                      className="font-sans font-extrabold text-[#1F1C26] tracking-tight leading-snug text-left"
+                    >
+                      {line2}
+                    </SingleLineText>
+                  )}
+                  {line3 && (
+                    <SingleLineText
+                      fontSize={10.5}
+                      minFontSize={8}
+                      className="font-sans font-medium text-neutral-600 leading-snug text-left"
+                    >
+                      {line3}
+                    </SingleLineText>
+                  )}
                 </div>
               </div>
             ) : (
-              <div className="w-[74px] h-[54px] bg-[#1F1C26] text-white px-2 py-1.5 flex flex-col justify-start flex-shrink-0 overflow-hidden shadow-2xs">
+              <div className="w-fit min-w-[88px] max-w-full bg-[#1F1C26] text-white px-2.5 py-2 flex flex-col justify-center flex-shrink-0 overflow-hidden shadow-2xs">
                 <SingleLineText
-                  fontSize={9.4}
-                  minFontSize={6.5}
-                  className="font-sans font-extrabold text-white tracking-tight leading-[1.16] text-left"
+                  fontSize={12}
+                  minFontSize={9}
+                  className="font-sans font-extrabold text-white tracking-tight leading-[1.18] text-left"
                 >
                   {line1}
                 </SingleLineText>
                 {line2 && (
                   <SingleLineText
-                    fontSize={9.2}
-                    minFontSize={6.5}
-                    className="font-sans font-extrabold text-white tracking-tight leading-[1.16] text-left"
+                    fontSize={11.8}
+                    minFontSize={9}
+                    className="font-sans font-extrabold text-white tracking-tight leading-[1.18] text-left"
                   >
                     {line2}
                   </SingleLineText>
                 )}
                 {line3 && (
                   <SingleLineText
-                    fontSize={8.2}
-                    minFontSize={6.2}
-                    className="font-sans font-normal text-neutral-300 tracking-normal leading-[1.18] mt-0.5 text-left"
+                    fontSize={10.5}
+                    minFontSize={8.2}
+                    className="font-sans font-normal text-neutral-300 tracking-normal leading-[1.2] mt-0.5 text-left"
                   >
                     {line3}
                   </SingleLineText>
                 )}
               </div>
             )}
-
-            <div className="flex-1 min-w-0 pt-0.5 text-left">
-              <div className="text-[5.5px] font-bold uppercase tracking-[0.16em] text-neutral-500 leading-snug">
-                Student ID Card
-              </div>
-              <SingleLineText
-                fontSize={7.8}
-                minFontSize={6.2}
-                className="font-sans font-bold text-[#1F1C26] leading-snug text-left mt-0.5"
-              >
-                {cleanUniName}
-              </SingleLineText>
-            </div>
           </div>
 
-          {/* Stacked Neo-Grotesque Cardholder Name (First / Last) */}
-          <div className="mt-1 min-w-0">
+          {/* Bold Stacked Neo-Grotesque Cardholder Name (First / Last) */}
+          <div className="min-w-0">
             <SingleLineText
-              fontSize={13.2}
-              minFontSize={9.5}
-              className="font-sans font-semibold text-[#18181B] tracking-tight leading-[1.16] text-left"
+              fontSize={15.8}
+              minFontSize={11}
+              className="font-sans font-semibold text-[#111827] tracking-[-0.015em] leading-[1.18] text-left"
             >
               {firstName}
             </SingleLineText>
             {lastName && (
               <SingleLineText
-                fontSize={13.2}
-                minFontSize={9.5}
-                className="font-sans font-bold text-[#18181B] tracking-tight leading-[1.16] text-left"
+                fontSize={15.8}
+                minFontSize={11}
+                className="font-sans font-bold text-[#111827] tracking-[-0.015em] leading-[1.18] text-left"
               >
                 {lastName}
               </SingleLineText>
             )}
           </div>
 
-          {/* Clean Two-Column ID + Program Row */}
-          <div className="flex items-start justify-between gap-2 mt-1 min-w-0">
+          {/* Crisp Two-Column Student ID + Program Row */}
+          <div className="flex items-start justify-between gap-2.5 min-w-0">
             <div className="min-w-0 flex-shrink-0 max-w-[48%]">
-              <div className="text-[6.2px] font-semibold text-neutral-500 leading-none mb-0.5">
+              <div className="text-[7.5px] font-bold text-neutral-600 leading-none mb-0.5">
                 Student ID
               </div>
               <SingleLineText
-                fontSize={9.5}
-                minFontSize={7.2}
-                className="font-mono font-bold text-[#18181B] tabular-nums leading-snug text-left"
+                fontSize={11.5}
+                minFontSize={8.8}
+                className="font-mono font-extrabold text-[#111827] tabular-nums leading-snug text-left"
               >
                 {displayId}
               </SingleLineText>
@@ -339,13 +352,13 @@ export const Ind2Template: React.FC<Ind2TemplateProps> = ({
 
             {courseLabel && (
               <div className="flex-1 min-w-0">
-                <div className="text-[6.2px] font-semibold text-neutral-500 leading-none mb-0.5">
+                <div className="text-[7.5px] font-bold text-neutral-600 leading-none mb-0.5">
                   Program
                 </div>
                 <SingleLineText
-                  fontSize={8.8}
-                  minFontSize={6.8}
-                  className="font-sans font-semibold text-[#18181B] leading-snug text-left"
+                  fontSize={10.5}
+                  minFontSize={8}
+                  className="font-sans font-bold text-[#18181B] leading-snug text-left"
                 >
                   {courseLabel}
                 </SingleLineText>
@@ -353,12 +366,16 @@ export const Ind2Template: React.FC<Ind2TemplateProps> = ({
             )}
           </div>
 
-          {/* Signature Examination Display Notice + High-Contrast Bottom Barcode */}
-          <div className="mt-1 min-w-0 flex-shrink-0">
-            <p className="text-[6.2px] font-medium text-neutral-700 leading-tight mb-1 whitespace-nowrap overflow-hidden text-ellipsis">
+          {/* Signature Examination Display Notice + Tall High-Contrast Bottom Barcode */}
+          <div className="min-w-0 flex-shrink-0">
+            <SingleLineText
+              fontSize={7.8}
+              minFontSize={6.8}
+              className="font-sans font-semibold text-neutral-800 leading-snug text-left mb-1"
+            >
               This card must be displayed at examinations
-            </p>
-            <div className="w-full h-[22px] flex items-center justify-start overflow-hidden">
+            </SingleLineText>
+            <div className="w-full h-[26px] flex items-center justify-start overflow-hidden">
               <ScannableBarcode
                 value={displayId.replace(/\s+/g, '') || 'K2481904'}
                 className="h-full w-full"
@@ -369,11 +386,11 @@ export const Ind2Template: React.FC<Ind2TemplateProps> = ({
           </div>
         </div>
 
-        {/* PORTRAIT + VALID THRU + ISSUE NO COLUMN */}
+        {/* GENEROUS PORTRAIT + EXPIRES + ISSUE NO + VERTICAL ROLE RAIL */}
         <div className="flex items-stretch gap-1.5 flex-shrink-0">
-          <div className={`w-[82px] flex flex-col justify-between flex-shrink-0 ${isAvatarLeft ? 'text-left' : 'text-right'}`}>
-            {/* Clean Crisp Portrait Photo */}
-            <div className="w-full h-[98px] bg-white p-[1.5px] border border-neutral-300/90 shadow-2xs overflow-hidden flex-shrink-0">
+          <div className={`w-[92px] flex flex-col justify-between flex-shrink-0 ${isAvatarLeft ? 'text-left' : 'text-right'}`}>
+            {/* Clean Crisp Portrait Photo (Proportional to Real CR80 Reference) */}
+            <div className="w-[92px] h-[112px] bg-white p-[1.5px] border border-neutral-300/90 shadow-2xs overflow-hidden flex-shrink-0">
               <div className="w-full h-full overflow-hidden bg-neutral-100">
                 <img
                   src={studentInfo.photo || '/assets/avatars/female_1.webp'}
@@ -385,24 +402,24 @@ export const Ind2Template: React.FC<Ind2TemplateProps> = ({
               </div>
             </div>
 
-            {/* Right-Aligned (or Mirrored) Valid Thru & Issue No */}
+            {/* Right-Aligned (or Mirrored) Seamless Expires & Issue No */}
             <div className="flex flex-col justify-end pt-1">
-              <div className="text-[6.5px] font-semibold uppercase tracking-[0.08em] text-neutral-500 leading-none mb-0.5">
-                Valid Thru
+              <div className="text-[8.8px] font-semibold text-neutral-700 leading-tight">
+                Expires:
               </div>
-              <div className="font-mono font-bold text-[10px] text-[#18181B] tabular-nums leading-tight">
+              <div className="font-mono font-extrabold text-[11.2px] text-[#111827] tabular-nums leading-snug">
                 {expiryFormatted}
               </div>
-              <div className="font-sans font-semibold text-[8.5px] text-neutral-800 tabular-nums leading-snug mt-1">
+              <div className="font-sans font-bold text-[9.5px] text-neutral-900 tabular-nums leading-snug mt-1">
                 {`Issue No: ${issueNo}`}
               </div>
             </div>
           </div>
 
           {/* SIGNATURE VERTICAL ROTATED ROLE ANCHOR ("STUDENT") */}
-          <div className={`w-[14px] flex items-end justify-center pb-1.5 flex-shrink-0 ${isAvatarLeft ? 'order-first' : ''}`}>
+          <div className={`w-[17px] flex items-end justify-center pb-2 flex-shrink-0 ${isAvatarLeft ? 'order-first' : ''}`}>
             <span
-              className="font-sans font-medium text-[10.5px] tracking-[0.22em] text-[#18181B] uppercase whitespace-nowrap leading-none"
+              className="font-sans font-bold text-[12px] tracking-[0.2em] text-[#18181B] uppercase whitespace-nowrap leading-none"
               style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
             >
               {verticalRole}

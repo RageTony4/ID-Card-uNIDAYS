@@ -968,7 +968,35 @@ const TAIWAN_LAST_NAMES = [
   'Hsiung', 'Hua', 'Huan', 'Jao', 'Jen', 'Juan', 'Jung', 'Kan', 'Keng', 'Kuan'
 ];
 
-type Country = 'UK' | 'Kenya' | 'Germany' | 'Australia' | 'USA' | 'Canada' | 'India' | 'France' | 'Italy' | 'Ireland' | 'Austria' | 'Malaysia' | 'Bangladesh' | 'Taiwan';
+const SPAIN_MALE_FIRST_NAMES = [
+  'Alejandro', 'Hugo', 'Mateo', 'Martin', 'Lucas', 'Leo', 'Daniel', 'Manuel', 'Pablo', 'Alvaro',
+  'Adrian', 'Enzo', 'Mario', 'Diego', 'David', 'Oliver', 'Marcos', 'Thiago', 'Marco', 'Alex',
+  'Javier', 'Izan', 'Bruno', 'Miguel', 'Antonio', 'Gonzalo', 'Liam', 'Gael', 'Marc', 'Carlos',
+  'Juan', 'Angel', 'Dylan', 'Nicolas', 'Jose', 'Sergio', 'Gabriel', 'Luca', 'Jorge', 'Dario',
+  'Iker', 'Samuel', 'Eric', 'Adam', 'Hector', 'Francisco', 'Rodrigo', 'Jesus', 'Pau', 'Jaime',
+  'Victor', 'Aitor', 'Ruben', 'Guillermo', 'Pol', 'Rafael', 'Joel', 'Alberto', 'Pedro', 'Raul',
+  'Luis', 'Ivan', 'Fernando', 'Oscar', 'Rayan', 'Andres', 'Alonso', 'Biel', 'Nil', 'Arnau'
+];
+const SPAIN_FEMALE_FIRST_NAMES = [
+  'Lucia', 'Sofia', 'Martina', 'Maria', 'Julia', 'Paula', 'Valeria', 'Emma', 'Daniela', 'Carla',
+  'Alma', 'Olivia', 'Sara', 'Carmen', 'Vega', 'Mia', 'Lara', 'Alba', 'Noa', 'Lola',
+  'Chloe', 'Claudia', 'Elena', 'Valentina', 'Ines', 'Aitana', 'Laia', 'Irene', 'Candela', 'Vera',
+  'Adriana', 'Jimena', 'Nora', 'Triana', 'Alejandra', 'Marina', 'Celia', 'Ariadna', 'Rocio', 'Nerea',
+  'Marta', 'Abril', 'Blanca', 'Helena', 'Isabel', 'Alicia', 'Lia', 'Ana', 'Angela', 'Clara',
+  'Cristina', 'Zoe', 'Eva', 'Laura', 'Natalia', 'Berta', 'Ona', 'Andrea', 'Beatriz', 'Patricia',
+  'Nuria', 'Miriam', 'Raquel', 'Silvia', 'Cayetana', 'Ainhoa', 'Elisa', 'Mar', 'Gala', 'Carlota'
+];
+const SPAIN_LAST_NAMES = [
+  'Garcia', 'Rodriguez', 'Gonzalez', 'Fernandez', 'Lopez', 'Martinez', 'Sanchez', 'Perez', 'Gomez', 'Martin',
+  'Jimenez', 'Hernandez', 'Ruiz', 'Diaz', 'Moreno', 'Munoz', 'Alvarez', 'Romero', 'Gutiérrez', 'Alonso',
+  'Navarro', 'Torres', 'Dominguez', 'Ramos', 'Vazquez', 'Ramirez', 'Gil', 'Serrano', 'Morales', 'Molina',
+  'Blanco', 'Suarez', 'Castro', 'Ortega', 'Delgado', 'Ortiz', 'Marin', 'Rubio', 'Nunez', 'Medina',
+  'Sanz', 'Castillo', 'Iglesias', 'Cortes', 'Garrido', 'Santos', 'Guerrero', 'Lozano', 'Cano', 'Cruz',
+  'Mendez', 'Flores', 'Prieto', 'Herrera', 'Pena', 'Leon', 'Marquez', 'Cabrera', 'Gallego', 'Calvo',
+  'Vidal', 'Campos', 'Reyes', 'Vega', 'Fuentes', 'Carrasco', 'Diez', 'Aguilar', 'Caballero', 'Nieto'
+];
+
+type Country = 'UK' | 'Kenya' | 'Germany' | 'Australia' | 'USA' | 'Canada' | 'India' | 'France' | 'Italy' | 'Ireland' | 'Austria' | 'Malaysia' | 'Bangladesh' | 'Taiwan' | 'Spain';
 
 const usedNames = new Set<string>();
 
@@ -1245,7 +1273,53 @@ const SCHOOL_ADDRESS_MAP: Record<string, { city: string, address: string, postco
   'Asia University (Taiwan) - FPT University (Vietnam)': { city: 'Taichung, Taiwan', address: 'No. 500, Lioufeng Rd., Wufeng Dist., Taichung City', postcode: '41354', country: 'Taiwan' },
   'Asia University Alliance With FTP': { city: 'Taichung, Taiwan', address: 'No. 500, Lioufeng Rd., Wufeng Dist., Taichung City', postcode: '41354', country: 'Taiwan' },
   'Toko University': { city: 'Puzi, Taiwan', address: 'No. 51, Sec. 2, Xuefu Rd., Puzi City, Chiayi County', postcode: '61363', country: 'Taiwan' },
-  'CTBC University of Technology': { city: 'Tainan, Taiwan', address: 'No. 49, Zhengda Rd., Xinshi Dist., Tainan City', postcode: '74448', country: 'Taiwan' }
+  'CTBC University of Technology': { city: 'Tainan, Taiwan', address: 'No. 49, Zhengda Rd., Xinshi Dist., Tainan City', postcode: '74448', country: 'Taiwan' },
+  'Instituto HM': { city: 'Móstoles, Spain', address: 'Avenida de Carlos V, 70, Móstoles, Madrid', postcode: '28938', country: 'Spain' },
+  'Instituto Biophysics Institute': { city: 'Leioa, Spain', address: 'Science Park of the UPV/EHU, Barrio Sarriena s/n, Leioa', postcode: '48940', country: 'Spain' },
+  'Instituto Cefa': { city: 'Albacete, Spain', address: 'Calle Virrey Morcillo, 1, Albacete', postcode: '02005', country: 'Spain' },
+  'Instituto Cots': { city: 'Alicante/Alacant, Spain', address: 'Calle Restaurador Vicente Castelló, 4, Alicante', postcode: '03001', country: 'Spain' },
+  'Instituto de PeraladaPERALADA Institute': { city: 'Girona, Spain', address: 'Camí de la Garriga, 4, Peralada, Girona', postcode: '17491', country: 'Spain' },
+  'Instituto RTVE.': { city: 'Madrid, Spain', address: 'Carretera de la Dehesa de la Villa, 14, Madrid', postcode: '28040', country: 'Spain' },
+  'Instituto IESO': { city: 'Madrid, Spain', address: 'Calle de Caleruega, 102-104, Madrid', postcode: '28033', country: 'Spain' },
+  'Instituto Tiana': { city: 'Tiana, Spain', address: 'Avinguda Eduard Fontserè, s/n, Tiana, Barcelona', postcode: '08391', country: 'Spain' },
+  'Instituto barrutialde': { city: 'Barrutia, Spain', address: 'Barrutia Auzoa, 7, Arratzu, Bizkaia', postcode: '48383', country: 'Spain' },
+  'Instituto Zabalburu': { city: 'Bilbo, Spain', address: 'Calle Esperanza, 12, Bilbao, Bizkaia', postcode: '48005', country: 'Spain' },
+  'BRITO Instituto': { city: 'València, Spain', address: 'Plaza del Ayuntamiento, 18, 6ª Planta, València', postcode: '46002', country: 'Spain' },
+  'Instituto INTER': { city: 'Valencia, Spain', address: 'Calle Doctor Gil y Morte, 17, Valencia', postcode: '46007', country: 'Spain' },
+  'Vic Institute': { city: 'Vic, Spain', address: 'C/ Dr. Fleming, 1, Vic, Barcelona', postcode: '08500', country: 'Spain' },
+  'UNIE Universidad': { city: 'Madrid, Spain', address: 'Calle de Arapiles, 14, Madrid', postcode: '28015', country: 'Spain' },
+  'Universidad de León': { city: 'León, Spain', address: 'Av. de la Facultad, 25, León', postcode: '24004', country: 'Spain' },
+  'Universidade Vigo': { city: 'Vigo, Spain', address: 'Campus Universitario Lagoas-Marcosende, Vigo', postcode: '36310', country: 'Spain' },
+  'Universidad de Jaén': { city: 'Jaén, Spain', address: 'Campus Las Lagunillas s/n, Jaén', postcode: '23071', country: 'Spain' },
+  'Universidad Nebrija': { city: 'Hoyo de Manzanares, Madrid, Spain', address: 'Calle de Santa Cruz de Marcenado, 27, Madrid', postcode: '28015', country: 'Spain' },
+  'Universidad Europea': { city: 'Alcobendas, Spain', address: 'Avenida Fernando Alonso, 8, Alcobendas, Madrid', postcode: '28108', country: 'Spain' },
+  'Universidad de Cadiz': { city: 'Cádiz, Spain', address: 'Calle Ancha, 16, Cádiz', postcode: '11001', country: 'Spain' },
+  'Universidad Popular': { city: 'Calasparra, Spain', address: 'Calle Mayor, 28, Calasparra, Murcia', postcode: '30420', country: 'Spain' },
+  'Centro Fpe Centro Cívico': { city: 'El Viso del Alcor, Sevilla, Spain', address: 'Av. Blas Infante, s/n, El Viso del Alcor, Sevilla', postcode: '41520', country: 'Spain' },
+  'Centro': { city: 'Santiago de Calatrava, Jaén, Spain', address: 'Calle Jaén, 35, Santiago de Calatrava, Jaén', postcode: '23612', country: 'Spain' },
+  'Centro Fpe Centro De Formación': { city: 'Badolatosa, Sevilla, Spain', address: 'Av. de Cuba, s/n, Badolatosa, Sevilla', postcode: '41570', country: 'Spain' },
+  'Centro Fpe Centro De Comercio': { city: 'Herrera, Sevilla, Spain', address: 'Calle Muñoz Óliver, 26, Herrera, Sevilla', postcode: '41567', country: 'Spain' },
+  'Centro Fpe Centro Unico': { city: 'Los Palacios y Villafranca, Sevilla, Spain', address: 'Calle Joaquín Romero Murube, 19, Los Palacios y Villafranca, Sevilla', postcode: '41720', country: 'Spain' },
+  'Centro Fpo Centro De Empresas': { city: 'Castilleja del Campo, Sevilla, Spain', address: 'Calle Antonio Machado, 1, Castilleja del Campo, Sevilla', postcode: '41810', country: 'Spain' },
+  'Centro Fpe Centro De Empresas': { city: 'Casariche, Sevilla, Spain', address: 'Av. de la Libertad, 78, Casariche, Sevilla', postcode: '41580', country: 'Spain' },
+  'Centro Fpe Centro Ime Sevilla': { city: 'Sevilla, Spain', address: 'Calle Doña María Coronel, 6, Sevilla', postcode: '41003', country: 'Spain' },
+  'Centro de FP': { city: 'Sevilla, Spain', address: 'Calle Dr. Laffón Soto, s/n, Sevilla', postcode: '41007', country: 'Spain' },
+  'Centro Ceas': { city: 'Lorca, Murcia, Spain', address: 'Calle San Fernando, 10, Lorca, Murcia', postcode: '30800', country: 'Spain' },
+  'Centro Fpo': { city: 'Salteras, Sevilla, Spain', address: 'Ctra. Camas-Albaida del Aljarafe, s/n, Salteras, Sevilla', postcode: '41909', country: 'Spain' },
+  'Centro De Dia (Cehegín)': { city: 'Cehegín, Murcia, Spain', address: 'Calle San Agustín, 20, Cehegín, Murcia', postcode: '30430', country: 'Spain' },
+  'Centro De Dia (Alicante)': { city: 'Orihuela, Alicante, Spain', address: 'Calle Miguel Hernández, s/n, Orihuela, Alicante', postcode: '03300', country: 'Spain' },
+  'Centro De Día': { city: 'Jabalquinto, Jaén, Spain', address: 'Calle La Carrera, s/n, Jabalquinto, Jaén', postcode: '23712', country: 'Spain' },
+  'CentrosD2': { city: 'Melilla, Spain', address: 'Calle Explorador Badía, 14, Melilla', postcode: '52002', country: 'Spain' },
+  'Centro Fpe Centro De Belleza Carmen': { city: 'Pilas, Sevilla, Spain', address: 'Calle Antonio Becerril, 54, Pilas, Sevilla', postcode: '41840', country: 'Spain' },
+  'Centro Fpe Centro De Formación Aguadulce': { city: 'Aguadulce, Sevilla, Spain', address: 'Calle Juan Ramón Jiménez, 34, Aguadulce, Sevilla', postcode: '41550', country: 'Spain' },
+  'Centro Fpe Arenal Centro De Foramción': { city: 'Sevilla, Spain', address: 'Calle Federico Sánchez Bedoya, 14, Sevilla', postcode: '41001', country: 'Spain' },
+  'Centro Fpe Centro De Formación Móstoles': { city: 'Alcalá de Guadaíra, Sevilla, Spain', address: 'Calle Silos, 1, Alcalá de Guadaíra, Sevilla', postcode: '41500', country: 'Spain' },
+  'Centro Fpe Centro Cívico Los Silos': { city: 'La Rinconada, Sevilla, Spain', address: 'Calle Manuel de Rodas, s/n, La Rinconada, Sevilla', postcode: '41309', country: 'Spain' },
+  'Colegio CEI': { city: 'Murcia, Spain', address: 'Paseo Alcalde Gaspar de la Peña, 5, Murcia', postcode: '30004', country: 'Spain' },
+  'Colegio Exa': { city: 'Talavera de la Reina, Toledo, Spain', address: 'Calle Cañada de la Sierra, 65, Talavera de la Reina, Toledo', postcode: '45600', country: 'Spain' },
+  'Colegio SIL': { city: 'Barcelona, Spain', address: 'Avinguda del Tibidabo, 28, Barcelona', postcode: '08022', country: 'Spain' },
+  'Colegio Jara': { city: 'Valdemorillo, Madrid, Spain', address: 'Carretera Robledo de Chavela, s/n, Valdemorillo, Madrid', postcode: '28210', country: 'Spain' },
+  'Colegio JABY': { city: 'Torrejón de Ardoz, Madrid, Spain', address: 'Calle del Cristo, 24, Torrejón de Ardoz, Madrid', postcode: '28850', country: 'Spain' }
 };
 
 const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
@@ -1311,6 +1385,9 @@ const getRandomPhoneNumber = (country: Country): string => {
   } else if (country === 'Taiwan') {
     const number = Math.floor(Math.random() * 100000000).toString().padStart(8, '0');
     return `+886 9${number.slice(0, 2)} ${number.slice(2, 5)} ${number.slice(5)}`;
+  } else if (country === 'Spain') {
+    const number = Math.floor(Math.random() * 100000000).toString().padStart(8, '0');
+    return `+34 6${number.slice(0, 2)} ${number.slice(2, 5)} ${number.slice(5)}`;
   }
   const number = Math.floor(Math.random() * 1000000000).toString().padStart(9, '0');
   return `+44 7${number.slice(0, 3)} ${number.slice(3, 6)} ${number.slice(6)}`;
@@ -1568,6 +1645,52 @@ const getRandomId = (university: string): string => {
   if (university === 'Asia University Alliance With FTP') return `AUA-TW-${year}-${randomNum}`;
   if (university === 'Toko University') return `TOKO-TW-${year}-${randomNum}`;
   if (university === 'CTBC University of Technology') return `CTBC-TW-${year}-${randomNum}`;
+  if (university === 'Instituto HM') return `IHM-ES-${year}-${randomNum}`;
+  if (university === 'Instituto Biophysics Institute') return `IBF-ES-${year}-${randomNum}`;
+  if (university === 'Instituto Cefa') return `CEFA-ES-${year}-${randomNum}`;
+  if (university === 'Instituto Cots') return `COTS-ES-${year}-${randomNum}`;
+  if (university === 'Instituto de PeraladaPERALADA Institute') return `IPER-ES-${year}-${randomNum}`;
+  if (university === 'Instituto RTVE.') return `RTVE-ES-${year}-${randomNum}`;
+  if (university === 'Instituto IESO') return `IESO-ES-${year}-${randomNum}`;
+  if (university === 'Instituto Tiana') return `ITIA-ES-${year}-${randomNum}`;
+  if (university === 'Instituto barrutialde') return `IBAR-ES-${year}-${randomNum}`;
+  if (university === 'Instituto Zabalburu') return `IZAB-ES-${year}-${randomNum}`;
+  if (university === 'BRITO Instituto') return `BRIT-ES-${year}-${randomNum}`;
+  if (university === 'Instituto INTER') return `IINT-ES-${year}-${randomNum}`;
+  if (university === 'Vic Institute') return `IVIC-ES-${year}-${randomNum}`;
+  if (university === 'UNIE Universidad') return `UNIE-ES-${year}-${randomNum}`;
+  if (university === 'Universidad de León') return `ULE-ES-${year}-${randomNum}`;
+  if (university === 'Universidade Vigo') return `UVIGO-ES-${year}-${randomNum}`;
+  if (university === 'Universidad de Jaén') return `UJA-ES-${year}-${randomNum}`;
+  if (university === 'Universidad Nebrija') return `UNE-ES-${year}-${randomNum}`;
+  if (university === 'Universidad Europea') return `UEM-ES-${year}-${randomNum}`;
+  if (university === 'Universidad de Cadiz') return `UCA-ES-${year}-${randomNum}`;
+  if (university === 'Universidad Popular') return `UPC-ES-${year}-${randomNum}`;
+  if (university === 'Centro Fpe Centro Cívico') return `CFCC-ES-${year}-${randomNum}`;
+  if (university === 'Centro') return `CSC-ES-${year}-${randomNum}`;
+  if (university === 'Centro Fpe Centro De Formación') return `CFFB-ES-${year}-${randomNum}`;
+  if (university === 'Centro Fpe Centro De Comercio') return `CFCH-ES-${year}-${randomNum}`;
+  if (university === 'Centro Fpe Centro Unico') return `CFCU-ES-${year}-${randomNum}`;
+  if (university === 'Centro Fpo Centro De Empresas') return `CFEC-ES-${year}-${randomNum}`;
+  if (university === 'Centro Fpe Centro De Empresas') return `CFEM-ES-${year}-${randomNum}`;
+  if (university === 'Centro Fpe Centro Ime Sevilla') return `CIME-ES-${year}-${randomNum}`;
+  if (university === 'Centro de FP') return `CFPS-ES-${year}-${randomNum}`;
+  if (university === 'Centro Ceas') return `CEAS-ES-${year}-${randomNum}`;
+  if (university === 'Centro Fpo') return `CFPO-ES-${year}-${randomNum}`;
+  if (university === 'Centro De Dia (Cehegín)') return `CDCE-ES-${year}-${randomNum}`;
+  if (university === 'Centro De Dia (Alicante)') return `CDAL-ES-${year}-${randomNum}`;
+  if (university === 'Centro De Día') return `CDJA-ES-${year}-${randomNum}`;
+  if (university === 'CentrosD2') return `CD2M-ES-${year}-${randomNum}`;
+  if (university === 'Centro Fpe Centro De Belleza Carmen') return `CFBC-ES-${year}-${randomNum}`;
+  if (university === 'Centro Fpe Centro De Formación Aguadulce') return `CFFA-ES-${year}-${randomNum}`;
+  if (university === 'Centro Fpe Arenal Centro De Foramción') return `CFAR-ES-${year}-${randomNum}`;
+  if (university === 'Centro Fpe Centro De Formación Móstoles') return `CFFM-ES-${year}-${randomNum}`;
+  if (university === 'Centro Fpe Centro Cívico Los Silos') return `CFLS-ES-${year}-${randomNum}`;
+  if (university === 'Colegio CEI') return `CEI-ES-${year}-${randomNum}`;
+  if (university === 'Colegio Exa') return `EXA-ES-${year}-${randomNum}`;
+  if (university === 'Colegio SIL') return `SIL-ES-${year}-${randomNum}`;
+  if (university === 'Colegio Jara') return `JARA-ES-${year}-${randomNum}`;
+  if (university === 'Colegio JABY') return `JABY-ES-${year}-${randomNum}`;
   return `CEA-${year}-${randomNum}`;
 };
 
@@ -1608,7 +1731,7 @@ export const generateRandomStudentInfo = (
       ? 'female'
       : preferredGender || (cryptoRandom() > 0.5 ? 'male' : 'female');
   
-  const lastNamePool = countryType === 'Kenya' ? KENYA_LAST_NAMES : countryType === 'Germany' ? GERMANY_LAST_NAMES : countryType === 'Australia' ? AUSTRALIA_LAST_NAMES : countryType === 'USA' ? US_LAST_NAMES : countryType === 'Canada' ? CANADA_LAST_NAMES : countryType === 'India' ? INDIA_LAST_NAMES : countryType === 'France' ? FRANCE_LAST_NAMES : countryType === 'Italy' ? ITALY_LAST_NAMES : countryType === 'Ireland' ? IRELAND_LAST_NAMES : countryType === 'Austria' ? AUSTRIA_LAST_NAMES : countryType === 'Malaysia' ? MALAYSIA_LAST_NAMES : countryType === 'Bangladesh' ? BANGLADESH_LAST_NAMES : countryType === 'Taiwan' ? TAIWAN_LAST_NAMES : UK_LAST_NAMES;
+  const lastNamePool = countryType === 'Kenya' ? KENYA_LAST_NAMES : countryType === 'Germany' ? GERMANY_LAST_NAMES : countryType === 'Australia' ? AUSTRALIA_LAST_NAMES : countryType === 'USA' ? US_LAST_NAMES : countryType === 'Canada' ? CANADA_LAST_NAMES : countryType === 'India' ? INDIA_LAST_NAMES : countryType === 'France' ? FRANCE_LAST_NAMES : countryType === 'Italy' ? ITALY_LAST_NAMES : countryType === 'Ireland' ? IRELAND_LAST_NAMES : countryType === 'Austria' ? AUSTRIA_LAST_NAMES : countryType === 'Malaysia' ? MALAYSIA_LAST_NAMES : countryType === 'Bangladesh' ? BANGLADESH_LAST_NAMES : countryType === 'Taiwan' ? TAIWAN_LAST_NAMES : countryType === 'Spain' ? SPAIN_LAST_NAMES : UK_LAST_NAMES;
   
   let fullName = '';
   let photo = '';
@@ -1640,10 +1763,10 @@ export const generateRandomStudentInfo = (
   do {
     let firstName: string;
     if (gender === 'male') {
-      firstName = countryType === 'Kenya' ? getRandomElement(KENYA_MALE_FIRST_NAMES) : countryType === 'Germany' ? getRandomElement(GERMANY_MALE_FIRST_NAMES) : countryType === 'Australia' ? getRandomElement(AUSTRALIA_MALE_FIRST_NAMES) : countryType === 'USA' ? getRandomElement(US_MALE_FIRST_NAMES) : countryType === 'Canada' ? getRandomElement(CANADA_MALE_FIRST_NAMES) : countryType === 'India' ? getRandomElement(INDIA_MALE_FIRST_NAMES) : countryType === 'France' ? getRandomElement(FRANCE_MALE_FIRST_NAMES) : countryType === 'Italy' ? getRandomElement(ITALY_MALE_FIRST_NAMES) : countryType === 'Ireland' ? getRandomElement(IRELAND_MALE_FIRST_NAMES) : countryType === 'Austria' ? getRandomElement(AUSTRIA_MALE_FIRST_NAMES) : countryType === 'Malaysia' ? getRandomElement(MALAYSIA_MALE_FIRST_NAMES) : countryType === 'Bangladesh' ? getRandomElement(BANGLADESH_MALE_FIRST_NAMES) : countryType === 'Taiwan' ? getRandomElement(TAIWAN_MALE_FIRST_NAMES) : getRandomElement(UK_MALE_FIRST_NAMES);
+      firstName = countryType === 'Kenya' ? getRandomElement(KENYA_MALE_FIRST_NAMES) : countryType === 'Germany' ? getRandomElement(GERMANY_MALE_FIRST_NAMES) : countryType === 'Australia' ? getRandomElement(AUSTRALIA_MALE_FIRST_NAMES) : countryType === 'USA' ? getRandomElement(US_MALE_FIRST_NAMES) : countryType === 'Canada' ? getRandomElement(CANADA_MALE_FIRST_NAMES) : countryType === 'India' ? getRandomElement(INDIA_MALE_FIRST_NAMES) : countryType === 'France' ? getRandomElement(FRANCE_MALE_FIRST_NAMES) : countryType === 'Italy' ? getRandomElement(ITALY_MALE_FIRST_NAMES) : countryType === 'Ireland' ? getRandomElement(IRELAND_MALE_FIRST_NAMES) : countryType === 'Austria' ? getRandomElement(AUSTRIA_MALE_FIRST_NAMES) : countryType === 'Malaysia' ? getRandomElement(MALAYSIA_MALE_FIRST_NAMES) : countryType === 'Bangladesh' ? getRandomElement(BANGLADESH_MALE_FIRST_NAMES) : countryType === 'Taiwan' ? getRandomElement(TAIWAN_MALE_FIRST_NAMES) : countryType === 'Spain' ? getRandomElement(SPAIN_MALE_FIRST_NAMES) : getRandomElement(UK_MALE_FIRST_NAMES);
       photo = getRandomElement(allMaleAvatars);
     } else {
-      firstName = countryType === 'Kenya' ? getRandomElement(KENYA_FEMALE_FIRST_NAMES) : countryType === 'Germany' ? getRandomElement(GERMANY_FEMALE_FIRST_NAMES) : countryType === 'Australia' ? getRandomElement(AUSTRALIA_FEMALE_FIRST_NAMES) : countryType === 'USA' ? getRandomElement(US_FEMALE_FIRST_NAMES) : countryType === 'Canada' ? getRandomElement(CANADA_FEMALE_FIRST_NAMES) : countryType === 'India' ? getRandomElement(INDIA_FEMALE_FIRST_NAMES) : countryType === 'France' ? getRandomElement(FRANCE_FEMALE_FIRST_NAMES) : countryType === 'Italy' ? getRandomElement(ITALY_FEMALE_FIRST_NAMES) : countryType === 'Ireland' ? getRandomElement(IRELAND_FEMALE_FIRST_NAMES) : countryType === 'Austria' ? getRandomElement(AUSTRIA_FEMALE_FIRST_NAMES) : countryType === 'Malaysia' ? getRandomElement(MALAYSIA_FEMALE_FIRST_NAMES) : countryType === 'Bangladesh' ? getRandomElement(BANGLADESH_FEMALE_FIRST_NAMES) : countryType === 'Taiwan' ? getRandomElement(TAIWAN_FEMALE_FIRST_NAMES) : getRandomElement(UK_FEMALE_FIRST_NAMES);
+      firstName = countryType === 'Kenya' ? getRandomElement(KENYA_FEMALE_FIRST_NAMES) : countryType === 'Germany' ? getRandomElement(GERMANY_FEMALE_FIRST_NAMES) : countryType === 'Australia' ? getRandomElement(AUSTRALIA_FEMALE_FIRST_NAMES) : countryType === 'USA' ? getRandomElement(US_FEMALE_FIRST_NAMES) : countryType === 'Canada' ? getRandomElement(CANADA_FEMALE_FIRST_NAMES) : countryType === 'India' ? getRandomElement(INDIA_FEMALE_FIRST_NAMES) : countryType === 'France' ? getRandomElement(FRANCE_FEMALE_FIRST_NAMES) : countryType === 'Italy' ? getRandomElement(ITALY_FEMALE_FIRST_NAMES) : countryType === 'Ireland' ? getRandomElement(IRELAND_FEMALE_FIRST_NAMES) : countryType === 'Austria' ? getRandomElement(AUSTRIA_FEMALE_FIRST_NAMES) : countryType === 'Malaysia' ? getRandomElement(MALAYSIA_FEMALE_FIRST_NAMES) : countryType === 'Bangladesh' ? getRandomElement(BANGLADESH_FEMALE_FIRST_NAMES) : countryType === 'Taiwan' ? getRandomElement(TAIWAN_FEMALE_FIRST_NAMES) : countryType === 'Spain' ? getRandomElement(SPAIN_FEMALE_FIRST_NAMES) : getRandomElement(UK_FEMALE_FIRST_NAMES);
       photo = getRandomElement(allFemaleAvatars);
     }
     const lastName = getRandomElement(lastNamePool);
@@ -2035,8 +2158,102 @@ export const generateRandomStudentInfo = (
       ? 'www.malischule.de'
       : university === 'Community College Haar'
       ? 'www.vhs-haar.de'
+      : university === 'Instituto HM'
+      ? 'www.hmhospitales.com'
+      : university === 'Instituto Biophysics Institute'
+      ? 'www.biofisika.org'
+      : university === 'Instituto Cefa'
+      ? 'www.cefaformacion.com'
+      : university === 'Instituto Cots'
+      ? 'www.cotsalicante.com'
+      : university === 'Instituto de PeraladaPERALADA Institute'
+      ? 'agora.xtec.cat/insperalada'
+      : university === 'Instituto RTVE.'
+      ? 'www.rtve.es/instituto'
+      : university === 'Instituto IESO'
+      ? 'www.institutoieso.com'
+      : university === 'Instituto Tiana'
+      ? 'agora.xtec.cat/instiana'
+      : university === 'Instituto barrutialde'
+      ? 'www.barrutialde.eus'
+      : university === 'Instituto Zabalburu'
+      ? 'www.zabalburu.org'
+      : university === 'BRITO Instituto'
+      ? 'www.britoinstituto.com'
+      : university === 'Instituto INTER'
+      ? 'www.institutointer.com'
+      : university === 'Vic Institute'
+      ? 'www.ivic.cat'
+      : university === 'UNIE Universidad'
+      ? 'www.universidadunie.com'
+      : university === 'Universidad de León'
+      ? 'www.unileon.es'
+      : university === 'Universidade Vigo'
+      ? 'www.uvigo.gal'
+      : university === 'Universidad de Jaén'
+      ? 'www.ujaen.es'
+      : university === 'Universidad Nebrija'
+      ? 'www.nebrija.com'
+      : university === 'Universidad Europea'
+      ? 'www.universidadeuropea.com'
+      : university === 'Universidad de Cadiz'
+      ? 'www.uca.es'
+      : university === 'Universidad Popular'
+      ? 'www.calasparra.org'
+      : university === 'Centro Fpe Centro Cívico'
+      ? 'www.elvisodelalcor.org'
+      : university === 'Centro'
+      ? 'www.santiagodecalatrava.es'
+      : university === 'Centro Fpe Centro De Formación'
+      ? 'www.badolatosa.es'
+      : university === 'Centro Fpe Centro De Comercio'
+      ? 'www.herrera.es'
+      : university === 'Centro Fpe Centro Unico'
+      ? 'www.lospalacios.org'
+      : university === 'Centro Fpo Centro De Empresas'
+      ? 'www.castillejadelcampo.es'
+      : university === 'Centro Fpe Centro De Empresas'
+      ? 'www.casariche.es'
+      : university === 'Centro Fpe Centro Ime Sevilla'
+      ? 'www.juntadeandalucia.es'
+      : university === 'Centro de FP'
+      ? 'www.sopenasevilla.org'
+      : university === 'Centro Ceas'
+      ? 'www.centroceas.es'
+      : university === 'Centro Fpo'
+      ? 'www.salteras.es'
+      : university === 'Centro De Dia (Cehegín)'
+      ? 'www.cehegin.es'
+      : university === 'Centro De Dia (Alicante)'
+      ? 'www.orihuela.es'
+      : university === 'Centro De Día'
+      ? 'www.jabalquinto.es'
+      : university === 'CentrosD2'
+      ? 'www.centrosd2.com'
+      : university === 'Centro Fpe Centro De Belleza Carmen'
+      ? 'www.pilas.es'
+      : university === 'Centro Fpe Centro De Formación Aguadulce'
+      ? 'www.aguadulce.es'
+      : university === 'Centro Fpe Arenal Centro De Foramción'
+      ? 'www.arenalformacion.es'
+      : university === 'Centro Fpe Centro De Formación Móstoles'
+      ? 'www.alcaladeguadaira.es'
+      : university === 'Centro Fpe Centro Cívico Los Silos'
+      ? 'www.larinconada.es'
+      : university === 'Colegio CEI'
+      ? 'www.colegiocei.es'
+      : university === 'Colegio Exa'
+      ? 'www.colegioexa.es'
+      : university === 'Colegio SIL'
+      ? 'www.colegiosil.com'
+      : university === 'Colegio Jara'
+      ? 'www.colegiozolavaldemorillo.es'
+      : university === 'Colegio JABY'
+      ? 'www.colegiojaby.com'
       : countryType === 'Taiwan'
       ? `www.${university.toLowerCase().replace(/[^a-z0-9]/g, '-')}.edu.tw`
+      : countryType === 'Spain'
+      ? `www.${university.toLowerCase().replace(/[^a-z0-9]/g, '-')}.es`
       : countryType === 'France'
       ? `www.${university.toLowerCase().replace(/[^a-z0-9]/g, '-')}.fr`
       : countryType === 'Germany'

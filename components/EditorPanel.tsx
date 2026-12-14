@@ -514,6 +514,54 @@ const SCHOOL_DATA = {
         'Asia University Alliance With FTP',
         'Toko University',
         'CTBC University of Technology'
+    ],
+    'Spain': [
+        'Instituto HM',
+        'Instituto Biophysics Institute',
+        'Instituto Cefa',
+        'Instituto Cots',
+        'Instituto de PeraladaPERALADA Institute',
+        'Instituto RTVE.',
+        'Instituto IESO',
+        'Instituto Tiana',
+        'Instituto barrutialde',
+        'Instituto Zabalburu',
+        'BRITO Instituto',
+        'Instituto INTER',
+        'Vic Institute',
+        'UNIE Universidad',
+        'Universidad de León',
+        'Universidade Vigo',
+        'Universidad de Jaén',
+        'Universidad Nebrija',
+        'Universidad Europea',
+        'Universidad de Cadiz',
+        'Universidad Popular',
+        'Centro Fpe Centro Cívico',
+        'Centro',
+        'Centro Fpe Centro De Formación',
+        'Centro Fpe Centro De Comercio',
+        'Centro Fpe Centro Unico',
+        'Centro Fpo Centro De Empresas',
+        'Centro Fpe Centro De Empresas',
+        'Centro Fpe Centro Ime Sevilla',
+        'Centro de FP',
+        'Centro Ceas',
+        'Centro Fpo',
+        'Centro De Dia (Cehegín)',
+        'Centro De Dia (Alicante)',
+        'Centro De Día',
+        'CentrosD2',
+        'Centro Fpe Centro De Belleza Carmen',
+        'Centro Fpe Centro De Formación Aguadulce',
+        'Centro Fpe Arenal Centro De Foramción',
+        'Centro Fpe Centro De Formación Móstoles',
+        'Centro Fpe Centro Cívico Los Silos',
+        'Colegio CEI',
+        'Colegio Exa',
+        'Colegio SIL',
+        'Colegio Jara',
+        'Colegio JABY'
     ]
 };
 
@@ -553,7 +601,7 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
   history,
   onRestoreHistory
 }) => {
-  const [selectedCountry, setSelectedCountry] = useState<'United Kingdom' | 'Kenya' | 'Germany' | 'Australia' | 'USA' | 'Canada' | 'India' | 'France' | 'Italy' | 'Ireland' | 'Austria' | 'Malaysia' | 'Taiwan'>('United Kingdom');
+  const [selectedCountry, setSelectedCountry] = useState<'United Kingdom' | 'Kenya' | 'Germany' | 'Australia' | 'USA' | 'Canada' | 'India' | 'France' | 'Italy' | 'Ireland' | 'Austria' | 'Malaysia' | 'Taiwan' | 'Spain'>('United Kingdom');
   const panelRef = React.useRef<HTMLDivElement>(null);
 
   const [savedMaleAvatars, setSavedMaleAvatars] = useState<string[]>(() => {
@@ -717,7 +765,7 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
     }
   }, [activeTab]);
 
-  const handleCountrySwitch = (country: 'United Kingdom' | 'Kenya' | 'Germany' | 'Australia' | 'USA' | 'Canada' | 'India' | 'France' | 'Italy' | 'Ireland' | 'Austria' | 'Malaysia' | 'Taiwan') => {
+  const handleCountrySwitch = (country: 'United Kingdom' | 'Kenya' | 'Germany' | 'Australia' | 'USA' | 'Canada' | 'India' | 'France' | 'Italy' | 'Ireland' | 'Austria' | 'Malaysia' | 'Taiwan' | 'Spain') => {
     setSelectedCountry(country);
     const firstSchool = SCHOOL_DATA[country][0].replace(/\*$/, '');
     const event = {
@@ -1940,6 +1988,12 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
                     className={`flex-1 py-2 px-4 rounded-md font-bold text-xs uppercase tracking-wider transition-all border-2 ${selectedCountry === 'Taiwan' ? 'bg-cyan-600 border-cyan-600 text-white shadow-md' : isDark ? 'bg-zinc-800 border-zinc-700 text-zinc-400 hover:border-zinc-600' : 'bg-white border-gray-200 text-gray-500 hover:border-cyan-300'}`}
                  >
                      Taiwan Schools
+                 </button>
+                 <button 
+                    onClick={() => handleCountrySwitch('Spain')}
+                    className={`flex-1 py-2 px-4 rounded-md font-bold text-xs uppercase tracking-wider transition-all border-2 ${selectedCountry === 'Spain' ? 'bg-amber-600 border-amber-600 text-white shadow-md' : isDark ? 'bg-zinc-800 border-zinc-700 text-zinc-400 hover:border-zinc-600' : 'bg-white border-gray-200 text-gray-500 hover:border-amber-300'}`}
+                 >
+                     Spain Schools
                  </button>
              </div>
 
