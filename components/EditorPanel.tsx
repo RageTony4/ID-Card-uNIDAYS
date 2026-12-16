@@ -2,6 +2,8 @@
 import React, { useState } from 'react';
 import { StudentInfo, IdCardTemplate, ToastType, GenerationHistoryItem } from '../types';
 import InputField from './InputField';
+import { cardExpiry } from '../lib/cardDate';
+import { TemplatePicker } from './TemplatePicker';
 import { getRandomValidUntilDate, formatCardSchoolTitle } from '../lib/sampleData';
 import { GenerationHistory } from './GenerationHistory';
 import { QRCodeGenerator } from './QRCodeGenerator';
@@ -51,179 +53,68 @@ interface EditorPanelProps {
 }
 
 const MALE_HEADSHOTS = [
-  "/assets/avatars/t3_headshot.jpg",
-  "/assets/avatars/male_1.webp",
-  "/assets/avatars/male_2.webp",
-  "/assets/avatars/male_3.webp",
-  "/assets/avatars/male_4.webp",
-  "/assets/avatars/male_5.webp",
-  "/assets/avatars/male_6.webp",
-  "/assets/avatars/male_7.webp",
-  "/assets/avatars/male_8.webp",
-  "/assets/avatars/male_9.webp",
-  "/assets/avatars/male_10.webp",
-  "/assets/avatars/male_11.webp",
-  "/assets/avatars/male_12.webp",
-  "/assets/avatars/male_13.webp",
-  "/assets/avatars/male_14.webp",
-  "/assets/avatars/male_15.webp",
-  "/assets/avatars/male_16.webp",
-  "/assets/avatars/male_17.webp",
-  "/assets/avatars/male_18.webp",
-  "/assets/avatars/male_19.webp",
-  "/assets/avatars/male_20.webp",
-  "/assets/avatars/male_21.webp",
-  "/assets/avatars/male_22.webp",
-  "/assets/avatars/male_23.webp",
-  "/assets/avatars/male_24.webp",
-  "/assets/avatars/male_25.webp",
-  "/assets/avatars/male_26.webp",
-  "/assets/avatars/male_27.webp",
-  "/assets/avatars/male_28.webp",
-  "/assets/avatars/male_29.webp",
-  "/assets/avatars/male_30.webp",
-  "/assets/avatars/male_31.webp",
-  "/assets/avatars/male_32.webp",
-  "/assets/avatars/male_33.webp",
-  "/assets/avatars/male_34.webp",
-  "/assets/avatars/male_35.webp",
-  "/assets/avatars/male_36.webp",
-  "/assets/avatars/male_37.webp",
-  "/assets/avatars/male_38.webp",
-  "/assets/avatars/male_39.webp",
-  "/assets/avatars/male_40.webp",
-  "/assets/avatars/male_41.webp",
-  "/assets/avatars/male_42.webp",
-  "/assets/avatars/male_43.webp",
-  "/assets/avatars/male_44.webp",
-  "/assets/avatars/male_45.webp",
-  "/assets/avatars/male_46.webp",
-  "/assets/avatars/male_47.webp",
-  "/assets/avatars/male_48.webp",
-  "/assets/avatars/male_49.webp",
-  "/assets/avatars/male_50.webp",
-  "/assets/avatars/male_51.webp",
-  "/assets/avatars/male_52.webp",
-  "/assets/avatars/male_53.webp",
-  "/assets/avatars/male_54.webp",
-  "/assets/avatars/male_55.webp",
-  "/assets/avatars/male_56.webp",
-  "/assets/avatars/male_57.webp",
-  "/assets/avatars/male_58.webp",
-  "/assets/avatars/male_59.webp"
+  '/assets/avatars/t3_headshot.jpg',
+  ...Array.from({ length: 59 }, (_, i) => `/assets/avatars/male_${i + 1}.webp`),
 ];
+const FEMALE_HEADSHOTS = Array.from({ length: 109 }, (_, i) => `/assets/avatars/female_${i + 1}.webp`);
 
-const FEMALE_HEADSHOTS = [
-  "/assets/avatars/female_1.webp",
-  "/assets/avatars/female_2.webp",
-  "/assets/avatars/female_3.webp",
-  "/assets/avatars/female_4.webp",
-  "/assets/avatars/female_5.webp",
-  "/assets/avatars/female_6.webp",
-  "/assets/avatars/female_7.webp",
-  "/assets/avatars/female_8.webp",
-  "/assets/avatars/female_9.webp",
-  "/assets/avatars/female_10.webp",
-  "/assets/avatars/female_11.webp",
-  "/assets/avatars/female_12.webp",
-  "/assets/avatars/female_13.webp",
-  "/assets/avatars/female_14.webp",
-  "/assets/avatars/female_15.webp",
-  "/assets/avatars/female_16.webp",
-  "/assets/avatars/female_17.webp",
-  "/assets/avatars/female_18.webp",
-  "/assets/avatars/female_19.webp",
-  "/assets/avatars/female_20.webp",
-  "/assets/avatars/female_21.webp",
-  "/assets/avatars/female_22.webp",
-  "/assets/avatars/female_23.webp",
-  "/assets/avatars/female_24.webp",
-  "/assets/avatars/female_25.webp",
-  "/assets/avatars/female_26.webp",
-  "/assets/avatars/female_27.webp",
-  "/assets/avatars/female_28.webp",
-  "/assets/avatars/female_29.webp",
-  "/assets/avatars/female_30.webp",
-  "/assets/avatars/female_31.webp",
-  "/assets/avatars/female_32.webp",
-  "/assets/avatars/female_33.webp",
-  "/assets/avatars/female_34.webp",
-  "/assets/avatars/female_35.webp",
-  "/assets/avatars/female_36.webp",
-  "/assets/avatars/female_37.webp",
-  "/assets/avatars/female_38.webp",
-  "/assets/avatars/female_39.webp",
-  "/assets/avatars/female_40.webp",
-  "/assets/avatars/female_41.webp",
-  "/assets/avatars/female_42.webp",
-  "/assets/avatars/female_43.webp",
-  "/assets/avatars/female_44.webp",
-  "/assets/avatars/female_45.webp",
-  "/assets/avatars/female_46.webp",
-  "/assets/avatars/female_47.webp",
-  "/assets/avatars/female_48.webp",
-  "/assets/avatars/female_49.webp",
-  "/assets/avatars/female_50.webp",
-  "/assets/avatars/female_51.webp",
-  "/assets/avatars/female_52.webp",
-  "/assets/avatars/female_53.webp",
-  "/assets/avatars/female_54.webp",
-  "/assets/avatars/female_55.webp",
-  "/assets/avatars/female_56.webp",
-  "/assets/avatars/female_57.webp",
-  "/assets/avatars/female_58.webp",
-  "/assets/avatars/female_59.webp",
-  "/assets/avatars/female_60.webp",
-  "/assets/avatars/female_61.webp",
-  "/assets/avatars/female_62.webp",
-  "/assets/avatars/female_63.webp",
-  "/assets/avatars/female_64.webp",
-  "/assets/avatars/female_65.webp",
-  "/assets/avatars/female_66.webp",
-  "/assets/avatars/female_67.webp",
-  "/assets/avatars/female_68.webp",
-  "/assets/avatars/female_69.webp",
-  "/assets/avatars/female_70.webp",
-  "/assets/avatars/female_71.webp",
-  "/assets/avatars/female_72.webp",
-  "/assets/avatars/female_73.webp",
-  "/assets/avatars/female_74.webp",
-  "/assets/avatars/female_75.webp",
-  "/assets/avatars/female_76.webp",
-  "/assets/avatars/female_77.webp",
-  "/assets/avatars/female_78.webp",
-  "/assets/avatars/female_79.webp",
-  "/assets/avatars/female_80.webp",
-  "/assets/avatars/female_81.webp",
-  "/assets/avatars/female_82.webp",
-  "/assets/avatars/female_83.webp",
-  "/assets/avatars/female_84.webp",
-  "/assets/avatars/female_85.webp",
-  "/assets/avatars/female_86.webp",
-  "/assets/avatars/female_87.webp",
-  "/assets/avatars/female_88.webp",
-  "/assets/avatars/female_89.webp",
-  "/assets/avatars/female_90.webp",
-  "/assets/avatars/female_91.webp",
-  "/assets/avatars/female_92.webp",
-  "/assets/avatars/female_93.webp",
-  "/assets/avatars/female_94.webp",
-  "/assets/avatars/female_95.webp",
-  "/assets/avatars/female_96.webp",
-  "/assets/avatars/female_97.webp",
-  "/assets/avatars/female_98.webp",
-  "/assets/avatars/female_99.webp",
-  "/assets/avatars/female_100.webp",
-  "/assets/avatars/female_101.webp",
-  "/assets/avatars/female_102.webp",
-  "/assets/avatars/female_103.webp",
-  "/assets/avatars/female_104.webp",
-  "/assets/avatars/female_105.webp",
-  "/assets/avatars/female_106.webp",
-  "/assets/avatars/female_107.webp",
-  "/assets/avatars/female_108.webp",
-  "/assets/avatars/female_109.webp"
-];
+function AvatarStrip({ gender, saved, selected, onSelect, isDark }: {
+  gender: 'Male' | 'Female';
+  saved: string[];
+  selected: string | null;
+  onSelect: (url: string) => void;
+  isDark: boolean;
+}) {
+  const strip = React.useRef<HTMLDivElement>(null);
+  const photos = [...saved, ...(gender === 'Male' ? MALE_HEADSHOTS : FEMALE_HEADSHOTS)];
+
+  // Native lazy loading may fetch an entire horizontal strip before the editor is styled.
+  React.useEffect(() => {
+    if (!strip.current || !('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting || !(target instanceof HTMLImageElement)) continue;
+        observer.unobserve(target);
+        if (target.dataset.src) target.src = target.dataset.src;
+      }
+    }, { root: strip.current, rootMargin: '0px 280px' });
+    strip.current.querySelectorAll('img[data-src]:not([src])').forEach(image => observer.observe(image));
+    return () => observer.disconnect();
+  }, [saved]);
+
+  return (
+    <div ref={strip} className={`flex gap-2 overflow-x-auto pb-2 scrollbar-hide ${gender === 'Male' ? 'mb-2' : ''}`}>
+      {photos.map((url, index) => {
+        const defer = index >= 12 && index >= saved.length && 'IntersectionObserver' in window;
+        return (
+          <button
+            key={`${index}-${url.slice(-16)}`}
+            type="button"
+            onClick={() => onSelect(url)}
+            aria-pressed={selected === url}
+            className={`relative w-12 h-12 flex-shrink-0 rounded-full overflow-hidden border-2 transition-all ${selected === url ? 'border-purple-600 ring-2 ring-purple-100 scale-110' : isDark ? 'border-zinc-800 hover:border-zinc-600' : 'border-gray-200 hover:border-purple-400'}`}
+          >
+            <img
+              src={defer ? undefined : url}
+              data-src={defer ? url : undefined}
+              alt={`${gender} Avatar ${index + 1}`}
+              loading="lazy"
+              decoding="async"
+              width={48}
+              height={48}
+              className="w-full h-full object-cover"
+              referrerPolicy="no-referrer"
+              onError={event => {
+                const fallback = `/assets/avatars/${gender.toLowerCase()}_1.webp`;
+                if (event.currentTarget.getAttribute('src') !== fallback) event.currentTarget.src = fallback;
+              }}
+            />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 const SCHOOL_DATA = {
     'United Kingdom': [
@@ -756,9 +647,6 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
     }
   };
 
-  const allMaleHeadshots = [...savedMaleAvatars, ...MALE_HEADSHOTS];
-  const allFemaleHeadshots = [...savedFemaleAvatars, ...FEMALE_HEADSHOTS];
-
   React.useEffect(() => {
     if (activeTab === 'edit' && panelRef.current) {
       panelRef.current.scrollTo({ top: 0 });
@@ -805,6 +693,7 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
   };
 
   const isDark = theme === 'dark';
+  const invalidExpiry = Boolean(studentInfo.validUntil && !cardExpiry(studentInfo).valid);
 
   return (
     <div ref={panelRef} className={`w-full p-6 md:p-8 space-y-4 border-r overflow-y-auto transition-colors duration-300 ${isDark ? 'border-zinc-800 text-zinc-100' : 'border-gray-200 text-gray-800'} lg:max-h-[90vh] pb-24 lg:pb-8`}>
@@ -824,559 +713,7 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
       </div>
 
       <div className={`border-b pb-6 mb-4 ${isDark ? 'border-zinc-800' : 'border-gray-200'}`}>
-        <label className={`block text-sm font-bold mb-3 uppercase tracking-wide ${isDark ? 'text-zinc-400' : 'text-gray-700'}`}>Design Template</label>
-        <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-5 lg:grid-cols-7 xl:grid-cols-9 gap-1.5">
-          <button 
-            onClick={() => onTemplateChange('utas')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'utas' 
-                ? 'border-[#B91C1C] bg-[#B91C1C]/15 text-[#B91C1C] dark:text-red-300 shadow-md font-black ring-2 ring-[#B91C1C]/30' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            UTAS
-          </button>
-          <button 
-            onClick={() => onTemplateChange('brunel')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'brunel' 
-                ? 'border-[#0B1F3A] bg-[#0B1F3A]/15 text-[#0B1F3A] dark:text-blue-300 shadow-md font-black ring-2 ring-[#0B1F3A]/30' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Brunel
-          </button>
-          <button 
-            onClick={() => onTemplateChange('curtin')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'curtin' 
-                ? 'border-[#CA9A1C] bg-[#CA9A1C]/15 text-[#8A6508] dark:text-amber-300 shadow-md font-black ring-2 ring-[#CA9A1C]/30' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Curtin
-          </button>
-          <button 
-            onClick={() => onTemplateChange('durham')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'durham' 
-                ? 'border-[#68246D] bg-[#68246D]/15 text-[#68246D] dark:text-purple-300 shadow-md font-black ring-2 ring-[#68246D]/30' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Durham
-          </button>
-          <button 
-            onClick={() => onTemplateChange('seton')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'seton' 
-                ? 'border-[#C53030] bg-[#C53030]/15 text-[#C53030] dark:text-rose-300 shadow-md font-black ring-2 ring-[#C53030]/30' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Seton HS
-          </button>
-          <button 
-            onClick={() => onTemplateChange('harvard')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'harvard' 
-                ? 'border-[#9E1B32] bg-[#9E1B32]/15 text-[#9E1B32] dark:text-red-300 shadow-md font-black ring-2 ring-[#9E1B32]/30' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Harvard
-          </button>
-          <button 
-            onClick={() => onTemplateChange('byu')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'byu' 
-                ? 'border-[#181C24] bg-[#181C24]/20 text-[#181C24] dark:text-amber-200 shadow-md font-black ring-2 ring-[#B68D40]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            BYU
-          </button>
-          <button 
-            onClick={() => onTemplateChange('usu')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'usu' 
-                ? 'border-[#0A1E46] bg-[#6EA1D4]/20 text-[#0A1E46] dark:text-sky-300 shadow-md font-black ring-2 ring-[#6EA1D4]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            USU Card
-          </button>
-          <button 
-            onClick={() => onTemplateChange('hws')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'hws' 
-                ? 'border-[#1E296B] bg-[#1E296B]/15 text-[#1E296B] dark:text-indigo-300 shadow-md font-black ring-2 ring-[#1E296B]/30' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Hobart & WS
-          </button>
-          <button 
-            onClick={() => onTemplateChange('hcu')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'hcu' 
-                ? 'border-[#102182] bg-[#102182]/20 text-[#102182] dark:text-blue-300 shadow-md font-black ring-2 ring-[#102182]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            HCU
-          </button>
-          <button 
-            onClick={() => onTemplateChange('nsu')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'nsu' 
-                ? 'border-[#25134D] bg-[#25134D]/20 text-[#25134D] dark:text-purple-300 shadow-md font-black ring-2 ring-[#25134D]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Newport St
-          </button>
-          <button 
-            onClick={() => onTemplateChange('glasgow')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'glasgow' 
-                ? 'border-[#163268] bg-[#163268]/20 text-[#163268] dark:text-sky-300 shadow-md font-black ring-2 ring-[#163268]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Glasgow
-          </button>
-          <button 
-            onClick={() => onTemplateChange('williampenn')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'williampenn' 
-                ? 'border-[#D1322A] bg-[#D1322A]/20 text-[#D1322A] dark:text-red-300 shadow-md font-black ring-2 ring-[#D1322A]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Wm Penn HS
-          </button>
-          <button 
-            onClick={() => onTemplateChange('stanford')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'stanford' 
-                ? 'border-[#8C1515] bg-[#8C1515]/20 text-[#8C1515] dark:text-rose-300 shadow-md font-black ring-2 ring-[#8C1515]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Stanford
-          </button>
-          <button 
-            onClick={() => onTemplateChange('g1')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'g1' 
-                ? 'border-[#D9B04C] bg-[#061E3E]/15 text-[#061E3E] dark:text-amber-300 shadow-md font-black ring-2 ring-[#D9B04C]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            G1
-          </button>
-          <button 
-            onClick={() => onTemplateChange('g2')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'g2' 
-                ? 'border-[#0E3A2A] bg-[#0E3A2A]/15 text-[#0E3A2A] dark:text-emerald-300 shadow-md font-black ring-2 ring-[#0E3A2A]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            G2
-          </button>
-          <button 
-            onClick={() => onTemplateChange('g3')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'g3' 
-                ? 'border-[#00D4FF] bg-[#03122B]/15 text-[#0284C7] dark:text-cyan-300 shadow-md font-black ring-2 ring-[#00D4FF]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            G3
-          </button>
-          <button 
-            onClick={() => onTemplateChange('g4')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'g4' 
-                ? 'border-[#F97316] bg-[#041A33]/15 text-[#0F766E] dark:text-teal-300 shadow-md font-black ring-2 ring-[#F97316]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            G4
-          </button>
-          <button 
-            onClick={() => onTemplateChange('m1')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'm1' 
-                ? 'border-[#A6192E] bg-[#A6192E]/15 text-[#A6192E] dark:text-rose-300 shadow-md font-black ring-2 ring-[#A6192E]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            M1
-          </button>
-          <button 
-            onClick={() => onTemplateChange('m2')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'm2' 
-                ? 'border-[#56B847] bg-[#78D460]/20 text-[#2E7D32] dark:text-lime-300 shadow-md font-black ring-2 ring-[#78D460]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            M2
-          </button>
-          <button 
-            onClick={() => onTemplateChange('m3')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'm3' 
-                ? 'border-[#B91C1C] bg-[#1C2024]/15 text-[#1C2024] dark:text-amber-300 shadow-md font-black ring-2 ring-[#B91C1C]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            M3
-          </button>
-          <button 
-            onClick={() => onTemplateChange('m4')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'm4' 
-                ? 'border-[#0077B5] bg-[#0077B5]/15 text-[#215732] dark:text-sky-300 shadow-md font-black ring-2 ring-[#0077B5]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            M4
-          </button>
-          <button 
-            onClick={() => onTemplateChange('m5')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'm5' 
-                ? 'border-[#D9531E] bg-[#002D62]/15 text-[#002D62] dark:text-orange-300 shadow-md font-black ring-2 ring-[#EAA000]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            M5
-          </button>
-          <button 
-            onClick={() => onTemplateChange('m6')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'm6' 
-                ? 'border-[#B45309] bg-[#B45309]/15 text-[#92400E] dark:text-amber-300 shadow-md font-black ring-2 ring-[#B45309]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            M6
-          </button>
-          <button 
-            onClick={() => onTemplateChange('m7')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'm7' 
-                ? 'border-[#7E3538] bg-[#7E3538]/15 text-[#7E3538] dark:text-rose-300 shadow-md font-black ring-2 ring-[#7E3538]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            M7
-          </button>
-          <button 
-            onClick={() => onTemplateChange('nthu')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'nthu' 
-                ? 'border-[#6A2B8F] bg-[#6A2B8F]/15 text-[#6A2B8F] dark:text-purple-300 shadow-md font-black ring-2 ring-[#6A2B8F]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            NTHU
-          </button>
-          <button 
-            onClick={() => onTemplateChange('ntu')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'ntu' 
-                ? 'border-[#1D294D] bg-[#C22737]/15 text-[#1D294D] dark:text-rose-300 shadow-md font-black ring-2 ring-[#C22737]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            NTU
-          </button>
-          <button 
-            onClick={() => onTemplateChange('nccu')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'nccu' 
-                ? 'border-[#74B536] bg-[#74B536]/15 text-[#254B14] dark:text-lime-300 shadow-md font-black ring-2 ring-[#74B536]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            NCCU
-          </button>
-          <button 
-            onClick={() => onTemplateChange('nus')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'nus' 
-                ? 'border-[#C94A0F] bg-[#C94A0F]/15 text-[#C94A0F] dark:text-orange-300 shadow-md font-black ring-2 ring-[#C94A0F]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            NUS
-          </button>
-          <button 
-            onClick={() => onTemplateChange('eastbridge')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'eastbridge' 
-                ? 'border-[#242831] bg-[#242831]/20 text-[#1E2229] dark:text-slate-200 shadow-md font-black ring-2 ring-[#242831]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Eastbridge
-          </button>
-          <button 
-            onClick={() => onTemplateChange('ind1')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'ind1' 
-                ? 'border-[#365B8C] bg-[#365B8C]/15 text-[#193B68] dark:text-sky-300 shadow-md font-black ring-2 ring-[#365B8C]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            IND1
-          </button>
-          <button 
-            onClick={() => onTemplateChange('ind2')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'ind2' 
-                ? 'border-[#1F1C26] bg-[#1F1C26]/15 text-[#1F1C26] dark:text-zinc-200 shadow-md font-black ring-2 ring-[#1F1C26]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            IND2
-          </button>
-          <button 
-            onClick={() => onTemplateChange('tem1')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'tem1' 
-                ? 'border-[#E44436] bg-[#E44436]/15 text-[#D93829] dark:text-red-300 shadow-md font-black ring-2 ring-[#E44436]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Tem1
-          </button>
-          <button 
-            onClick={() => onTemplateChange('tem2')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'tem2' 
-                ? 'border-[#8C1D35] bg-[#8C1D35]/15 text-[#8C1D35] dark:text-rose-300 shadow-md font-black ring-2 ring-[#8C1D35]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Tem2
-          </button>
-          <button 
-            onClick={() => onTemplateChange('tem3')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'tem3' 
-                ? 'border-[#114232] bg-[#114232]/15 text-[#114232] dark:text-emerald-300 shadow-md font-black ring-2 ring-[#114232]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Tem3
-          </button>
-          <button 
-            onClick={() => onTemplateChange('tem4')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'tem4' 
-                ? 'border-[#243B4E] bg-[#243B4E]/15 text-[#1E3346] dark:text-slate-200 shadow-md font-black ring-2 ring-[#243B4E]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Tem4
-          </button>
-          <button 
-            onClick={() => onTemplateChange('tem5')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'tem5' 
-                ? 'border-[#4E2A84] bg-[#4E2A84]/15 text-[#4E2A84] dark:text-purple-300 shadow-md font-black ring-2 ring-[#4E2A84]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Tem5
-          </button>
-          <button 
-            onClick={() => onTemplateChange('tem6')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'tem6' 
-                ? 'border-[#7E9CC5] bg-[#8FAAD0]/20 text-[#16325B] dark:text-sky-300 shadow-md font-black ring-2 ring-[#8FAAD0]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Tem6
-          </button>
-          <button 
-            onClick={() => onTemplateChange('tem7')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'tem7' 
-                ? 'border-[#D81E3B] bg-[#162647]/10 text-[#162647] dark:text-rose-300 shadow-md font-black ring-2 ring-[#D81E3B]/35' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Tem7
-          </button>
-          <button 
-            onClick={() => onTemplateChange('tem8')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'tem8' 
-                ? 'border-[#C81E2B] bg-[#111827]/12 text-[#111827] dark:text-red-300 shadow-md font-black ring-2 ring-[#C81E2B]/40' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Tem8
-          </button>
-          <button 
-            onClick={() => onTemplateChange('sainik')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'sainik' 
-                ? 'border-[#1B345D] bg-[#1B345D]/15 text-[#1B345D] dark:text-blue-300 shadow-md font-black ring-2 ring-[#1B345D]/30' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Sainik
-          </button>
-          <button 
-            onClick={() => onTemplateChange('uoflife')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'uoflife' 
-                ? 'border-[#8B1E2D] bg-[#8B1E2D]/15 text-[#8B1E2D] dark:text-rose-300 shadow-md font-black ring-2 ring-[#8B1E2D]/30' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            U of Life
-          </button>
-          <button 
-            onClick={() => onTemplateChange('international')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'international' 
-                ? 'border-[#0284C7] bg-[#0284C7]/15 text-[#0284C7] dark:text-sky-300 shadow-md font-black ring-2 ring-[#0284C7]/30' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Intl Univ
-          </button>
-          <button 
-            onClick={() => onTemplateChange('t3')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 't3' 
-                ? 'border-[#0284C7] bg-[#0284C7]/15 text-[#0284C7] dark:text-sky-300 shadow-md font-black ring-2 ring-[#0284C7]/30' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            T3
-          </button>
-          <button 
-            onClick={() => onTemplateChange('t2')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 't2' 
-                ? 'border-[#142144] bg-[#142144]/15 text-[#142144] dark:text-amber-300 shadow-md font-black ring-2 ring-[#142144]/30' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            T2
-          </button>
-          <button 
-            onClick={() => onTemplateChange('t1')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 't1' 
-                ? 'border-[#BF5700] bg-[#BF5700]/15 text-[#BF5700] dark:text-orange-400 shadow-md font-black ring-2 ring-[#BF5700]/30' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            T1
-          </button>
-          <button 
-            onClick={() => onTemplateChange('d2')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'd2' 
-                ? 'border-[#24304A] bg-[#24304A]/15 text-[#24304A] dark:text-blue-300 shadow-md font-black ring-2 ring-[#24304A]/30' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            D2
-          </button>
-          <button 
-            onClick={() => onTemplateChange('d1')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'd1' 
-                ? 'border-[#0B2545] bg-[#0B2545]/10 text-[#0B2545] shadow-md font-black ring-2 ring-[#0B2545]/30' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            D1
-          </button>
-          <button 
-            onClick={() => onTemplateChange('westdale')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'westdale' 
-                ? 'border-[#7b0d1e] bg-[#7b0d1e]/15 text-[#7b0d1e] dark:text-red-400 shadow-md font-black ring-2 ring-[#7b0d1e]/30' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Westdale
-          </button>
-          <button 
-            onClick={() => onTemplateChange('shepherd')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'shepherd' 
-                ? 'border-[#2B5842] bg-[#F8F6ED] text-[#2B5842] shadow-md' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Shepherd
-          </button>
-          <button 
-            onClick={() => onTemplateChange('elegant')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'elegant' 
-                ? 'border-purple-600 bg-purple-50 text-purple-700 shadow-md' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Elegant
-          </button>
-          <button 
-            onClick={() => onTemplateChange('modern')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'modern' 
-                ? 'border-blue-600 bg-blue-50 text-blue-700 shadow-md' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Modern
-          </button>
-          <button 
-            onClick={() => onTemplateChange('official')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'official' 
-                ? isDark ? 'border-zinc-400 bg-zinc-700 text-white' : 'border-gray-800 bg-gray-100 text-gray-900 shadow-md' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Official
-          </button>
-          <button 
-            onClick={() => onTemplateChange('classic')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'classic' 
-                ? 'border-orange-600 bg-orange-50 text-orange-700 shadow-md' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Classic
-          </button>
-          <button 
-            onClick={() => onTemplateChange('northfield')}
-            className={`py-2.5 px-1 rounded-lg border-2 text-[10px] md:text-xs font-bold transition-all ${
-              template === 'northfield' 
-                ? 'border-[#002B49] bg-[#E2EAF4] text-[#002B49] shadow-md' 
-                : isDark ? 'border-zinc-800 text-zinc-500 hover:border-zinc-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'
-            }`}
-          >
-            Northfield
-          </button>
-        </div>
+        <TemplatePicker template={template} isDark={isDark} onTemplateChange={onTemplateChange} />
 
         {/* Selectable Dark and White Design Options for T1 */}
         {template === 't1' && (
@@ -1424,7 +761,7 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
         )}
 
         {/* One-Click Switch Avatar Side Button */}
-        {(template === 'ind1' || template === 'ind2' || template === 'tem1' || template === 'tem2' || template === 'tem3' || template === 'tem4' || template === 'tem5' || template === 'tem6' || template === 'tem7' || template === 'tem8' || template === 'shepherd' || template === 'utas' || template === 'eastbridge' || template === 'durham' || template === 'brunel' || template === 'hws' || template === 'hcu' || template === 'nsu' || template === 'glasgow' || template === 'williampenn' || template === 'stanford' || template === 'modern' || template === 'g1' || template === 'g2' || template === 'g3' || template === 'g4' || template === 'm1' || template === 'm2' || template === 'm3' || template === 'm4' || template === 'm5' || template === 'm6' || template === 'm7' || template === 'nthu' || template === 'ntu' || template === 'nccu' || template === 'nus') && (
+        {onToggleAvatarSide && (
           <div className={`mt-3 p-3 rounded-xl border flex flex-col sm:flex-row items-center justify-between gap-3 animate-in fade-in duration-200 ${
             isDark ? 'bg-zinc-900/90 border-zinc-800' : 'bg-indigo-50/70 border-indigo-200'
           }`}>
@@ -1832,44 +1169,12 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
             <label className={`block text-xs font-bold mb-2 uppercase tracking-wide ${isDark ? 'text-zinc-500' : 'text-gray-500'}`}>
               Select Avatar (Male) {savedMaleAvatars.length > 0 ? `• +${savedMaleAvatars.length} Saved` : ''}
             </label>
-            <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide mb-2">
-                {allMaleHeadshots.map((url, index) => (
-                    <button 
-                        key={`male-${index}-${url.slice(-16)}`}
-                        onClick={() => onPhotoSelect(url)}
-                        className={`relative w-12 h-12 flex-shrink-0 rounded-full overflow-hidden border-2 transition-all ${studentInfo.photo === url ? 'border-purple-600 ring-2 ring-purple-100 scale-110' : isDark ? 'border-zinc-800 hover:border-zinc-600' : 'border-gray-200 hover:border-purple-400'}`}
-                    >
-                        <img 
-                            src={url} 
-                            alt={`Male Avatar ${index + 1}`} 
-                            className="w-full h-full object-cover" 
-                            referrerPolicy="no-referrer"
-                            onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/male_1.webp'; }}
-                        />
-                    </button>
-                ))}
-            </div>
+            <AvatarStrip gender="Male" saved={savedMaleAvatars} selected={studentInfo.photo} onSelect={onPhotoSelect} isDark={isDark} />
             
             <label className={`block text-xs font-bold mb-2 uppercase tracking-wide ${isDark ? 'text-zinc-500' : 'text-gray-500'}`}>
               Select Avatar (Female) {savedFemaleAvatars.length > 0 ? `• +${savedFemaleAvatars.length} Saved` : ''}
             </label>
-            <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
-                {allFemaleHeadshots.map((url, index) => (
-                    <button 
-                        key={`female-${index}-${url.slice(-16)}`}
-                        onClick={() => onPhotoSelect(url)}
-                        className={`relative w-12 h-12 flex-shrink-0 rounded-full overflow-hidden border-2 transition-all ${studentInfo.photo === url ? 'border-purple-600 ring-2 ring-purple-100 scale-110' : isDark ? 'border-zinc-800 hover:border-zinc-600' : 'border-gray-200 hover:border-purple-400'}`}
-                    >
-                        <img 
-                            src={url} 
-                            alt={`Female Avatar ${index + 1}`} 
-                            className="w-full h-full object-cover" 
-                            referrerPolicy="no-referrer"
-                            onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/female_1.webp'; }}
-                        />
-                    </button>
-                ))}
-            </div>
+            <AvatarStrip gender="Female" saved={savedFemaleAvatars} selected={studentInfo.photo} onSelect={onPhotoSelect} isDark={isDark} />
         </div>
 
         <div className="flex flex-wrap items-center gap-4">
@@ -2204,11 +1509,20 @@ const EditorPanel: React.FC<EditorPanelProps> = ({
             type="text"
             id="validUntil"
             name="validUntil"
+            aria-describedby="expiry-hint"
+            aria-invalid={invalidExpiry}
             value={studentInfo.validUntil}
             onChange={onInputChange}
-            placeholder="e.g. 10/08/2027 or 31 Aug 2027"
+            placeholder="DD/MM/YYYY, 31 Aug 2027 or MM/YYYY"
             className={`block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm transition-colors duration-300 ${isDark ? 'bg-zinc-800 border-zinc-700 text-white placeholder-zinc-500' : 'bg-white border-gray-300 text-black'}`}
           />
+          <p id="expiry-hint" className={`mt-1.5 text-xs ${invalidExpiry
+            ? isDark ? 'text-amber-300' : 'text-amber-800'
+            : isDark ? 'text-zinc-400' : 'text-gray-500'}`}>
+            {invalidExpiry
+              ? 'Enter a real calendar date or a month and year.'
+              : 'Enter DD/MM/YYYY or MM/YYYY. Full dates print as MM/DD/YYYY.'}
+          </p>
         </div>
         <InputField 
           label="Institution Website:" 

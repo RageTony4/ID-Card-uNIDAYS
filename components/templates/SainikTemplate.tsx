@@ -2,9 +2,9 @@ import React from 'react';
 import { StudentInfo } from '../../types';
 import { ScannableQRCode } from '../ScannableQRCode';
 import { ScannableBarcode } from '../ScannableBarcode';
-import { SingleLineText } from '../SingleLineText';
+import { CardHeading, SingleLineText } from '../SingleLineText';
 import { formatCardSchoolTitle } from '../../lib/sampleData';
-import { parseMatchingExpiryDate } from './NewReferenceTemplates';
+import { cardExpiry } from '../../lib/cardDate';
 
 interface SainikTemplateProps {
   studentInfo: StudentInfo;
@@ -164,7 +164,7 @@ export const SainikTemplate: React.FC<SainikTemplateProps> = ({
   avatarSide = 'left',
   forwardedRef,
 }) => {
-  const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
+  const isAvatarLeft = (avatarSide ?? studentInfo.avatarSide) === 'left';
   const schoolName = formatCardSchoolTitle(studentInfo.universityName, 'Sainik School');
   const schoolUpper = schoolName.toUpperCase();
   const monogram = getSchoolMonogram(schoolName);
@@ -172,14 +172,8 @@ export const SainikTemplate: React.FC<SainikTemplateProps> = ({
   const studentId = (studentInfo.studentId || 'SS/2025/0456').trim();
   const barcodeClean = studentId.replace(/[^a-zA-Z0-9]/g, '') || 'SS20250456';
 
-  const expiry = parseMatchingExpiryDate(
-    studentInfo.validUntil,
-    studentInfo.issueDate,
-    studentInfo.academicYear,
-    31,
-    2
-  );
-  const expiryFormatted = `${String(expiry.monthIndex + 1).padStart(2, '0')}/${String(expiry.day).padStart(2, '0')}/${expiry.year}`;
+  const exp = cardExpiry(studentInfo);
+  const expiryFormatted = exp.full;
 
   const dob = (studentInfo.dob || '14-07-2010').trim();
   const bloodGroup = (studentInfo.bloodGroup || 'O+').trim();
@@ -226,10 +220,8 @@ export const SainikTemplate: React.FC<SainikTemplateProps> = ({
             </div>
 
             <div className="pt-1.5 border-t border-white/20 flex items-center justify-between gap-2">
-              <span className="font-mono text-[8px] font-bold text-[#F5D37A] tabular-nums truncate">
-                ID: {studentId}
-              </span>
-              <span className="font-mono text-[8px] font-bold text-emerald-200 tabular-nums flex-shrink-0">
+              <SingleLineText fontSize={9} minFontSize={8.5} className="font-mono font-bold text-[#F5D37A] text-left">ID {studentId}</SingleLineText>
+              <span className="font-mono text-[9px] font-bold text-emerald-200 tabular-nums flex-shrink-0">
                 VALID {expiryFormatted}
               </span>
             </div>
@@ -244,13 +236,7 @@ export const SainikTemplate: React.FC<SainikTemplateProps> = ({
             ) : (
               <AcademyCrestEmblem monogram={monogram} className="w-11 h-11 mb-1" idSuffix="back" />
             )}
-            <SingleLineText
-              fontSize={9.5}
-              minFontSize={7}
-              className="font-serif font-extrabold uppercase tracking-[0.04em] text-white leading-snug text-center"
-            >
-              {schoolUpper}
-            </SingleLineText>
+            <CardHeading fontSize={11} splitAfter={14} className="font-serif font-extrabold uppercase tracking-[0.04em] text-white text-center">{schoolUpper}</CardHeading>
             <span className="text-[6.2px] tracking-[0.14em] text-[#F5D37A] font-bold uppercase mt-0.5 leading-none">
               DISCIPLINE • HONOR
             </span>
@@ -263,7 +249,7 @@ export const SainikTemplate: React.FC<SainikTemplateProps> = ({
             <SingleLineText fontSize={7.2} minFontSize={5.8} className="font-sans font-semibold text-white leading-snug text-left">
               {studentInfo.address || `${schoolName}, Main Campus Administration`}
             </SingleLineText>
-            <SingleLineText fontSize={6.8} minFontSize={5.5} className="font-mono text-emerald-50 leading-snug text-left">
+            <SingleLineText fontSize={8.5} minFontSize={5.5} className="font-mono text-emerald-50 leading-snug text-left">
               {`${studentInfo.phone || '+91 07662-297700'} • ${studentInfo.website || `www.${schoolName.toLowerCase().replace(/[^a-z0-9]/g, '')}.edu`}`}
             </SingleLineText>
           </div>
@@ -299,13 +285,7 @@ export const SainikTemplate: React.FC<SainikTemplateProps> = ({
 
         {/* Full-Width Bold Institutional Title & Clean Location Subtitle */}
         <div className="flex-1 min-w-0 flex flex-col justify-center text-left">
-          <SingleLineText
-            fontSize={16}
-            minFontSize={10.2}
-            className="font-serif font-extrabold uppercase tracking-[0.04em] text-white leading-snug text-left"
-          >
-            {schoolUpper}
-          </SingleLineText>
+          <CardHeading fontSize={16} splitAfter={28} className="font-serif font-extrabold uppercase tracking-[0.04em] text-white text-left">{schoolUpper}</CardHeading>
           <SingleLineText
             fontSize={7.8}
             minFontSize={6.2}
@@ -351,8 +331,8 @@ export const SainikTemplate: React.FC<SainikTemplateProps> = ({
           {/* Prominent Student Name + Role */}
           <div className="min-w-0">
             <SingleLineText
-              fontSize={15.2}
-              minFontSize={10}
+              fontSize={15}
+              minFontSize={9.2}
               className={`font-sans font-black uppercase tracking-[0.02em] text-[#0F2445] leading-snug ${
                 isAvatarLeft ? 'text-left' : 'text-right'
               }`}
@@ -376,8 +356,8 @@ export const SainikTemplate: React.FC<SainikTemplateProps> = ({
               CLASS / PROGRAM
             </span>
             <SingleLineText
-              fontSize={10.2}
-              minFontSize={7.8}
+              fontSize={10.5}
+              minFontSize={7.5}
               className={`font-sans font-bold text-[#162F56] leading-snug mt-[1px] ${
                 isAvatarLeft ? 'text-left' : 'text-right'
               }`}
@@ -393,7 +373,7 @@ export const SainikTemplate: React.FC<SainikTemplateProps> = ({
                 ADMN / ID NO.
               </span>
               <SingleLineText
-                fontSize={10.8}
+                fontSize={11}
                 minFontSize={8.2}
                 className={`font-mono font-extrabold text-[#0F2445] tabular-nums leading-snug mt-[1px] ${
                   isAvatarLeft ? 'text-left' : 'text-right'

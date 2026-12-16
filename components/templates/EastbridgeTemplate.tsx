@@ -1,8 +1,8 @@
 import React from 'react';
 import { StudentInfo } from '../../types';
 import { ScannableBarcode } from '../ScannableBarcode';
-import { SingleLineText } from '../SingleLineText';
-import { parseMatchingExpiryDate } from './NewReferenceTemplates';
+import { CardHeading, SingleLineText, splitHeading } from '../SingleLineText';
+import { cardExpiry } from '../../lib/cardDate';
 import { formatCardSchoolTitle } from '../../lib/sampleData';
 
 interface EastbridgeTemplateProps {
@@ -103,15 +103,15 @@ export const EastbridgeTemplate: React.FC<EastbridgeTemplateProps> = ({
   avatarSide = 'right',
   forwardedRef
 }) => {
-  const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
+  const isAvatarLeft = (avatarSide ?? studentInfo.avatarSide) === 'left';
   const university = formatCardSchoolTitle(studentInfo.universityName, 'EASTBRIDGE UNIVERSITY').toUpperCase();
   const rawName = (studentInfo.studentName || 'MAYA N. OKELLO').trim();
   const fullNameUpper = rawName.toUpperCase();
   const signatureName = getDynamicSignature(rawName);
   const rawId = studentInfo.studentId || '2026 0148';
   const formattedId = formatStudentNumber(rawId);
-  const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
-  const validUntilFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
+  const exp = cardExpiry(studentInfo);
+  const validUntilFormatted = exp.full;
   const website = studentInfo.website || 'www.eastbridge.edu';
   const courseLabel = (studentInfo.course || '').trim();
 
@@ -124,27 +124,7 @@ export const EastbridgeTemplate: React.FC<EastbridgeTemplateProps> = ({
       ? studentInfo.status!.trim().toUpperCase()
       : 'STUDENT';
 
-  // Split university into main name and secondary suffix without inventing 'UNIVERSITY'
-  let mainUniTitle = 'EASTBRIDGE';
-  let subUniTitle = '';
-  if (university.includes('UNIVERSITY')) {
-    mainUniTitle = university.replace('UNIVERSITY', '').trim() || 'EASTBRIDGE';
-    subUniTitle = 'UNIVERSITY';
-  } else if (university.includes('COLLEGE')) {
-    mainUniTitle = university.replace('COLLEGE', '').trim() || 'EASTBRIDGE';
-    subUniTitle = 'COLLEGE';
-  } else if (university.includes(' ')) {
-    const parts = university.split(' ');
-    mainUniTitle = parts.slice(0, -1).join(' ');
-    subUniTitle = parts[parts.length - 1];
-  } else if (university.includes('-')) {
-    const lastDash = university.lastIndexOf('-');
-    mainUniTitle = university.slice(0, lastDash).trim() || university;
-    subUniTitle = university.slice(lastDash + 1).trim();
-  } else {
-    mainUniTitle = university;
-    subUniTitle = '';
-  }
+  const [mainUniTitle, subUniTitle] = splitHeading(university);
 
   // ===================== BACK SIDE =====================
   if (side === 'back') {
@@ -180,21 +160,19 @@ export const EastbridgeTemplate: React.FC<EastbridgeTemplateProps> = ({
                   <EastbridgeCrestSvg className="w-8 h-6 flex-shrink-0" idPrefix="eb-back-crest" />
                 )}
                 <div className="flex-1 min-w-0">
-                  <SingleLineText fontSize={9} minFontSize={6.8} className="font-serif font-bold uppercase tracking-wider text-slate-900 leading-snug text-left">
-                    {university}
-                  </SingleLineText>
+                  <CardHeading fontSize={11} splitAfter={27} className="font-serif font-bold uppercase tracking-wider text-slate-900 text-left">{university}</CardHeading>
                 </div>
               </div>
               <div className="flex items-center gap-1 flex-shrink-0">
                 <span className="text-[5.2px] font-bold uppercase tracking-[0.08em] text-[#8A6924]">VALID THRU</span>
-                <span className="font-mono text-[8px] font-extrabold text-slate-900 tabular-nums">
+                <span className="font-mono text-[9px] font-extrabold text-slate-900 tabular-nums">
                   {validUntilFormatted}
                 </span>
               </div>
             </div>
 
             {/* Terms & Optional Course */}
-            <p className="text-[6.3px] leading-[1.3] text-slate-700 font-medium">
+            <p className="text-[7px] leading-[1.3] text-slate-700 font-medium">
               This card is the official property of <strong className="text-slate-900 font-bold">{university}</strong> and is non-transferable. Must be presented upon request.
             </p>
             {courseLabel && (
@@ -220,7 +198,7 @@ export const EastbridgeTemplate: React.FC<EastbridgeTemplateProps> = ({
 
             <div className="w-24 flex flex-col items-center flex-shrink-0">
               <div className="w-full h-6 bg-white/80 border border-slate-300 rounded-[2px] flex items-center justify-center px-1.5">
-                <SingleLineText fontSize={9.5} minFontSize={6.5} className="font-serif italic text-slate-800 leading-snug text-center">
+                <SingleLineText fontSize={10} minFontSize={6.5} className="font-serif italic text-slate-800 leading-snug text-center">
                   {signatureName}
                 </SingleLineText>
               </div>
@@ -235,14 +213,14 @@ export const EastbridgeTemplate: React.FC<EastbridgeTemplateProps> = ({
             <div className="bg-white/90 border border-slate-300/80 rounded-[2px] px-2 py-0.5 flex-shrink-0">
               <ScannableBarcode
                 value={rawId.replace(/\s+/g, '')}
-                className="h-4 w-36"
+                className="h-5 w-36"
                 fill="#111827"
                 showValue={false}
               />
             </div>
             <div className="flex-1 min-w-0 text-right">
-              <SingleLineText fontSize={7} minFontSize={5.6} className="font-mono font-bold text-slate-800 tabular-nums leading-snug text-right">
-                {`ID: ${formattedId} • ${validUntilFormatted}`}
+              <SingleLineText fontSize={8.5} minFontSize={5.6} className="font-mono font-bold text-slate-800 tabular-nums leading-snug text-right">
+                {`ID: ${formattedId}`}
               </SingleLineText>
             </div>
           </div>
@@ -252,7 +230,7 @@ export const EastbridgeTemplate: React.FC<EastbridgeTemplateProps> = ({
         <div className="w-full bg-[#181B22] text-white px-4 py-1 flex items-center justify-between gap-3 text-[6.3px] tracking-wider font-medium z-10 border-t border-[#C5A059]/45 flex-shrink-0">
           <div className="flex-1 min-w-0">
             <SingleLineText fontSize={6.4} minFontSize={5.5} className="text-slate-300 uppercase tracking-wider leading-snug text-left">
-              {university}
+              {studentInfo.location}
             </SingleLineText>
           </div>
           <span className="text-[#E2C582]/90 flex-shrink-0">{website}</span>
@@ -297,8 +275,8 @@ export const EastbridgeTemplate: React.FC<EastbridgeTemplateProps> = ({
         <div className="flex flex-col items-center justify-center text-center leading-none flex-1 min-w-0">
           <div style={{ fontFamily: '"Cinzel", "Times New Roman", "Playfair Display", Georgia, serif' }} className="w-full min-w-0">
             <SingleLineText
-              fontSize={mainUniTitle.length > 14 ? 14.5 : 17.5}
-              minFontSize={9.5}
+              fontSize={18}
+              minFontSize={10}
               className="font-serif font-extrabold tracking-[0.14em] text-white uppercase leading-tight drop-shadow-sm text-center"
             >
               {mainUniTitle}
@@ -307,9 +285,9 @@ export const EastbridgeTemplate: React.FC<EastbridgeTemplateProps> = ({
           {subUniTitle && (
             <div style={{ fontFamily: '"Cinzel", "Times New Roman", Georgia, serif' }} className="w-full min-w-0 mt-0.5">
               <SingleLineText
-                fontSize={8.8}
-                minFontSize={6.8}
-                className="font-serif font-bold tracking-[0.3em] text-[#E2C582] uppercase leading-snug text-center"
+                fontSize={13}
+                minFontSize={10}
+                className="font-serif font-bold tracking-[0.12em] text-[#E2C582] uppercase leading-snug text-center"
               >
                 {subUniTitle}
               </SingleLineText>
@@ -335,29 +313,21 @@ export const EastbridgeTemplate: React.FC<EastbridgeTemplateProps> = ({
 
         {/* Information Block */}
         <div className={`flex-1 flex flex-col justify-between h-full ${isAvatarLeft ? 'pl-1' : 'pr-1.5'} text-left z-10 min-w-0`}>
-          {/* Top Tag & Role */}
-          <div className="flex items-center justify-between gap-2 min-w-0">
-            <span className="font-sans font-bold text-[6.8px] tracking-[0.2em] text-[#475569] uppercase leading-none">
-              STUDENT IDENTIFICATION
-            </span>
-            <span className="font-sans font-extrabold text-[6.2px] tracking-[0.12em] text-[#8A6924] uppercase leading-none flex-shrink-0">
-              {roleLabel}
-            </span>
-          </div>
+          <SingleLineText fontSize={10.5} minFontSize={8.5} className="font-extrabold tracking-widest text-[#72521f] uppercase leading-tight">{roleLabel}</SingleLineText>
 
           {/* Student Full Name & Course */}
           <div className="my-auto py-0.5 min-w-0">
             <SingleLineText
-              fontSize={16}
-              minFontSize={10.5}
+              fontSize={15}
+              minFontSize={9.2}
               className="font-sans font-black uppercase text-[#0F172A] tracking-tight leading-snug text-left"
             >
               {fullNameUpper}
             </SingleLineText>
             {courseLabel && (
               <SingleLineText
-                fontSize={8.8}
-                minFontSize={7}
+                fontSize={10.5}
+                minFontSize={7.5}
                 className="font-sans font-semibold text-[#334155] tracking-normal leading-snug mt-0.5 text-left"
               >
                 {courseLabel}
@@ -372,8 +342,8 @@ export const EastbridgeTemplate: React.FC<EastbridgeTemplateProps> = ({
                 STUDENT NUMBER
               </span>
               <SingleLineText
-                fontSize={11.5}
-                minFontSize={8.5}
+                fontSize={11}
+                minFontSize={8.2}
                 className="font-mono font-extrabold tracking-wider text-[#0F172A] tabular-nums leading-snug text-left"
               >
                 {formattedId}
@@ -381,7 +351,7 @@ export const EastbridgeTemplate: React.FC<EastbridgeTemplateProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5 flex-shrink-0 pb-[1px]">
-              <div className="flex flex-col text-[5.2px] font-sans font-bold text-[#8A6924] leading-[1.05] text-right uppercase tracking-[0.06em]">
+              <div className="flex flex-col text-[7.5px] font-sans font-bold text-[#735216] leading-[1.05] text-right uppercase tracking-[0.06em]">
                 <span>VALID</span>
                 <span>THRU</span>
               </div>
@@ -416,7 +386,7 @@ export const EastbridgeTemplate: React.FC<EastbridgeTemplateProps> = ({
         {/* Left: STUDENT ID Label */}
         <div className="flex items-center gap-2">
           <span className="font-sans font-black text-[8px] tracking-[0.22em] text-white uppercase leading-none">
-            STUDENT ID
+              Academic year
           </span>
           {studentInfo.academicYear && (
             <span className="font-mono font-semibold text-[7px] text-[#E2C582]/90 tabular-nums leading-none">
@@ -427,7 +397,7 @@ export const EastbridgeTemplate: React.FC<EastbridgeTemplateProps> = ({
 
         {/* Right: Golden Metallic Accent Rule & Security Dots */}
         <div className="flex items-center gap-2">
-          <div className="h-[2px] w-32 bg-gradient-to-r from-transparent via-[#E2C582] to-[#B38F4D] rounded-full opacity-90 shadow-[0_0_4px_rgba(226,197,130,0.4)]" />
+          <div className="h-[2px] w-24 bg-gradient-to-r from-transparent via-[#E2C582] to-[#B38F4D] rounded-full opacity-90 shadow-[0_0_4px_rgba(226,197,130,0.4)]" />
           <div className="flex gap-0.5 opacity-70">
             <span className="w-1 h-1 rounded-full bg-[#E2C582]" />
             <span className="w-1 h-1 rounded-full bg-[#E2C582]" />

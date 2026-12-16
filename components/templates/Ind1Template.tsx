@@ -1,8 +1,8 @@
 import React from 'react';
 import { StudentInfo } from '../../types';
 import { ScannableBarcode } from '../ScannableBarcode';
-import { SingleLineText } from '../SingleLineText';
-import { parseMatchingExpiryDate } from './NewReferenceTemplates';
+import { CardHeading, SingleLineText } from '../SingleLineText';
+import { cardExpiry } from '../../lib/cardDate';
 import { formatCardSchoolTitle } from '../../lib/sampleData';
 
 interface Ind1TemplateProps {
@@ -129,15 +129,15 @@ export const Ind1Template: React.FC<Ind1TemplateProps> = ({
   avatarSide = 'right',
   forwardedRef
 }) => {
-  const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
+  const isAvatarLeft = (avatarSide ?? studentInfo.avatarSide) === 'left';
   const cleanUniName = formatCardSchoolTitle(studentInfo.universityName, 'Universal American School');
   const acronym = deriveAcronym(cleanUniName);
   const rawName = (studentInfo.studentName || 'Reekha Shanan Dolley').trim();
   const formattedName = toTitleCase(rawName);
   const signatureName = getDynamicSignature(rawName);
   const displayId = (studentInfo.studentId || 'UT-024').trim();
-  const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
-  const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
+  const exp = cardExpiry(studentInfo);
+  const expiryFormatted = exp.full;
   const locationLabel = (studentInfo.location || 'International Campus').trim();
   const courseLabel = (studentInfo.course || '').trim();
 
@@ -199,20 +199,18 @@ export const Ind1Template: React.FC<Ind1TemplateProps> = ({
                     />
                   )}
                   <div className="flex-1 min-w-0">
-                    <SingleLineText fontSize={9.2} minFontSize={7} className="font-sans font-extrabold uppercase tracking-wide text-[#193B68] leading-snug text-left">
-                      {cleanUniName}
-                    </SingleLineText>
+                    <CardHeading fontSize={11} splitAfter={27} className="font-sans font-extrabold uppercase tracking-wide text-[#193B68] text-left">{cleanUniName}</CardHeading>
                   </div>
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
                   <span className="text-[5.2px] font-bold uppercase tracking-[0.08em] text-[#3B6291]">VALID THRU</span>
-                  <span className="font-mono text-[8px] font-extrabold text-[#102A4C] tabular-nums">
+                  <span className="font-mono text-[9px] font-extrabold text-[#102A4C] tabular-nums">
                     {expiryFormatted}
                   </span>
                 </div>
               </div>
 
-              <p className="text-[6.4px] text-slate-700 leading-[1.3]">
+              <p className="text-[7px] text-slate-700 leading-[1.3]">
                 This card is the property of <span className="font-bold text-[#193B68]">{cleanUniName}</span> and is non-transferable. It must be carried on campus and presented to authorized personnel upon request.
               </p>
               {courseLabel && (
@@ -237,7 +235,7 @@ export const Ind1Template: React.FC<Ind1TemplateProps> = ({
 
               <div className="w-24 flex flex-col items-center flex-shrink-0">
                 <div className="w-full h-6 bg-white border border-[#3B6291]/30 rounded-[3px] flex items-center justify-center px-1">
-                  <SingleLineText fontSize={9} minFontSize={6.5} className="font-serif italic text-slate-700 leading-snug text-center">
+                  <SingleLineText fontSize={10} minFontSize={6.5} className="font-serif italic text-slate-700 leading-snug text-center">
                     {signatureName}
                   </SingleLineText>
                 </div>
@@ -251,13 +249,13 @@ export const Ind1Template: React.FC<Ind1TemplateProps> = ({
             <div className="pt-1 border-t border-[#3B6291]/20 flex items-center justify-between gap-2">
               <ScannableBarcode
                 value={displayId.replace(/\s+/g, '') || 'UT024'}
-                className="h-4 w-36 flex-shrink-0"
+                className="h-5 w-36 flex-shrink-0"
                 fill="#0F172A"
                 showValue={false}
               />
               <div className="flex-1 min-w-0 text-right">
-                <SingleLineText fontSize={6.9} minFontSize={5.6} className="font-mono font-bold text-[#102A4C] tabular-nums leading-snug text-right">
-                  {`ID: ${displayId} • ${expiryFormatted}`}
+                <SingleLineText fontSize={8.5} minFontSize={5.6} className="font-mono font-bold text-[#102A4C] tabular-nums leading-snug text-right">
+                  {`ID: ${displayId}`}
                 </SingleLineText>
               </div>
             </div>
@@ -314,13 +312,7 @@ export const Ind1Template: React.FC<Ind1TemplateProps> = ({
             </div>
 
             <div className="flex-1 flex flex-col justify-center min-w-0 text-left">
-              <SingleLineText
-                fontSize={12.8}
-                minFontSize={8.2}
-                className="font-sans font-black uppercase tracking-[0.04em] text-[#1D4273] leading-snug text-left"
-              >
-                {cleanUniName}
-              </SingleLineText>
+              <CardHeading fontSize={16} splitAfter={27} className="font-sans font-black uppercase tracking-[0.04em] text-[#1D4273] text-left">{cleanUniName}</CardHeading>
               <SingleLineText
                 fontSize={7.2}
                 minFontSize={5.8}
@@ -349,8 +341,8 @@ export const Ind1Template: React.FC<Ind1TemplateProps> = ({
                 </span>
                 <div className="flex-1 min-w-0">
                   <SingleLineText
-                    fontSize={11.5}
-                    minFontSize={8.5}
+                    fontSize={15}
+                    minFontSize={9.2}
                     className="font-sans font-extrabold text-[#0F2747] leading-snug text-left"
                   >
                     {formattedName}
@@ -365,8 +357,8 @@ export const Ind1Template: React.FC<Ind1TemplateProps> = ({
                 </span>
                 <div className="flex-1 min-w-0">
                   <SingleLineText
-                    fontSize={9.4}
-                    minFontSize={7.4}
+                    fontSize={10.5}
+                    minFontSize={7.5}
                     className="font-sans font-semibold text-[#1E3F6E] leading-snug text-left"
                   >
                     {titleValue}
@@ -381,8 +373,8 @@ export const Ind1Template: React.FC<Ind1TemplateProps> = ({
                 </span>
                 <div className="flex-1 min-w-0">
                   <SingleLineText
-                    fontSize={10.2}
-                    minFontSize={8}
+                    fontSize={11}
+                    minFontSize={8.2}
                     className="font-mono font-extrabold text-[#0F2747] tabular-nums tracking-wide leading-snug text-left"
                   >
                     {displayId}
@@ -397,18 +389,18 @@ export const Ind1Template: React.FC<Ind1TemplateProps> = ({
                 </span>
                 <div className="flex-1 min-w-0">
                   <SingleLineText
-                    fontSize={9.6}
-                    minFontSize={7.6}
+                    fontSize={11.5}
+                    minFontSize={10.5}
                     className="font-mono font-bold text-[#193B68] tabular-nums leading-snug text-left"
                   >
-                    {`${expiryFormatted}  •  ${academicYearLabel}`}
+                    {expiryFormatted}
                   </SingleLineText>
                 </div>
               </div>
             </div>
 
             {/* Crisp Double-Framed Portrait Photo */}
-            <div className="w-[70px] h-[84px] flex-shrink-0 bg-white p-[2px] rounded-[3px] border border-[#3B6291]/40 shadow-xs">
+            <div className="w-[80px] h-[98px] flex-shrink-0 bg-white p-[2px] rounded-[3px] border border-[#3B6291]/40 shadow-xs">
               <div className="w-full h-full rounded-[2px] overflow-hidden bg-slate-200">
                 <img
                   src={studentInfo.photo || '/assets/avatars/female_1.webp'}

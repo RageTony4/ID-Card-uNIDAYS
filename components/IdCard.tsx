@@ -8,15 +8,17 @@ import { EastbridgeTemplate } from './templates/EastbridgeTemplate';
 import { Ind1Template } from './templates/Ind1Template';
 import { Ind2Template } from './templates/Ind2Template';
 import { TemSeriesTemplates } from './templates/TemSeriesTemplates';
-import { NewReferenceTemplates, parseMatchingExpiryDate } from './templates/NewReferenceTemplates';
+import { NewReferenceTemplates } from './templates/NewReferenceTemplates';
 import { GSeriesTemplates } from './templates/GSeriesTemplates';
 import { MSeriesTemplates } from './templates/MSeriesTemplates';
 import { AsiaPacificTemplates } from './templates/AsiaPacificTemplates';
 import { ScannableQRCode } from './ScannableQRCode';
 import { ScannableBarcode } from './ScannableBarcode';
 import { UniversityCrest } from './UniversityCrest';
-import { SingleLineText } from './SingleLineText';
+import { CardHeading, SingleLineText } from './SingleLineText';
 import { formatCardSchoolTitle } from '../lib/sampleData';
+import { cardExpiry } from '../lib/cardDate';
+import { CardReverse } from './CardReverse';
 
 interface IdCardProps {
   studentInfo: StudentInfo;
@@ -26,81 +28,7 @@ interface IdCardProps {
   avatarSide?: 'left' | 'right';
 }
 
-const formatToDDMMYYYY = (dateStr: string): string => {
-  if (!dateStr) return '';
-  const cleaned = dateStr.trim();
-  if (/^\d{2}\/\d{2}\/\d{4}$/.test(cleaned)) {
-    return cleaned;
-  }
-  
-  // Try normal Date parsing
-  const parsedDate = new Date(cleaned);
-  if (!isNaN(parsedDate.getTime())) {
-    const dd = String(parsedDate.getDate()).padStart(2, '0');
-    const mm = String(parsedDate.getMonth() + 1).padStart(2, '0');
-    const yyyy = parsedDate.getFullYear();
-    return `${dd}/${mm}/${yyyy}`;
-  }
-
-  // Fallback for names of months like "31 Aug 2027" or "August 31, 2027"
-  const months: Record<string, string> = {
-    jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06',
-    jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12',
-    january: '01', february: '02', march: '03', april: '04', june: '06',
-    july: '07', august: '08', september: '09', october: '10', november: '11', december: '12'
-  };
-
-  const m = cleaned.match(/(\d{1,2})\s+([a-zA-Z]+)\s+(\d{4})/);
-  if (m) {
-    const day = m[1].padStart(2, '0');
-    const monthWord = m[2].toLowerCase();
-    const year = m[3];
-    const monthNum = months[monthWord] || '01';
-    return `${day}/${monthNum}/${year}`;
-  }
-
-  const m2 = cleaned.match(/([a-zA-Z]+)\s+(\d{1,2})[,\s]+(\d{4})/);
-  if (m2) {
-    const day = m2[2].padStart(2, '0');
-    const monthWord = m2[1].toLowerCase();
-    const year = m2[3];
-    const monthNum = months[monthWord] || '01';
-    return `${day}/${monthNum}/${year}`;
-  }
-
-  const parts = cleaned.split(/[-.]/);
-  if (parts.length === 3) {
-    const p0 = parseInt(parts[0], 10);
-    const p1 = parseInt(parts[1], 10);
-    const p2 = parseInt(parts[2], 10);
-    if (!isNaN(p0) && !isNaN(p1) && !isNaN(p2)) {
-      if (p2 > 1000) {
-        return `${String(p0).padStart(2, '0')}/${String(p1).padStart(2, '0')}/${p2}`;
-      }
-      if (p0 > 1000) {
-        return `${String(p2).padStart(2, '0')}/${String(p1).padStart(2, '0')}/${p0}`;
-      }
-    }
-  }
-
-  return cleaned;
-};
-
-const formatToMMYYYY = (dateStr: string): string => {
-  if (!dateStr) return '';
-  const cleaned = dateStr.trim();
-  if (/^\d{2}\/\d{4}$/.test(cleaned)) {
-    return cleaned;
-  }
-  const ddmmyyyy = formatToDDMMYYYY(cleaned);
-  const parts = ddmmyyyy.split('/');
-  if (parts.length === 3) {
-    return `${parts[1]}/${parts[2]}`;
-  }
-  return cleaned;
-};
-
-const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'front', template = 'elegant', t1Variant = 'white', avatarSide = 'right' }, ref) => {
+const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'front', template = 'elegant', t1Variant = 'white', avatarSide = studentInfo.avatarSide ?? 'right' }, ref) => {
   if (
     template === 'nthu' ||
     template === 'ntu' ||
@@ -121,7 +49,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
     return <MSeriesTemplates studentInfo={studentInfo} side={side} template={template} avatarSide={avatarSide} forwardedRef={ref} />;
   }
   if (template === 'g1' || template === 'g2' || template === 'g3' || template === 'g4') {
-    return <GSeriesTemplates studentInfo={studentInfo} side={side} template={template} forwardedRef={ref} />;
+    return <GSeriesTemplates studentInfo={studentInfo} side={side} template={template} avatarSide={avatarSide} forwardedRef={ref} />;
   }
   if (
     template === 'utas' ||
@@ -172,7 +100,9 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
     return <TemSeriesTemplates studentInfo={studentInfo} side={side} template={template} avatarSide={avatarSide} forwardedRef={ref} />;
   }
 
-  // Clean university name for display (remove trailing star and disambiguation brackets like "(Portsmouth)")
+  const exp = cardExpiry(studentInfo);
+  const expiryFormatted = exp.full;
+  const isAvatarLeft = avatarSide === 'left';
   const displayUniversityName = formatCardSchoolTitle(studentInfo.universityName);
 
 
@@ -268,15 +198,6 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
     </svg>
   );
 
-  const EdgeImagingMark = ({ className = "h-4" }: { className?: string }) => (
-    <div className={`flex items-center gap-1 opacity-90 ${className}`}>
-      <div className="w-3.5 h-3.5 rounded-full border-[1.5px] border-white flex items-center justify-center bg-transparent">
-        <span className="text-white text-[8px] font-black lowercase leading-none -mt-0.5">e</span>
-      </div>
-      <span className="text-white text-[7.5px] font-bold lowercase tracking-tight leading-none">edge imaging</span>
-    </div>
-  );
-
   const WestdaleTopographicSVG = () => (
     <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-35 mix-blend-overlay" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" preserveAspectRatio="none">
       <path d="M-20 40 C60 10, 140 70, 220 30 C300 -10, 360 50, 420 20" fill="none" stroke="#000000" strokeWidth="1.4" />
@@ -341,18 +262,6 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
     return '2024 - 2025';
   };
 
-  const getWestdaleExpires = () => {
-    if (studentInfo.validUntil) {
-      const ddmmyyyy = formatToDDMMYYYY(studentInfo.validUntil);
-      const parts = ddmmyyyy.split('/');
-      if (parts.length === 3) {
-        return `OCT 31/${parts[2]}`;
-      }
-      return `OCT 31/${studentInfo.validUntil.slice(-4)}`;
-    }
-    return 'OCT 31/2026';
-  };
-
   const getD2Grade = () => {
     if (studentInfo.status && /\b(9|10|11|12)\b/.test(studentInfo.status)) {
       const match = studentInfo.status.match(/\b(9|10|11|12)\b/);
@@ -371,13 +280,6 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
       if (match) return match[1];
     }
     return '10';
-  };
-
-  const getD2Expiry = () => {
-    if (studentInfo.validUntil) {
-      return formatToMMYYYY(studentInfo.validUntil);
-    }
-    return '06/2027';
   };
 
   const D2FalconLogo = ({ className = "h-11 w-auto" }: { className?: string }) => {
@@ -750,25 +652,14 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
     );
   };
 
-  const formatT3Date = (dateStr: string): string => {
-    if (!dateStr) return '02-01-2023';
-    const cleaned = dateStr.trim();
-    if (/^\d{2}-\d{2}-\d{4}$/.test(cleaned)) return cleaned;
-    const ddmmyyyy = formatToDDMMYYYY(cleaned);
-    if (ddmmyyyy && ddmmyyyy.includes('/')) {
-      return ddmmyyyy.replace(/\//g, '-');
-    }
-    return cleaned;
-  };
-
   const renderT3Course = (courseStr: string) => {
     if (!courseStr) {
       return (
         <div className="w-full min-w-0">
-          <SingleLineText fontSize={9} minFontSize={7.5} className="font-medium text-slate-700 leading-snug text-left">
+          <SingleLineText fontSize={10.5} minFontSize={7.5} className="font-medium text-slate-700 leading-snug text-left">
             Bachelor of Science in
           </SingleLineText>
-          <SingleLineText fontSize={9.2} minFontSize={7.5} className="font-bold text-[#0F172A] leading-snug text-left">
+          <SingleLineText fontSize={10.5} minFontSize={7.5} className="font-bold text-[#0F172A] leading-snug text-left">
             Computer Science and Engineering
           </SingleLineText>
         </div>
@@ -781,10 +672,10 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
       const part2 = c.substring(inIndex + 4);
       return (
         <div className="w-full min-w-0">
-          <SingleLineText fontSize={9} minFontSize={7.5} className="font-medium text-slate-700 leading-snug text-left">
+          <SingleLineText fontSize={10.5} minFontSize={7.5} className="font-medium text-slate-700 leading-snug text-left">
             {part1}
           </SingleLineText>
-          <SingleLineText fontSize={9.2} minFontSize={7.5} className="font-bold text-[#0F172A] leading-snug text-left">
+          <SingleLineText fontSize={10.5} minFontSize={7.5} className="font-bold text-[#0F172A] leading-snug text-left">
             {part2}
           </SingleLineText>
         </div>
@@ -795,17 +686,17 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
       const mid = Math.ceil(words.length / 2);
       return (
         <div className="w-full min-w-0">
-          <SingleLineText fontSize={9} minFontSize={7.5} className="font-medium text-slate-700 leading-snug text-left">
+          <SingleLineText fontSize={10.5} minFontSize={7.5} className="font-medium text-slate-700 leading-snug text-left">
             {words.slice(0, mid).join(' ')}
           </SingleLineText>
-          <SingleLineText fontSize={9.2} minFontSize={7.5} className="font-bold text-[#0F172A] leading-snug text-left">
+          <SingleLineText fontSize={10.5} minFontSize={7.5} className="font-bold text-[#0F172A] leading-snug text-left">
             {words.slice(mid).join(' ')}
           </SingleLineText>
         </div>
       );
     }
     return (
-      <SingleLineText fontSize={9.5} minFontSize={7.5} className="font-bold text-[#0F172A] leading-snug text-left">
+      <SingleLineText fontSize={10.5} minFontSize={7.5} className="font-bold text-[#0F172A] leading-snug text-left">
         {c}
       </SingleLineText>
     );
@@ -817,8 +708,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
       const uFull = formatCardSchoolTitle(studentInfo.universityName, 'BRAC University');
       const isBrac = uFull.toLowerCase().includes('brac');
       const studentId = (studentInfo.studentId || '19101164').trim();
-      const t3Exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 5);
-      const validityFormatted = `${String(t3Exp.day).padStart(2, '0')}-${String(t3Exp.monthIndex + 1).padStart(2, '0')}-${t3Exp.year}`;
+    const validityFormatted = exp.full;
 
       return (
         <div 
@@ -842,17 +732,11 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                 <T3BracLogo className="w-5 h-5 flex-shrink-0" schoolName={uFull} idPrefix="t3-back-seal" />
               )}
               <div className="flex-1 min-w-0">
-                <SingleLineText
-                  fontSize={10}
-                  minFontSize={7.5}
-                  className="font-sans font-black uppercase tracking-wide text-[#0F172A] leading-snug text-left"
-                >
-                  {uFull}
-                </SingleLineText>
+                <CardHeading fontSize={11} splitAfter={27} className="font-sans font-black uppercase tracking-wide text-[#0F172A] text-left">{uFull}</CardHeading>
               </div>
             </div>
             <div className="flex items-center gap-1.5 flex-shrink-0 pl-1.5 border-l border-slate-200">
-              <div className="flex flex-col text-[5px] font-sans font-extrabold text-[#0369A1] leading-[1.05] text-right uppercase">
+              <div className="flex flex-col text-[7px] font-sans font-extrabold text-[#0369A1] leading-[1.05] text-right uppercase">
                 <span>VALID</span>
                 <span>THRU</span>
               </div>
@@ -873,7 +757,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                 <p className="font-extrabold text-[#0369A1] uppercase text-[6px] tracking-[0.12em] mb-0.5 leading-none">
                   If found, please return to:
                 </p>
-                <p className="text-[6.8px] font-semibold text-slate-800 leading-tight line-clamp-2">
+                <p className="text-[7px] font-semibold text-slate-800 leading-tight line-clamp-2">
                   {isBrac ? 'Office of the Registrar • 66 Mohakhali, Dhaka 1212, Bangladesh' : (studentInfo.address || 'Main Campus Registrar Office')}
                 </p>
                 <SingleLineText fontSize={6.5} minFontSize={5.5} className="text-slate-600 font-medium leading-snug mt-0.5 text-left">
@@ -885,7 +769,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
               <div className="w-[90px] flex flex-col items-center flex-shrink-0">
                 <div className="w-full h-7 bg-white border border-slate-300 rounded-[2px] flex items-center justify-center px-1.5 relative overflow-hidden">
                   <div className="absolute inset-0 opacity-[0.07] bg-[radial-gradient(#0F172A_1px,transparent_1px)] [background-size:4px_4px]" />
-                  <SingleLineText fontSize={8.5} minFontSize={6.5} className="font-serif italic text-slate-500 leading-snug text-center relative z-10">
+                  <SingleLineText fontSize={10} minFontSize={6.5} className="font-serif italic text-slate-500 leading-snug text-center relative z-10">
                     {studentInfo.studentName || 'Authorized Signature'}
                   </SingleLineText>
                 </div>
@@ -922,11 +806,10 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
       const firstInitial = (nameParts[0] || 'T').charAt(0).toUpperCase();
       const lastWord = nameParts.length > 1 ? nameParts[nameParts.length - 1] : (nameParts[0] || 'Student');
       const signatureName = `${firstInitial}. ${lastWord.charAt(0).toUpperCase()}${lastWord.slice(1).toLowerCase()}`;
-      const t2Exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 24, 8);
-      const formattedExpiry = `${String(t2Exp.monthIndex + 1).padStart(2, '0')}/${String(t2Exp.day).padStart(2, '0')}/${t2Exp.year}`;
+    const formattedExpiry = exp.full;
       const issueStr = studentInfo.issueDate || '';
       const yearMatch = issueStr.match(/\b(20\d\d)\b/);
-      const yearIssued = yearMatch ? yearMatch[1] : String(Math.max(2024, t2Exp.year - 2));
+      const yearIssued = yearMatch ? yearMatch[1] : String(Math.max(2024, exp.year - 2));
 
       return (
         <div
@@ -959,17 +842,15 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                     <T2AcademicCrest className="w-[18px] h-[21px] flex-shrink-0" idPrefix="t2-back-crest" />
                   )}
                   <div className="flex-1 min-w-0">
-                    <SingleLineText fontSize={9.2} minFontSize={7} className="font-sans font-black uppercase tracking-wider text-white leading-snug text-left">
-                      {uFull}
-                    </SingleLineText>
+                    <CardHeading fontSize={11} splitAfter={27} className="font-sans font-black uppercase tracking-wider text-white text-left">{uFull}</CardHeading>
                   </div>
                 </div>
-                <span className="font-mono text-[7.5px] font-bold text-[#FACC15] tabular-nums flex-shrink-0">
+                <span className="font-mono text-[9px] font-bold text-[#FACC15] tabular-nums flex-shrink-0">
                   VALID THRU {formattedExpiry}
                 </span>
               </div>
 
-              <p className="text-[6.4px] text-slate-300 leading-[1.32]">
+              <p className="text-[7px] text-slate-300 leading-[1.32]">
                 This Student Identification Card is the official property of <span className="font-semibold text-white">{uFull}</span>. It is non-transferable and must be carried on campus for identification, library borrowing, and attendance verification.
               </p>
             </div>
@@ -990,7 +871,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
               {/* Cardholder Signature Box */}
               <div className="w-24 flex flex-col items-center flex-shrink-0">
                 <div className="w-full h-6 bg-[#F8FAFC] border border-slate-500 rounded-[2px] flex items-center justify-center px-1">
-                  <SingleLineText fontSize={8.5} minFontSize={6.5} className="font-serif italic text-slate-800 leading-snug text-center">
+                  <SingleLineText fontSize={10} minFontSize={6.5} className="font-serif italic text-slate-800 leading-snug text-center">
                     {signatureName}
                   </SingleLineText>
                 </div>
@@ -1006,7 +887,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                 <T2Barcode className="w-28 h-3.5" fill="#0B1324" />
               </div>
               <div className="flex-1 min-w-0 text-right">
-                <SingleLineText fontSize={6.8} minFontSize={5.5} className="font-mono font-bold text-slate-200 tabular-nums leading-snug text-right">
+                <SingleLineText fontSize={8.5} minFontSize={5.5} className="font-mono font-bold text-slate-200 tabular-nums leading-snug text-right">
                   {`ID: ${studentId} • ${formattedExpiry}`}
                 </SingleLineText>
               </div>
@@ -1022,11 +903,10 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
       const isTexas = uFull.toLowerCase().includes('texas');
       const mainTitle = getT1PrimaryWordmark(uFull);
       const studentId = (studentInfo.studentId || '9008356046').trim();
-      const t1Exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
-      const validUntil = `${String(t1Exp.monthIndex + 1).padStart(2, '0')}/${t1Exp.year}`;
+    const validUntil = exp.monthYear;
       const academicYearFormatted = (studentInfo.academicYear && studentInfo.academicYear.trim())
         ? studentInfo.academicYear.trim()
-        : `${t1Exp.year - 1}/${t1Exp.year}`;
+        : `${exp.year - 1}/${exp.year}`;
 
       return (
         <div
@@ -1077,15 +957,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                   <UTAustinSealSVG className="w-4 h-4 flex-shrink-0" isDark={isT1Dark} idPrefix="t1-back-seal" />
                 )}
                 <div className="flex-1 min-w-0">
-                  <SingleLineText
-                    fontSize={9.2}
-                    minFontSize={7}
-                    className={`font-serif font-black uppercase tracking-wide leading-snug text-left ${
-                      isT1Dark ? 'text-[#FF7A00]' : 'text-[#BF5700]'
-                    }`}
-                  >
-                    {uFull.toUpperCase()}
-                  </SingleLineText>
+                  <CardHeading fontSize={11} splitAfter={27} className={`font-serif font-black uppercase tracking-wide text-left ${ isT1Dark ? 'text-[#FF7A00]' : 'text-[#BF5700]' }`}>{uFull.toUpperCase()}</CardHeading>
                 </div>
               </div>
               <div
@@ -1094,7 +966,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                 }`}
               >
                 <div
-                  className={`flex flex-col text-[5px] font-sans font-extrabold leading-[1.05] text-right uppercase ${
+                  className={`flex flex-col text-[7px] font-sans font-extrabold leading-[1.05] text-right uppercase ${
                     isT1Dark ? 'text-[#FF7A00]' : 'text-[#BF5700]'
                   }`}
                 >
@@ -1115,7 +987,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
             <div className="flex justify-between items-stretch gap-2.5 my-1 min-w-0 flex-1">
               <div className="flex-1 min-w-0 flex flex-col justify-between text-left">
                 <p
-                  className={`text-[6.5px] leading-[1.32] font-sans ${
+                  className={`text-[7px] leading-[1.32] font-sans ${
                     isT1Dark ? 'text-slate-300' : 'text-neutral-700'
                   }`}
                 >
@@ -1136,7 +1008,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                     If found, please return to:
                   </p>
                   <p
-                    className={`text-[6.5px] font-semibold leading-tight line-clamp-2 ${
+                    className={`text-[7px] font-semibold leading-tight line-clamp-2 ${
                       isT1Dark ? 'text-slate-200' : 'text-neutral-800'
                     }`}
                   >
@@ -1230,36 +1102,34 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
       const uLabel = formatCardSchoolTitle(studentInfo.universityName, 'NORTHWOOD ACADEMY').toUpperCase();
       const grade = getD2Grade();
       const studentId = studentInfo.studentId || '987654';
-      const expiry = getD2Expiry();
+      const expiry = exp.monthYear;
 
       return (
         <div 
           ref={ref} 
-          className="id-card-container id-card-back shadow-lg bg-gradient-to-b from-[#bcc0c4] via-[#b2b5b9] to-[#a8abb0] overflow-hidden relative rounded-xl border border-gray-400 font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-black p-2.5"
+          className="id-card-container id-card-back shadow-lg bg-gradient-to-b from-[#bcc0c4] via-[#b2b5b9] to-[#a8abb0] overflow-hidden relative rounded-xl border border-gray-400 font-sans select-none animate-in fade-in duration-300 flex !flex-col justify-between text-black p-2.5"
         >
           {/* Subtle Matte Finish Overlay */}
           <div className="absolute inset-0 bg-white/10 pointer-events-none" />
 
           {/* Top Bar with Mascot and Title */}
           <div className="relative z-10 flex items-center justify-between border-b border-black/25 pb-1">
-            <div className="flex items-center gap-1.5">
-              <D2FalconLogo className="w-5 h-5" />
-              <div className="flex flex-col text-left">
-                <span className="font-black text-[9px] uppercase tracking-wider text-black leading-tight">
-                  {uLabel}
-                </span>
+            <div className="flex items-center gap-1.5 min-w-0 flex-1 mr-2">
+              <D2FalconLogo className="shrink-0 w-5 h-5" />
+              <div className="flex flex-col flex-1 min-w-0 text-left">
+                <SingleLineText fontSize={11} minFontSize={10} className="font-black uppercase text-black leading-tight">{uLabel}</SingleLineText>
                 <span className="text-[6.5px] font-bold text-black/70 uppercase tracking-widest leading-none">
                   Official Student Identification
                 </span>
               </div>
             </div>
-            <div className="text-right">
-              <span className="text-[7.5px] font-black text-black font-mono">ID: {studentId}</span>
+            <div className="text-right max-w-[114px]">
+              <SingleLineText fontSize={8.5} minFontSize={8.2} className="text-[7.5px] font-black text-black font-mono">ID: {studentId}</SingleLineText>
             </div>
           </div>
 
           {/* Guidelines / Terms */}
-          <div className="relative z-10 text-left text-black text-[6.5px] font-medium leading-tight space-y-0.5 my-1">
+          <div className="relative z-10 text-left text-black text-[7px] font-medium leading-tight space-y-0.5 my-1">
             <p>• This identification card is the property of <span className="font-bold">{uLabel}</span> and is non-transferable.</p>
             <p>• Cardholder must present this card upon request to school staff, security, and during school activities.</p>
             <p>• If lost or found, please return to the School Administration Office or notify: <span className="font-bold">{studentInfo.address || 'Administrative Services'}</span>.</p>
@@ -1267,15 +1137,15 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
 
           {/* Details & Signatures Row */}
           <div className="relative z-10 flex justify-between items-end px-1 border-t border-b border-black/15 py-1">
-            <div className="text-left text-[7px] space-y-0.5">
-              <p><span className="font-bold">HOLDER:</span> {studentInfo.studentName || 'CHLOE DAVIS'}</p>
-              <p><span className="font-bold">GRADE:</span> {grade} &nbsp;|&nbsp; <span className="font-bold">EXP:</span> {expiry}</p>
+            <div className="text-left text-[9px] space-y-0.5">
+                <p>Grade {grade}</p>
+                <p className="text-[9px] font-bold tabular-nums">Expires {expiry}</p>
             </div>
 
             <div className="flex gap-4">
               <div className="flex flex-col items-center">
                 <div className="h-3.5 w-16 border-b border-black/60 relative flex items-center justify-center">
-                  <span className="font-serif italic text-[6.5px] text-black/80">{studentInfo.studentName || 'Chloe Davis'}</span>
+                  <SingleLineText fontSize={10} minFontSize={9.5} className="font-serif italic text-black/80">{studentInfo.studentName || 'Chloe Davis'}</SingleLineText>
                 </div>
                 <p className="text-[5px] font-bold uppercase mt-0.5 text-black/70">Student Signature</p>
               </div>
@@ -1302,76 +1172,9 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
       );
     }
 
-    if (template === 'westdale') {
-      const expiresText = getWestdaleExpires();
-      return (
-        <div ref={ref} className="id-card-container id-card-back shadow-2xl bg-white overflow-hidden relative rounded-xl border border-gray-300 font-sans select-none animate-in fade-in duration-300 flex">
-          {/* Main Area (84% width) */}
-          <div className="w-[84%] h-full flex flex-col justify-between p-2.5 text-gray-800">
-            {/* Header Strip */}
-            <div className="bg-[#520914] text-white px-2 py-1 rounded-[2px] flex items-center justify-between gap-1">
-              <span className={`font-black uppercase tracking-wide break-words ${
-                (displayUniversityName || '').length > 30 ? 'text-[7px]' : (displayUniversityName || '').length > 20 ? 'text-[7.5px]' : 'text-[8.5px]'
-              }`}>
-                {displayUniversityName || 'WESTDALE SECONDARY SCHOOL'}
-              </span>
-              <span className="text-[6px] font-bold uppercase tracking-wider text-red-100 flex-shrink-0">
-                STUDENT CARD & TRANSIT PASS
-              </span>
-            </div>
-
-            {/* Terms / Rules */}
-            <div className="text-[6.5px] font-medium leading-tight text-gray-700 space-y-0.5 my-0.5">
-              <p>• This card is the property of the school and board. It must be presented upon request by school staff and transit operators.</p>
-              <p>• <span className="font-bold text-black">Non-transferable.</span> Misuse or lending this card will result in revocation of transit discounts and school privileges.</p>
-              <p>• If lost or found, please return to School Office: <span className="italic font-bold">{studentInfo.address}</span>.</p>
-            </div>
-
-            {/* Signature Box */}
-            <div className="flex justify-between items-end border border-gray-300 bg-gray-50 rounded p-1">
-              <div className="flex flex-col">
-                <span className="text-[5px] font-bold text-gray-500 uppercase">Cardholder Signature (Required)</span>
-                <span className="font-serif italic text-[8.5px] text-gray-900 mt-0.5">{studentInfo.studentName}</span>
-              </div>
-              <div className="text-right">
-                <span className="text-[5px] font-bold text-gray-500 uppercase">Support / Crisis Line</span>
-                <p className="text-[6.5px] font-bold text-red-700">Kids Help Phone: 1-800-668-6868</p>
-              </div>
-            </div>
-
-            {/* Secondary Barcode / ID */}
-            <div className="flex items-center justify-between pt-1 border-t border-gray-200">
-              <div className="flex items-center gap-2">
-                <div className="h-6 w-28 bg-white border border-gray-300 p-0.5 flex items-center justify-center">
-                  <WestdaleBarcodeGraphic />
-                </div>
-                <span className="text-[7.5px] font-mono font-bold text-gray-800">{studentInfo.studentId}</span>
-              </div>
-              <div className="text-right">
-                <span className="text-[5px] font-bold text-gray-500 uppercase">Academic Session</span>
-                <p className="text-[7.5px] font-black text-gray-900">{getWestdaleAcademicYear()}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Stripe (16% width) */}
-          <div className="w-[16%] h-full bg-[#8fc322] border-l border-black/30 flex items-center justify-center relative overflow-hidden">
-            <div className="transform -rotate-90 origin-center whitespace-nowrap flex flex-col items-center justify-center text-center">
-              <span className="font-black text-[9px] tracking-widest text-black uppercase leading-none">
-                HSR TRANSIT VALID
-              </span>
-              <span className="font-extrabold text-[7px] tracking-wider text-black uppercase leading-none mt-0.5">
-                {expiresText}
-              </span>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
     if (template === 'd1') {
       return (
-        <div ref={ref} className="id-card-container id-card-back shadow-lg bg-white overflow-hidden relative rounded-xl border border-gray-300 font-sans select-none animate-in fade-in duration-300 flex flex-col">
+        <div ref={ref} className="id-card-container id-card-back shadow-lg bg-white overflow-hidden relative rounded-xl border border-gray-300 font-sans select-none animate-in fade-in duration-300 flex !flex-col">
           <div className="h-6 w-full bg-[#0B2545] flex items-center justify-between px-3 flex-shrink-0">
             <span className="text-[#D4AF37] text-[8px] font-black uppercase tracking-widest">OFFICIAL STUDENT CARD</span>
             <span className="text-white text-[7px] font-mono tracking-wider">{studentInfo.studentId}</span>
@@ -1379,15 +1182,13 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
 
           <div className="relative z-10 flex flex-col flex-1 p-2.5 text-[#0B2545] justify-between overflow-hidden">
             <div className="flex items-center justify-between border-b border-[#0B2545]/20 pb-1 mb-1">
-              <div className="flex items-center gap-1.5">
-                <D1ShieldLogo className="w-4 h-5" />
-                <span className="font-serif font-black text-[9px] uppercase tracking-wide text-[#0B2545] truncate">
-                  {displayUniversityName}
-                </span>
+              <div className="flex items-center gap-1.5 w-full min-w-0">
+                <D1ShieldLogo className="w-4 h-5 shrink-0" />
+                <CardHeading fontSize={11} splitAfter={27} className="font-serif font-black uppercase tracking-wide text-[#0B2545] text-left">{displayUniversityName}</CardHeading>
               </div>
             </div>
 
-            <div className="text-left text-[#0B2545] text-[6.5px] font-medium leading-tight space-y-0.5">
+            <div className="text-left text-[#0B2545] text-[7px] font-medium leading-tight space-y-0.5">
               <p>• This card is the property of <span className="font-black">{displayUniversityName}</span> and must be carried at all times on school premises.</p>
               <p>• Non-transferable. Misuse or alteration will result in immediate revocation and disciplinary action.</p>
               <p>• If lost or found, please return to: <span className="italic font-bold">{studentInfo.address}</span>.</p>
@@ -1395,8 +1196,8 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
 
             <div className="flex justify-between items-end px-1 my-1">
               <div className="flex flex-col items-center">
-                <div className="h-4 w-20 border-b border-[#0B2545] relative flex items-center justify-center">
-                  <span className="font-serif italic text-[7px] text-[#0B2545]">{studentInfo.studentName}</span>
+                <div className="h-4 w-[130px] border-b border-[#0B2545] relative flex items-center justify-center">
+                  <SingleLineText fontSize={10} minFontSize={9.5} className="font-serif italic text-[#0B2545]">{studentInfo.studentName}</SingleLineText>
                 </div>
                 <p className="text-[#0B2545] font-bold text-[5px] uppercase mt-0.5">Holder's Signature</p>
               </div>
@@ -1418,7 +1219,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
               </div>
               <div className="text-right">
                 <span className="text-[#0B2545] text-[5px] font-black uppercase">VALID THROUGH</span>
-                <p className="text-[7.5px] font-bold text-[#0B2545]">{formatToMMYYYY(studentInfo.validUntil)}</p>
+                <p className="text-[9px] tabular-nums font-bold text-[#0B2545]">{exp.monthYear}</p>
               </div>
             </div>
           </div>
@@ -1428,57 +1229,47 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
     if (template === 'shepherd') {
       return (
         <div ref={ref} className="id-card-container id-card-back shadow-lg bg-[#F8F6ED] overflow-hidden relative rounded-xl border-2 border-[#2B5842] font-sans select-none animate-in fade-in duration-300">
-          <div className="h-8 w-full bg-[#2B5842] mt-3 z-10"></div>
-          <div className="relative z-10 flex flex-col h-full p-3 mt-1 text-[#2B5842]">
-            <div className="flex items-center justify-between border-b border-[#2B5842]/30 pb-1 mb-2">
-              <div className="flex items-center gap-1.5">
-                <ShepherdShieldLogo className="w-5 h-6" />
-                <span className="font-serif font-black text-[10px] uppercase tracking-wide text-[#2B5842]">
-                  {displayUniversityName}
-                </span>
-              </div>
-              <span className="font-sans font-bold text-[6px] tracking-widest text-[#2B5842]">STUDENT IDENTIFICATION CARD</span>
+          <div className="h-5 shrink-0 w-full bg-[#2B5842] mt-3 z-10"></div>
+          <div className="flex flex-1 min-h-0 flex-col justify-between py-2 px-3 text-[#2B5842]">
+            <div className="flex items-center border-b border-[#2B5842]/30 gap-2 pb-1">
+              <ShepherdShieldLogo className="shrink-0 w-5 h-6" />
+              <CardHeading fontSize={11} splitAfter={32} className="font-serif font-bold uppercase text-left">{displayUniversityName}</CardHeading>
             </div>
-            <div className="text-left text-[#2B5842] text-[6.5px] font-medium leading-tight space-y-1">
-              <p>• This card is the property of <span className="font-black">{displayUniversityName}</span>. It must be presented upon request by school administration.</p>
-              <p>• Misuse or alteration of this card will result in disciplinary action. Non-transferable.</p>
-              <p>• If found, please return to: <span className="italic font-bold">{studentInfo.address}</span> or contact the registrar office.</p>
+            <div className="text-left text-[7.5px] font-medium leading-snug">
+              <p>This card is non-transferable. Present it on request to school staff.</p>
+              <SingleLineText fontSize={7.5} minFontSize={7} className="mt-0.5 font-semibold">
+                If found, please return to {studentInfo.address || 'the registrar’s office'}.
+              </SingleLineText>
             </div>
-            <div className="flex justify-between items-end px-2 mt-3">
+            <div className="flex justify-between items-end px-1">
               <div className="flex flex-col items-center">
-                <div className="h-5 w-24 border-b border-[#2B5842] relative flex items-center justify-center">
-                  <span className="font-serif italic text-[7px] text-[#2B5842]">{studentInfo.studentName}</span>
+                <div className="h-5 w-[132px] border-b border-[#2B5842] relative flex items-center justify-center">
+                  <SingleLineText fontSize={10} minFontSize={9.5} className="font-serif italic text-[#2B5842]">{studentInfo.studentName}</SingleLineText>
                 </div>
                 <p className="text-[#2B5842] font-bold text-[5px] uppercase mt-0.5">Cardholder Signature</p>
               </div>
               <div className="flex flex-col items-center">
                 <div className="h-5 w-28 border-b border-[#2B5842] relative flex items-center justify-center">
-                  <span className="font-serif italic font-bold text-[8px] text-[#2B5842]">J. Shepherd, Registrar</span>
+                  <span className="font-serif italic font-bold text-[9.5px] text-[#2B5842]">J. Shepherd, Registrar</span>
                 </div>
                 <p className="text-[#2B5842] font-bold text-[5px] uppercase mt-0.5">Authorized Registrar</p>
               </div>
             </div>
-            <div className="mt-auto flex justify-between items-center pt-2 border-t border-[#2B5842]/30">
-              <div className="flex flex-col">
-                <span className="text-[#2B5842] text-[5px] font-bold uppercase leading-none">STUDENT ID</span>
-                <p className="text-[7.5px] font-mono tracking-widest text-[#2B5842] font-black leading-none mt-0.5">{studentInfo.studentId}</p>
-              </div>
-              <div className="text-right">
-                <span className="text-[#2B5842] text-[5px] font-bold uppercase leading-none">VALID THROUGH</span>
-                <p className="text-[7.5px] font-bold text-[#2B5842] mt-0.5">{studentInfo.validUntil}</p>
-              </div>
+            <div className="flex gap-4 items-baseline pt-1 border-t border-[#2B5842]/30">
+              <SingleLineText fontSize={9} minFontSize={8.5} className="font-mono font-bold text-left">ID {studentInfo.studentId}</SingleLineText>
+              <p className="text-[7.5px] uppercase font-semibold shrink-0">
+                Valid through <strong className="ml-1 text-[9.5px] tabular-nums">{expiryFormatted}</strong>
+              </p>
             </div>
           </div>
         </div>
       );
     }
     if (template === 'official') {
-      const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
-      const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
       const displayId = (studentInfo.studentId || '90789961').trim();
 
       return (
-        <div ref={ref} className="id-card-container id-card-back shadow-xl bg-[#FAFBFD] overflow-hidden relative rounded-xl border border-gray-300 font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-[#0B2545]">
+        <div ref={ref} className="id-card-container id-card-back shadow-xl bg-[#FAFBFD] overflow-hidden relative rounded-xl border border-gray-300 font-sans select-none animate-in fade-in duration-300 flex !flex-col justify-between text-[#0B2545]">
           {/* Subtle Engraved Crest Watermark */}
           <div className="absolute inset-0 z-0 pointer-events-none flex items-center justify-center opacity-[0.04]">
             <UniversityCrest className="w-36 h-36 text-[#0B2545]" monochrome />
@@ -1494,12 +1285,10 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
             <div className="flex items-center justify-between border-b border-[#0B2545]/15 pb-1">
               <div className="flex items-center gap-1.5 min-w-0 flex-1 pr-2">
                 <UniversityCrest className="w-4 h-5 flex-shrink-0" />
-                <SingleLineText fontSize={9} className="font-serif font-bold uppercase tracking-wide text-[#0B2545] text-left">
-                  {displayUniversityName}
-                </SingleLineText>
+                <CardHeading fontSize={11} splitAfter={27} className="font-serif font-bold uppercase tracking-wide text-[#0B2545] text-left">{displayUniversityName}</CardHeading>
               </div>
               <div className="flex items-center gap-1.5 flex-shrink-0">
-                <div className="flex flex-col text-[5px] font-sans font-bold text-[#9E1B32] leading-[1.05] text-right uppercase">
+                <div className="flex flex-col text-[7px] font-sans font-bold text-[#9E1B32] leading-[1.05] text-right uppercase">
                   <span>VALID</span>
                   <span>THRU</span>
                 </div>
@@ -1509,7 +1298,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
               </div>
             </div>
 
-            <div className="text-[#0B2545]/85 text-[6.4px] font-medium leading-[1.35] space-y-0.5 my-1">
+            <div className="text-[#0B2545]/85 text-[7.5px] font-medium leading-[1.35] space-y-0.5 my-1">
               <p>This credential is the official property of <span className="font-bold text-[#0B2545]">{displayUniversityName}</span> and is non-transferable.</p>
               <p>If found, please return to Student Registrar Services: <span className="font-semibold">{studentInfo.address || 'Main Campus Administration'}</span>.</p>
             </div>
@@ -1517,13 +1306,13 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
             <div className="flex items-end justify-between pt-1 border-t border-[#0B2545]/15 gap-3">
               <ScannableBarcode
                 value={displayId.replace(/\s+/g, '') || '90789961'}
-                className="h-4 w-32 flex-shrink-0"
+                className="h-5 w-32 flex-shrink-0"
                 fill="#0B2545"
                 showValue={false}
               />
               <div className="flex flex-col items-end flex-shrink-0">
-                <div className="h-4 w-24 border-b border-[#0B2545]/40 flex items-center justify-center px-1">
-                  <SingleLineText fontSize={8} className="font-serif italic text-[#0B2545] text-center">
+                <div className="h-4 w-[126px] border-b border-[#0B2545]/40 flex items-center justify-center px-1">
+                  <SingleLineText fontSize={10} minFontSize={9.5} className="font-serif italic text-[#0B2545] text-center">
                     {studentInfo.studentName}
                   </SingleLineText>
                 </div>
@@ -1537,114 +1326,11 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
       );
     }
 
-    if (template === 'northfield') {
-      return (
-        <div ref={ref} className="id-card-container id-card-back shadow-lg bg-[#FAFBFD] overflow-hidden relative rounded-lg border border-gray-300 font-sans select-none animate-in fade-in duration-300">
-          {/* Logo Watermark back side */}
-          <div className="absolute inset-0 z-0 pointer-events-none flex items-center justify-center opacity-[0.05]">
-            <UniversityCrest className="w-36 h-36 text-[#002B49]" monochrome />
-          </div>
-
-          {/* Magnetic Stripe */}
-          <div className="h-7 w-full bg-[#002B49] mt-2 z-10"></div>
-
-          <div className="relative z-10 flex flex-col h-full p-2 mt-1">
-            {/* Top Corporate Branding */}
-            <div className="flex items-center justify-between px-2 mb-1">
-              <div className="flex items-center gap-1">
-                <UniversityCrest className="w-4 h-5 flex-shrink-0 text-[#002B49]" monochrome />
-                <span className="text-[#002B49] font-serif font-black text-[7.5px] uppercase tracking-wide whitespace-nowrap overflow-hidden text-ellipsis" style={{ maxWidth: '140px' }}>
-                  {displayUniversityName}
-                </span>
-              </div>
-              <span className="text-[#C59B27] font-sans font-bold text-[5.5px]">SECURITY SYSTEM SECURE</span>
-            </div>
-
-            {/* Terms and conditions */}
-            <div className="px-2 text-left text-[#333333] text-[5.5px] font-medium leading-tight space-y-1 mt-1">
-              <p>• This card is the legal property of <span className="font-bold">{displayUniversityName}</span>. It is non-transferable and must be presented on demand by authorized officers.</p>
-              <p>• Cardholder agrees to comply with all rules and guidelines of the institution, under penalty of disciplinary actions for misuse.</p>
-              <p>• If found, please drop at the nearest security box, or mail to: <span className="italic font-bold">{studentInfo.address}</span>.</p>
-            </div>
-
-            {/* Middle divider */}
-            <div className="mx-2 my-1 border-t border-gray-150"></div>
-
-            {/* Signature Area */}
-            <div className="flex justify-between items-end px-3 mt-1 relative">
-              <div className="flex flex-col items-center">
-                <div className="h-4 w-20 border-b border-gray-300 relative flex items-center justify-center">
-                   <span className="text-gray-400 font-serif italic text-[6px] absolute bottom-0.5">Holder's Sign</span>
-                </div>
-                <p className="text-gray-500 font-bold text-[4.5px] uppercase mt-0.5">Holder's Signature</p>
-              </div>
-
-              <div className="flex flex-col items-center">
-                <div className="h-4 w-24 border-b border-gray-300 relative flex items-center justify-center">
-                   <span className="font-cursive text-indigo-700 text-[10px] absolute -bottom-1">A. Registrar</span>
-                </div>
-                <p className="text-gray-500 font-bold text-[4.5px] uppercase mt-0.5">Academic Registrar</p>
-              </div>
-            </div>
-
-            {/* Footer Area with Barcode */}
-            <div className="mt-auto flex justify-between items-center px-2 pb-5 z-20">
-              <div className="flex flex-col">
-                <span className="text-gray-400 text-[4px] font-bold uppercase leading-none">Barcode ID</span>
-                <div className="mt-1">
-                  <svg className="w-[85px] h-[10px]" viewBox="0 0 100 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <rect x="2" width="4" height="20" fill="black" />
-                    <rect x="8" width="2" height="20" fill="black" />
-                    <rect x="12" width="6" height="20" fill="black" />
-                    <rect x="20" width="3" height="20" fill="black" />
-                    <rect x="25" width="2" height="20" fill="black" />
-                    <rect x="29" width="5" height="20" fill="black" />
-                    <rect x="36" width="3" height="20" fill="black" />
-                    <rect x="41" width="1" height="20" fill="black" />
-                    <rect x="44" width="4" height="20" fill="black" />
-                    <rect x="50" width="2" height="20" fill="black" />
-                    <rect x="54" width="6" height="20" fill="black" />
-                    <rect x="62" width="3" height="20" fill="black" />
-                    <rect x="67" width="2" height="20" fill="black" />
-                    <rect x="71" width="5" height="20" fill="black" />
-                    <rect x="78" width="3" height="20" fill="black" />
-                    <rect x="83" width="1" height="20" fill="black" />
-                    <rect x="86" width="4" height="20" fill="black" />
-                    <rect x="92" width="2" height="20" fill="black" />
-                    <rect x="96" width="2" height="20" fill="black" />
-                  </svg>
-                </div>
-                <p className="text-left text-[5px] font-mono tracking-widest text-[#002B49] font-bold leading-none mt-0.5">{studentInfo.studentId}</p>
-              </div>
-
-              <div className="text-right">
-                <span className="text-[4px] text-gray-400 font-bold uppercase leading-none">Card Holder ID</span>
-                <p className="text-[6px] text-black font-extrabold uppercase leading-tight tracking-wider mt-0.5 whitespace-nowrap overflow-hidden text-ellipsis" style={{ maxWidth: '75px' }}>{studentInfo.studentName}</p>
-                <div className="flex items-center gap-1 mt-0.5 justify-end">
-                  <span className="text-gray-400 text-[4px] font-bold">ISSUED:</span>
-                  <span className="text-[5px] text-black font-bold">{studentInfo.issueDate || '01-09-2026'}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Decorative slanted bottom shape */}
-            <div className="absolute bottom-0 left-0 right-0 h-2 overflow-hidden rounded-b-lg">
-              <div className="absolute inset-0 bg-[#1C649F]"></div>
-              <div className="absolute inset-y-0 left-0 w-[63%] bg-[#002B49]" style={{ clipPath: 'polygon(0 0, 100% 0, 85% 100%, 0 100%)' }}></div>
-            </div>
-
-          </div>
-        </div>
-      );
-    }
-
     if (template === 'classic') {
-      const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
-      const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
       const displayId = (studentInfo.studentId || '90789961').trim();
 
       return (
-        <div ref={ref} className="id-card-container id-card-back shadow-xl bg-[#F9F8F4] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-[#0B2545]">
+        <div ref={ref} className="id-card-container id-card-back shadow-xl bg-[#F9F8F4] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex !flex-col justify-between text-[#0B2545]">
           {/* Subtle Engraved Crest Watermark */}
           <div className="absolute inset-0 z-0 pointer-events-none flex items-center justify-center opacity-[0.045]">
             <UniversityCrest className="w-36 h-36 text-[#7A1224]" monochrome />
@@ -1660,12 +1346,10 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
             <div className="flex items-center justify-between border-b border-[#0B2545]/15 pb-1">
               <div className="flex items-center gap-1.5 min-w-0 flex-1 pr-2">
                 <UniversityCrest className="w-4 h-5 flex-shrink-0" />
-                <SingleLineText fontSize={9} className="font-serif font-bold uppercase tracking-wide text-[#7A1224] text-left">
-                  {displayUniversityName}
-                </SingleLineText>
+                <CardHeading fontSize={11} splitAfter={27} className="font-serif font-bold uppercase tracking-wide text-[#7A1224] text-left">{displayUniversityName}</CardHeading>
               </div>
               <div className="flex items-center gap-1.5 flex-shrink-0">
-                <div className="flex flex-col text-[5px] font-sans font-bold text-[#7A1224] leading-[1.05] text-right uppercase">
+                <div className="flex flex-col text-[7px] font-sans font-bold text-[#7A1224] leading-[1.05] text-right uppercase">
                   <span>VALID</span>
                   <span>THRU</span>
                 </div>
@@ -1675,7 +1359,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
               </div>
             </div>
 
-            <div className="text-[#0B2545]/85 text-[6.4px] font-medium leading-[1.35] space-y-0.5 my-1">
+            <div className="text-[#0B2545]/85 text-[7.5px] font-medium leading-[1.35] space-y-0.5 my-1">
               <p>This card is the property of <span className="font-bold text-[#0B2545]">{displayUniversityName}</span> and must be presented upon request by school officials.</p>
               <p>If found, please return to: <span className="font-semibold">{studentInfo.address || 'Office of the Registrar'}</span>.</p>
             </div>
@@ -1683,13 +1367,13 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
             <div className="flex items-end justify-between pt-1 border-t border-[#0B2545]/15 gap-3">
               <ScannableBarcode
                 value={displayId.replace(/\s+/g, '') || '90789961'}
-                className="h-4 w-32 flex-shrink-0"
+                className="h-5 w-32 flex-shrink-0"
                 fill="#0B2545"
                 showValue={false}
               />
               <div className="flex flex-col items-end flex-shrink-0">
-                <div className="h-4 w-24 border-b border-[#0B2545]/40 flex items-center justify-center px-1">
-                  <SingleLineText fontSize={8} className="font-serif italic text-[#0B2545] text-center">
+                <div className="h-4 w-[126px] border-b border-[#0B2545]/40 flex items-center justify-center px-1">
+                  <SingleLineText fontSize={10} minFontSize={9.5} className="font-serif italic text-[#0B2545] text-center">
                     {studentInfo.studentName}
                   </SingleLineText>
                 </div>
@@ -1704,14 +1388,12 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
     }
 
     if (template === 'modern') {
-      const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
-      const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
       const displayId = (studentInfo.studentId || '90789961').trim();
 
       return (
         <div
           ref={ref}
-          className="id-card-container id-card-back shadow-xl bg-[#F8FAFC] overflow-hidden relative rounded-xl border border-slate-300 font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-[#0F172A]"
+          className="id-card-container id-card-back shadow-xl bg-[#F8FAFC] overflow-hidden relative rounded-xl border border-slate-300 font-sans select-none animate-in fade-in duration-300 flex !flex-col justify-between text-[#0F172A]"
         >
           {/* Subtle Crest Watermark */}
           <div className="absolute inset-0 z-0 pointer-events-none flex items-center justify-center opacity-[0.04]">
@@ -1736,16 +1418,10 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
             <div className="flex items-center justify-between border-b border-slate-200 pb-1 gap-2">
               <div className="flex items-center gap-1.5 min-w-0 flex-1 pr-2">
                 <UniversityCrest className="w-4 h-5 flex-shrink-0" />
-                <SingleLineText
-                  fontSize={9.5}
-                  minFontSize={7.5}
-                  className="font-sans font-extrabold uppercase tracking-wide text-[#0F2557] text-left"
-                >
-                  {displayUniversityName}
-                </SingleLineText>
+                <CardHeading fontSize={11} splitAfter={27} className="font-sans font-extrabold uppercase tracking-wide text-[#0F2557] text-left">{displayUniversityName}</CardHeading>
               </div>
               <div className="flex items-center gap-1.5 flex-shrink-0">
-                <div className="flex flex-col text-[5px] font-sans font-extrabold text-[#2563EB] leading-[1.05] text-right uppercase">
+                <div className="flex flex-col text-[7px] font-sans font-extrabold text-[#2563EB] leading-[1.05] text-right uppercase">
                   <span>VALID</span>
                   <span>THRU</span>
                 </div>
@@ -1755,7 +1431,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
               </div>
             </div>
 
-            <div className="text-slate-700 text-[6.5px] font-medium leading-[1.35] space-y-0.5 my-1">
+            <div className="text-slate-700 text-[7.5px] font-medium leading-[1.35] space-y-0.5 my-1">
               <p>
                 This identification card is the official property of{' '}
                 <span className="font-bold text-[#0F172A]">{displayUniversityName}</span> and is non-transferable.
@@ -1772,13 +1448,13 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
             <div className="flex items-end justify-between pt-1 border-t border-slate-200 gap-3">
               <ScannableBarcode
                 value={displayId.replace(/\s+/g, '') || '90789961'}
-                className="h-4 w-34 flex-shrink-0"
+                className="h-5 w-[136px] flex-shrink-0"
                 fill="#0F2557"
                 showValue={false}
               />
               <div className="flex flex-col items-end flex-shrink-0">
-                <div className="h-4 w-24 border-b border-slate-400 flex items-center justify-center px-1">
-                  <SingleLineText fontSize={8} className="font-serif italic text-[#0F172A] text-center">
+                <div className="h-4 w-[126px] border-b border-slate-400 flex items-center justify-center px-1">
+                  <SingleLineText fontSize={10} minFontSize={9.5} className="font-serif italic text-[#0F172A] text-center">
                     {studentInfo.studentName}
                   </SingleLineText>
                 </div>
@@ -1792,43 +1468,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
       );
     }
 
-    const isElegant = template === 'elegant';
-    let stripeColor = 'bg-gray-800';
-    if (isElegant) stripeColor = 'bg-purple-900';
-
-    return (
-      <div ref={ref} className="id-card-container id-card-back shadow-lg bg-white overflow-hidden rounded-lg border border-gray-300">
-         {/* Magnetic Stripe */}
-         <div className={`h-10 w-full mt-4 ${stripeColor}`}></div>
-         
-         <div className="p-4 flex flex-col h-full">
-            <div className="flex justify-between items-start">
-                <div className="text-[10px] text-gray-600 w-2/3 leading-tight text-left">
-                    <p>This card is the property of <span className="font-bold text-black">{displayUniversityName}</span>.</p>
-                    <p className="mt-1">If found, please return to the address below:</p>
-                    <p className="italic text-[9px] mt-0.5">{studentInfo.address}</p>
-                </div>
-                <div className="w-1/3 flex flex-col items-center ml-2">
-                    <div className="border border-gray-300 h-8 w-full bg-gray-50"></div>
-                    <p className="text-[6px] text-gray-400 mt-0.5 uppercase">Authorized Signature</p>
-                </div>
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-2 text-[9px] text-left">
-                <div className="col-span-2 border-b border-gray-100 pb-2 mb-1">
-                    <p className="font-bold text-black uppercase">{studentInfo.studentName}</p>
-                    <p className="text-gray-600">{displayUniversityName}</p>
-                    <p className="text-gray-500 font-medium">Academic Year: {studentInfo.academicYear}</p>
-                </div>
-            </div>
-
-            <div className="mt-auto mb-1 self-center w-3/4 flex flex-col items-center">
-                 <ScannableBarcode value={studentInfo.studentId || "CEA-26-8219"} className="h-8 w-full" fill="#000000" showValue={false} />
-                 <p className="text-center text-[8px] tracking-widest mt-1 font-mono">{studentInfo.studentId}</p>
-            </div>
-         </div>
-      </div>
-    );
+    return <CardReverse ref={ref} template={template} studentInfo={studentInfo} expiry={expiryFormatted} />;
   }
 
   // T3 Signature Guilloche Sky-Blue & Vertical Role Strip Template (Front View)
@@ -1837,9 +1477,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
     const rawName = (studentInfo.studentName || 'SHAMSIL ARAFIN ULLAH').trim().toUpperCase();
     const studentId = (studentInfo.studentId || '19101164').trim();
     const bloodGroup = (studentInfo.bloodGroup || 'AB+').trim();
-    const t3Exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 5);
-    const validityFormatted = `${String(t3Exp.day).padStart(2, '0')}-${String(t3Exp.monthIndex + 1).padStart(2, '0')}-${t3Exp.year}`;
-    const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
+    const validityFormatted = exp.full;
 
     // Clean institutional role classification for the vertical side strip (never dump "Currently Enrolled")
     const rawStatusUpper = (studentInfo.status || '').trim().toUpperCase();
@@ -1875,13 +1513,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
               <T3BracLogo className="w-7 h-7 flex-shrink-0" schoolName={uFull} idPrefix="t3-front-seal" />
             )}
             <div className="flex-1 min-w-0 text-left">
-              <SingleLineText
-                fontSize={uFull.length > 24 ? 12.5 : 14.5}
-                minFontSize={8.5}
-                className="font-sans font-black tracking-tight text-[#0F172A] leading-snug text-left"
-              >
-                {uFull}
-              </SingleLineText>
+              <CardHeading fontSize={16} splitAfter={25} className="font-sans font-black tracking-tight text-[#0F172A] text-left">{uFull}</CardHeading>
             </div>
           </div>
           {studentInfo.academicYear && (
@@ -1933,8 +1565,8 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
               {/* Student Name + Program Block */}
               <div className="min-w-0 border-b border-sky-900/15 pb-1">
                 <SingleLineText
-                  fontSize={13.8}
-                  minFontSize={9}
+                  fontSize={15}
+                  minFontSize={9.2}
                   className="font-sans font-black leading-snug text-[#0F172A] tracking-tight uppercase text-left"
                 >
                   {rawName}
@@ -1953,8 +1585,8 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                   <span className="font-bold text-slate-600 text-[8.5px] mx-1 flex-shrink-0">:</span>
                   <div className="flex-1 min-w-0">
                     <SingleLineText
-                      fontSize={10.5}
-                      minFontSize={7.8}
+                      fontSize={11}
+                      minFontSize={8.2}
                       className="font-mono font-extrabold text-[#0F172A] tabular-nums tracking-tight leading-snug text-left"
                     >
                       {studentId}
@@ -2015,7 +1647,6 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
 
   // T2 Institutional Dark-Navy Student Identification Card Template (Front View)
   if (template === 't2') {
-    const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
     const uFull = formatCardSchoolTitle(studentInfo.universityName, 'Cranbourne East Secondary College');
     const studentId = (studentInfo.studentId || 'CESC-2025-481920').trim();
     const courseLabel = (studentInfo.course || '').trim();
@@ -2041,13 +1672,12 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
     const upperLast = rawLast.length > 0 ? rawLast.toUpperCase() : '';
 
     // Synchronized Expiry Date (MM/DD/YYYY) matching the back side
-    const t2Exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 24, 8);
-    const formattedExpiry = `${String(t2Exp.monthIndex + 1).padStart(2, '0')}/${String(t2Exp.day).padStart(2, '0')}/${t2Exp.year}`;
+    const formattedExpiry = exp.full;
 
     // Year Issued & Academic Session
     const issueStr = studentInfo.issueDate || '';
     const yearMatch = issueStr.match(/\b(20\d\d)\b/);
-    const yearIssued = yearMatch ? yearMatch[1] : String(Math.max(2024, t2Exp.year - 2));
+    const yearIssued = yearMatch ? yearMatch[1] : String(Math.max(2024, exp.year - 2));
     const academicSpan = (studentInfo.academicYear && studentInfo.academicYear.trim())
       ? studentInfo.academicYear.trim()
       : `${yearIssued}/${Number(yearIssued) + 1}`;
@@ -2078,13 +1708,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
 
           {/* Institution Title & Student Identification Card Designation */}
           <div className="flex-1 min-w-0 flex flex-col justify-center text-left">
-            <SingleLineText
-              fontSize={12.4}
-              minFontSize={8}
-              className="font-sans font-black text-white tracking-[0.03em] uppercase leading-snug text-left"
-            >
-              {uFull}
-            </SingleLineText>
+            <CardHeading fontSize={16} splitAfter={28} className="font-sans font-black text-white tracking-[0.03em] uppercase text-left">{uFull}</CardHeading>
             <div className="flex items-center gap-1.5 mt-0.5">
               <span className="h-[1.5px] w-3 bg-[#38BDF8] flex-shrink-0" />
               <span className="font-sans font-extrabold text-[6.4px] uppercase tracking-[0.2em] text-[#FACC15] leading-none whitespace-nowrap">
@@ -2117,7 +1741,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
 
             {/* Scannable Code 128 Barcode on Crisp White Strip */}
             <div className="w-[82px] bg-white rounded-[2px] px-1 py-[2px] shadow-xs">
-              <T2Barcode className="w-full h-[14px]" fill="#0B1324" />
+              <T2Barcode className="w-full h-[20px]" fill="#0B1324" />
             </div>
           </div>
 
@@ -2129,16 +1753,16 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                 Cardholder
               </div>
               <SingleLineText
-                fontSize={13.5}
-                minFontSize={9.5}
+                fontSize={15}
+                minFontSize={9.2}
                 className="font-sans font-semibold text-slate-100 leading-snug text-left"
               >
                 {titleFirst}
               </SingleLineText>
               {upperLast && (
                 <SingleLineText
-                  fontSize={14.8}
-                  minFontSize={9.8}
+                  fontSize={15}
+                  minFontSize={9.2}
                   className="font-sans font-black text-white tracking-[0.02em] uppercase leading-snug text-left -mt-0.5"
                 >
                   {upperLast}
@@ -2146,8 +1770,8 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
               )}
               {courseLabel && (
                 <SingleLineText
-                  fontSize={8.6}
-                  minFontSize={7.2}
+                  fontSize={10.5}
+                  minFontSize={7.5}
                   className="font-sans font-medium text-slate-300 leading-snug text-left mt-0.5"
                 >
                   {courseLabel}
@@ -2162,8 +1786,8 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                   Student ID
                 </div>
                 <SingleLineText
-                  fontSize={10.2}
-                  minFontSize={7.8}
+                  fontSize={11}
+                  minFontSize={8.2}
                   className="font-mono font-bold text-white tabular-nums leading-snug text-left"
                 >
                   {studentId}
@@ -2171,11 +1795,11 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
               </div>
 
               <div className="flex items-center gap-1.5 flex-shrink-0 pb-[1px]">
-                <div className="flex flex-col text-[5.2px] font-sans font-bold text-[#FACC15] leading-[1.05] text-right uppercase tracking-[0.06em]">
+                <div className="flex flex-col text-[7.5px] font-sans font-bold text-[#FACC15] leading-[1.05] text-right uppercase tracking-[0.06em]">
                   <span>VALID</span>
                   <span>THRU</span>
                 </div>
-                <span className="font-mono font-extrabold text-[10.2px] text-white tabular-nums leading-none">
+                <span className="font-mono font-extrabold text-[10.8px] text-white tabular-nums leading-none">
                   {formattedExpiry}
                 </span>
               </div>
@@ -2199,9 +1823,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
   // T1 Signature Burnt-Orange Editorial Student ID Card Template (Front View — White & Dark)
   if (template === 't1') {
     const isT1Dark = (t1Variant === 'dark') || (studentInfo?.t1Variant === 'dark');
-    const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
     const uFull = formatCardSchoolTitle(studentInfo.universityName, 'The University of Texas at Austin');
-    const mainTitle = getT1PrimaryWordmark(uFull);
     const rawName = (studentInfo.studentName || 'JULIA HENDRIX').trim().toUpperCase();
     const courseLabel = (studentInfo.course || '').trim();
 
@@ -2222,11 +1844,10 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
     const displayIdLine = isNumericId ? `600861  ${rawId}` : rawId;
 
     // Synchronized expiry date (MM/YYYY) matching the back side
-    const t1Exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
-    const validThroughFormatted = `${String(t1Exp.monthIndex + 1).padStart(2, '0')}/${t1Exp.year}`;
+    const validThroughFormatted = exp.monthYear;
     const academicYearFormatted = (studentInfo.academicYear && studentInfo.academicYear.trim())
       ? studentInfo.academicYear.trim()
-      : `${t1Exp.year - 1}/${t1Exp.year}`;
+      : `${exp.year - 1}/${exp.year}`;
 
     return (
       <div
@@ -2278,24 +1899,8 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
               <UTAustinSealSVG className="w-9 h-9 flex-shrink-0" isDark={isT1Dark} idPrefix="t1-front-seal" />
             )}
             <div className="flex-1 flex flex-col min-w-0">
-              <SingleLineText
-                fontSize={mainTitle.length > 10 ? 17.5 : 21}
-                minFontSize={11.5}
-                className={`font-serif font-black leading-none tracking-wider uppercase text-left ${
-                  isT1Dark ? 'text-[#FF7A00]' : 'text-[#BF5700]'
-                }`}
-              >
-                {mainTitle}
-              </SingleLineText>
-              <SingleLineText
-                fontSize={8.5}
-                minFontSize={6.8}
-                className={`font-serif font-semibold leading-snug tracking-normal mt-0.5 text-left ${
-                  isT1Dark ? 'text-slate-300' : 'text-neutral-700'
-                }`}
-              >
-                {uFull}
-              </SingleLineText>
+              <CardHeading className={`font-serif font-black uppercase ${isT1Dark ? 'text-[#FF9C43]' : 'text-[#a24600]'}`} splitAfter={15} fontSize={20}>{uFull}</CardHeading>
+              <SingleLineText fontSize={8.5} minFontSize={7.5} className={`mt-0.5 font-semibold uppercase tracking-wide leading-tight ${isT1Dark ? 'text-slate-300' : 'text-neutral-700'}`}>{studentInfo.location}</SingleLineText>
             </div>
           </div>
 
@@ -2304,8 +1909,8 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
             {/* Student Name + Role / Program */}
             <div className="min-w-0">
               <SingleLineText
-                fontSize={14.5}
-                minFontSize={9.5}
+                fontSize={15}
+                minFontSize={9.2}
                 className={`font-sans font-black tracking-wide uppercase leading-snug text-left ${
                   isT1Dark ? 'text-[#FF7A00]' : 'text-[#BF5700]'
                 }`}
@@ -2313,8 +1918,8 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                 {rawName}
               </SingleLineText>
               <SingleLineText
-                fontSize={8.8}
-                minFontSize={7.2}
+                fontSize={10.5}
+                minFontSize={7.5}
                 className={`font-sans font-bold leading-snug text-left mt-0.5 ${
                   isT1Dark ? 'text-slate-200' : 'text-neutral-800'
                 }`}
@@ -2333,8 +1938,8 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                 STUDENT ID
               </span>
               <SingleLineText
-                fontSize={10.5}
-                minFontSize={8}
+                fontSize={11}
+                minFontSize={8.2}
                 className={`font-mono font-extrabold tabular-nums tracking-wider leading-snug text-left mt-0.5 ${
                   isT1Dark ? 'text-white' : 'text-neutral-900'
                 }`}
@@ -2437,37 +2042,10 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
   // Westdale Card Design Template (Front View)
   if (template === 'westdale') {
     const uRaw = formatCardSchoolTitle(studentInfo.universityName, 'WESTDALE').toUpperCase();
-    let westdaleTitle = uRaw;
-    if (uRaw.includes('SECONDARY SCHOOL')) {
-      westdaleTitle = uRaw.replace('SECONDARY SCHOOL', '').trim();
-    } else if (uRaw.includes('HIGH SCHOOL')) {
-      westdaleTitle = uRaw.replace('HIGH SCHOOL', '').trim();
-    }
-    if (!westdaleTitle) westdaleTitle = uRaw;
-
-    let titleClass = 'text-[15px] sm:text-[16px] leading-none';
-    let titleTracking = 'tracking-wider';
-    if (westdaleTitle.length > 35) {
-      titleClass = 'text-[8.5px] leading-[1.05]';
-      titleTracking = 'tracking-normal';
-    } else if (westdaleTitle.length > 25) {
-      titleClass = 'text-[9.5px] leading-[1.1]';
-      titleTracking = 'tracking-tight';
-    } else if (westdaleTitle.length > 18) {
-      titleClass = 'text-[11px] leading-[1.15]';
-      titleTracking = 'tracking-normal';
-    } else if (westdaleTitle.length > 12) {
-      titleClass = 'text-[13px] leading-[1.15]';
-      titleTracking = 'tracking-wide';
-    }
-
     const grade = getWestdaleGrade();
     const homeroom = getWestdaleHomeroom();
     const academicYearText = getWestdaleAcademicYear();
-    const expiresText = getWestdaleExpires();
-
-    const nameParts = (studentInfo.studentName || 'STUDENT NAME').trim().split(/\s+/);
-
+    const expiresText = expiryFormatted;
     return (
       <div ref={ref} className="id-card-container shadow-2xl bg-[#520914] overflow-hidden relative rounded-xl border border-neutral-900 select-none flex animate-in fade-in duration-300">
         {/* Left/Main Red Graphic Area (~84% width) */}
@@ -2477,34 +2055,12 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
           {/* Watermark */}
           <WestdaleWatermarkSVG />
 
-          {/* Header Row */}
-          <div className="relative z-10 flex items-start justify-between gap-1.5">
-            <div className="flex-1 pr-1 min-w-0">
-              <h1 className={`font-black ${titleClass} ${titleTracking} text-white uppercase font-sans drop-shadow-sm break-words`}>
-                {westdaleTitle}
-              </h1>
-              <p className="font-extrabold text-[9.5px] sm:text-[10px] text-white/95 tracking-wider uppercase leading-none mt-0.5 sm:mt-1">
-                STUDENT ID
-              </p>
-            </div>
-
-            {/* Academic Year */}
-            <div className="text-center pt-0.5 px-1 flex-shrink-0">
-              <span className="font-black text-[11.5px] sm:text-[13px] text-white tracking-tight leading-none drop-shadow-sm font-sans whitespace-nowrap">
-                {academicYearText}
-              </span>
-            </div>
-
-            {/* Edge Imaging Logo */}
-            <div className="pt-0.5 flex-shrink-0">
-              <EdgeImagingMark />
-            </div>
+          <div className="relative text-white text-left">
+            <CardHeading className="font-black uppercase tracking-tight" splitAfter={25}>{uRaw}</CardHeading>
           </div>
-
-          {/* Body Row: Photo + Student Information */}
-          <div className="relative z-10 flex items-center gap-3 my-auto">
+          <div className={`relative z-10 flex items-center gap-3 my-auto ${!isAvatarLeft ? 'flex-row-reverse' : 'flex-row'}`}>
             {/* Student Photo */}
-            <div className="w-[74px] h-[96px] flex-shrink-0 bg-blue-100 border-2 border-white rounded-[2px] shadow-md overflow-hidden relative">
+            <div className="w-[84px] h-[105px] flex-shrink-0 bg-blue-100 border-2 border-white rounded-[2px] shadow-md overflow-hidden relative">
               <img 
                 src={studentInfo.photo || '/assets/avatars/female_1.webp'} onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/female_1.webp'; }} 
                 alt="Student Portrait" 
@@ -2514,21 +2070,14 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
             </div>
 
             {/* Student Details */}
-            <div className="flex flex-col justify-center text-left text-white overflow-hidden flex-1">
-              <div className="font-black text-[13.5px] leading-[1.1] tracking-tight uppercase drop-shadow-sm">
-                {nameParts.map((part, idx) => (
-                  <div key={idx} className="truncate">{part}</div>
-                ))}
+            <div className="flex-1 min-w-0 text-left text-white">
+              <SingleLineText fontSize={15} minFontSize={9.2} className="font-black uppercase leading-tight">{studentInfo.studentName}</SingleLineText>
+              <SingleLineText fontSize={10.5} minFontSize={8.2} className="font-mono font-bold mt-1">ID {studentInfo.studentId}</SingleLineText>
+              <SingleLineText fontSize={10} minFontSize={7.5} className="font-semibold">Grade {grade} · {homeroom}</SingleLineText>
+              <div className="mt-2 flex items-baseline justify-between border-t border-white/40 pt-1">
+                <span className="text-[8px] uppercase font-bold tracking-wider">Expires</span>
+                <strong className="text-[11.5px] tabular-nums">{expiresText}</strong>
               </div>
-              <p className="text-[9.5px] font-bold text-white uppercase mt-2 leading-none">
-                Grade: <span className="font-black">{grade}</span>
-              </p>
-              <p className="text-[8.5px] font-bold text-white/95 uppercase mt-1 leading-none truncate">
-                Hr: <span className="font-medium">{homeroom}</span>
-              </p>
-              <p className="text-[8px] font-mono font-bold text-white/80 uppercase mt-1 leading-none truncate">
-                ID: <span className="font-mono">{studentInfo.studentId}</span>
-              </p>
             </div>
           </div>
 
@@ -2541,11 +2090,11 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
         {/* Right Vertical Stripe (Lime Green HSR Transit Banner) (~16% width) */}
         <div className="w-[16%] h-full bg-[#8fc322] border-l border-black/30 flex items-center justify-center relative overflow-hidden">
           <div className="transform -rotate-90 origin-center whitespace-nowrap flex flex-col items-center justify-center text-center">
-            <span className="font-black text-[9.5px] tracking-widest text-black uppercase leading-none">
-              HSR PHOTO ID
+            <span className="font-black text-[11px] tracking-widest text-black uppercase leading-none">
+              Student ID
             </span>
             <span className="font-extrabold text-[7.5px] tracking-wider text-black uppercase leading-none mt-1">
-              EXPIRES {expiresText}
+              {academicYearText}
             </span>
           </div>
         </div>
@@ -2557,46 +2106,10 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
   if (template === 'd2') {
     const uLabel = formatCardSchoolTitle(studentInfo.universityName, 'NORTHWOOD ACADEMY').toUpperCase();
 
-    let uniFontSize = '18px';
-    let uniTracking = '-0.01em';
-    const uLen = uLabel.length;
-    if (uLen > 36) {
-      uniFontSize = '9px';
-      uniTracking = '0em';
-    } else if (uLen > 28) {
-      uniFontSize = '11px';
-      uniTracking = '0em';
-    } else if (uLen > 22) {
-      uniFontSize = '13.5px';
-      uniTracking = '-0.01em';
-    } else if (uLen > 18) {
-      uniFontSize = '15.5px';
-      uniTracking = '-0.01em';
-    } else if (uLen > 14) {
-      uniFontSize = '17.5px';
-      uniTracking = '-0.01em';
-    }
-
-    const stuNameUpper = (studentInfo.studentName || 'CHLOE DAVIS').trim().toUpperCase();
-    let nameFontSize = '14px';
-    let nameTracking = '-0.01em';
-    const nameLen = stuNameUpper.length;
-    if (nameLen > 30) {
-      nameFontSize = '9px';
-      nameTracking = '-0.02em';
-    } else if (nameLen > 24) {
-      nameFontSize = '10.5px';
-      nameTracking = '-0.02em';
-    } else if (nameLen > 18) {
-      nameFontSize = '12px';
-      nameTracking = '-0.01em';
-    } else if (nameLen > 14) {
-      nameFontSize = '13px';
-    }
-
+    const stuNameUpper = studentInfo.studentName.trim().toUpperCase();
     const grade = getD2Grade();
     const studentId = studentInfo.studentId || '987654';
-    const expiry = getD2Expiry();
+    const expiry = exp.monthYear;
 
     return (
       <div 
@@ -2608,12 +2121,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
 
         {/* TOP HEADER: Centered School Name & STUDENT ID CARD */}
         <div className="w-full pt-3 pb-1 px-3 text-center flex flex-col items-center relative z-10 flex-shrink-0">
-          <h1 
-            style={{ fontSize: uniFontSize, letterSpacing: uniTracking }}
-            className="font-black text-black uppercase leading-tight w-full break-words text-center"
-          >
-            {uLabel}
-          </h1>
+          <CardHeading className="font-black text-neutral-950 text-center" fontSize={18}>{uLabel}</CardHeading>
           <p 
             style={{ fontSize: '11px', letterSpacing: '0.03em' }}
             className="font-black text-black uppercase leading-none mt-1 text-center"
@@ -2623,7 +2131,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
         </div>
 
         {/* MAIN BODY: Photo (Left) + Student Credentials (Right) */}
-        <div className="flex-1 w-full px-4 pb-2.5 pt-1 flex flex-row items-center gap-4 relative z-10 overflow-hidden">
+        <div className={`flex-1 w-full px-4 pb-2.5 pt-1 flex items-center gap-4 relative z-10 overflow-hidden ${!isAvatarLeft ? 'flex-row-reverse' : 'flex-row'}`}>
           {/* LEFT: Student Portrait Photo */}
           <div className="w-[32%] max-w-[96px] h-full flex items-center justify-center flex-shrink-0">
             <div className="w-full max-w-[92px] aspect-[3/4] bg-gray-200 rounded-[2px] overflow-hidden border border-black/35 shadow-xs">
@@ -2638,29 +2146,15 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
 
           {/* RIGHT: Student Info - clean, consistent typography with ample balanced spacing */}
           <div className="flex-1 h-full flex flex-col justify-center py-1 overflow-hidden text-black">
-            <div className="flex flex-col text-left space-y-2.5">
-              {/* Student Name */}
-              <h2 
-                style={{ fontSize: nameFontSize, letterSpacing: nameTracking }}
-                className="font-black text-black uppercase leading-tight whitespace-nowrap overflow-hidden text-ellipsis mb-0.5"
-              >
-                {stuNameUpper}
-              </h2>
-
-              {/* Grade */}
-              <p className="text-[11px] font-bold text-black uppercase tracking-wider leading-tight">
-                GRADE: {grade}
-              </p>
-
-              {/* ID */}
-              <p className="text-[11px] font-bold text-black uppercase tracking-wider leading-tight">
-                ID: {studentId}
-              </p>
-
-              {/* Expiry Date */}
-              <p className="text-[11px] font-bold text-black uppercase tracking-wider leading-tight">
-                EXP: {expiry}
-              </p>
+            <div className="flex flex-col text-left gap-1.5 leading-tight">
+              <SingleLineText fontSize={16} minFontSize={9.2} className="font-black">{stuNameUpper}</SingleLineText>
+              <SingleLineText fontSize={10.5} minFontSize={7.5} className="font-semibold">{studentInfo.course}</SingleLineText>
+              <p className="text-[10px] font-bold tracking-wide uppercase">Grade {grade}</p>
+              <SingleLineText fontSize={11} minFontSize={8.2} className="font-mono font-bold">ID {studentId}</SingleLineText>
+              <div className="flex justify-between items-baseline pt-1.5 mt-0.5 border-t border-black/40">
+                <span className="uppercase tracking-widest font-bold text-[8px]">Expires</span>
+                <strong className="text-[12px] tabular-nums">{expiry}</strong>
+              </div>
             </div>
           </div>
         </div>
@@ -2672,48 +2166,10 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
   if (template === 'd1') {
     const uLabel = formatCardSchoolTitle(studentInfo.universityName, 'SHEPHERD SCHOOL').toUpperCase();
 
-    let uniFontSize = '15px';
-    let uniTracking = '0.01em';
-    const uLen = uLabel.length;
-    if (uLen > 35) {
-      uniFontSize = '8.5px';
-      uniTracking = '0em';
-    } else if (uLen > 29) {
-      uniFontSize = '10px';
-      uniTracking = '0em';
-    } else if (uLen > 24) {
-      uniFontSize = '11.5px';
-      uniTracking = '0.01em';
-    } else if (uLen > 19) {
-      uniFontSize = '13px';
-      uniTracking = '0.01em';
-    } else if (uLen > 15) {
-      uniFontSize = '14px';
-      uniTracking = '0.01em';
-    }
-
     const stuNameUpper = (studentInfo.studentName || 'JANE DOE').trim().toUpperCase();
-    let nameFontSize = '14px';
-    let nameTracking = '-0.01em';
-    const len = stuNameUpper.length;
-    if (len > 32) {
-      nameFontSize = '8px';
-      nameTracking = '-0.02em';
-    } else if (len > 26) {
-      nameFontSize = '9px';
-      nameTracking = '-0.02em';
-    } else if (len > 21) {
-      nameFontSize = '10px';
-      nameTracking = '-0.01em';
-    } else if (len > 17) {
-      nameFontSize = '11.5px';
-      nameTracking = '-0.01em';
-    } else if (len > 14) {
-      nameFontSize = '13px';
-    }
 
     return (
-      <div ref={ref} className="id-card-container shadow-xl bg-white overflow-hidden relative rounded-xl border border-gray-300 flex flex-col font-sans select-none animate-in fade-in duration-300">
+      <div ref={ref} className="id-card-container shadow-xl bg-white overflow-hidden relative rounded-xl border border-gray-300 flex !flex-col font-sans select-none animate-in fade-in duration-300">
         
         {/* Faint Watermark Logo in background */}
         <div className="absolute inset-0 z-0 pointer-events-none flex items-center justify-center opacity-[0.06]">
@@ -2729,12 +2185,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
 
           {/* Right: School Name */}
           <div className="flex-1 flex flex-col justify-center overflow-hidden">
-            <h1 
-              style={{ fontSize: uniFontSize, letterSpacing: uniTracking }}
-              className="font-black text-[#0B2545] uppercase whitespace-nowrap overflow-hidden text-ellipsis leading-tight text-left"
-            >
-              {uLabel}
-            </h1>
+            <CardHeading fontSize={16} splitAfter={28} className="font-black text-[#0B2545] uppercase text-left">{uLabel}</CardHeading>
           </div>
         </div>
 
@@ -2745,14 +2196,14 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
         </div>
 
         {/* MAIN BODY AREA */}
-        <div className="flex-1 flex px-3 py-1.5 justify-between items-center relative z-10 min-h-0">
+        <div className={`flex-1 flex px-3 py-1.5 gap-3 items-center relative z-10 min-h-0 ${!isAvatarLeft ? 'flex-row-reverse' : 'flex-row'}`}>
           {/* Left Column: Photo */}
-          <div className="flex-shrink-0 mr-2.5">
-            <div className="w-[78px] h-[98px] bg-gray-100 border-[1.5px] border-[#0B2545] rounded-md overflow-hidden shadow-2xs">
+          <div className="flex-shrink-0">
+            <div className="w-[86px] h-[109px] bg-gray-100 border-[1.5px] border-[#0B2545] rounded-md overflow-hidden shadow-2xs">
               <img 
                 src={studentInfo.photo || '/assets/avatars/female_1.webp'} onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/female_1.webp'; }} 
                 alt="Student Headshot" 
-                className="w-full h-full object-cover object-center"
+                className="w-full h-full object-cover object-top"
                 referrerPolicy="no-referrer"
               />
             </div>
@@ -2763,19 +2214,19 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
             {/* Student Name */}
             <div>
               <span className="text-[6.5px] font-black text-[#0B2545]/70 tracking-wider uppercase block leading-none mb-0.5">STUDENT NAME</span>
-              <h2 
-                style={{ fontSize: nameFontSize, letterSpacing: nameTracking }}
-                className="font-black text-[#0B2545] uppercase whitespace-nowrap overflow-hidden text-ellipsis leading-none"
+              <SingleLineText
+                fontSize={15} minFontSize={9.2} letterSpacing={stuNameUpper.length > 26 ? '-0.02em' : '-0.01em'}
+                className="font-black text-[#0B2545] uppercase leading-none"
               >
                 {stuNameUpper}
-              </h2>
+              </SingleLineText>
             </div>
 
             {/* Grid for details to keep layout compact and balanced */}
             <div className="grid grid-cols-2 gap-x-2 gap-y-1 my-0.5">
               <div>
                 <span className="text-[6px] font-bold text-[#0B2545]/70 tracking-wider uppercase block leading-none mb-0.5">STUDENT ID</span>
-                <p className="text-[9px] font-mono font-black text-[#0B2545] leading-none tracking-wide">{studentInfo.studentId || 'SS-2026-01428'}</p>
+                  <SingleLineText fontSize={10.5} minFontSize={8.2} className="font-mono font-bold leading-tight text-[#0B2545]">{studentInfo.studentId}</SingleLineText>
               </div>
 
               <div>
@@ -2785,7 +2236,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
 
               <div className="col-span-2 min-w-0">
                 <span className="text-[6px] font-bold text-[#0B2545]/70 tracking-wider uppercase block leading-none mb-0.5">GRADE / PROGRAM</span>
-                <SingleLineText fontSize={8.5} className="font-bold text-[#0B2545] leading-none text-left">
+                <SingleLineText fontSize={10.5} minFontSize={7.5} className="font-bold text-[#0B2545] leading-none text-left">
                   {studentInfo.course || 'Grade 10'}
                 </SingleLineText>
               </div>
@@ -2793,9 +2244,9 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
 
             {/* Expiry Date / Valid Until Badge */}
             <div className="flex items-center gap-1.5 pt-0.5 border-t border-[#0B2545]/10">
-              <span className="text-[6.5px] font-black text-[#0B2545] tracking-wider uppercase leading-none">Valid through:</span>
+              <span className="text-[8px] font-black text-[#0B2545] tracking-wider uppercase leading-none">Valid through:</span>
               <div className="flex items-center">
-                <span className="text-[8.5px] font-black text-[#0B2545] leading-none uppercase">{formatToMMYYYY(studentInfo.validUntil)}</span>
+                <span className="text-[11.5px] tabular-nums font-black text-[#0B2545] leading-none uppercase">{exp.monthYear}</span>
               </div>
             </div>
           </div>
@@ -2803,8 +2254,8 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
 
         {/* BOTTOM FULL-WIDTH DEEP NAVY FOOTER BANNER */}
         <div className="w-full bg-[#0B2545] py-1 px-2.5 flex items-center justify-center relative z-10 border-t border-[#D4AF37]/40 flex-shrink-0">
-          <SingleLineText className="font-bold text-[#D4AF37] tracking-wider uppercase text-center leading-[9px]">
-            {`Official Student Identification — Property of ${displayUniversityName}`}
+          <SingleLineText fontSize={9} minFontSize={8.5} className="font-bold text-[#D4AF37] tracking-wider uppercase text-center leading-[9px]">
+            Student identification{studentInfo.location ? `   •   ${studentInfo.location}` : ''}
           </SingleLineText>
         </div>
       </div>
@@ -2815,138 +2266,42 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
   if (template === 'shepherd') {
     const uLabel = formatCardSchoolTitle(studentInfo.universityName, 'SHEPHERD SCHOOL').toUpperCase();
 
-    let uniFontSize = '21px';
-    let uniTracking = '0.02em';
-    const uLen = uLabel.length;
-    if (uLen > 35) {
-      uniFontSize = '8.5px';
-      uniTracking = '0em';
-    } else if (uLen > 29) {
-      uniFontSize = '10px';
-      uniTracking = '0em';
-    } else if (uLen > 24) {
-      uniFontSize = '12px';
-      uniTracking = '0.01em';
-    } else if (uLen > 19) {
-      uniFontSize = '14.5px';
-      uniTracking = '0.01em';
-    } else if (uLen > 15) {
-      uniFontSize = '17px';
-      uniTracking = '0.02em';
-    }
-
-    const stuNameUpper = (studentInfo.studentName || 'ANY STUDENT').trim().toUpperCase();
-    let nameFontSize = '20px';
-    let nameTracking = '-0.02em';
-    const len = stuNameUpper.length;
-    if (len > 32) {
-      nameFontSize = '7.5px';
-      nameTracking = '-0.03em';
-    } else if (len > 26) {
-      nameFontSize = '8.5px';
-      nameTracking = '-0.03em';
-    } else if (len > 21) {
-      nameFontSize = '10px';
-      nameTracking = '-0.02em';
-    } else if (len > 17) {
-      nameFontSize = '12px';
-      nameTracking = '-0.02em';
-    } else if (len > 14) {
-      nameFontSize = '14.5px';
-      nameTracking = '-0.01em';
-    } else if (len > 11) {
-      nameFontSize = '17px';
-      nameTracking = '-0.01em';
-    }
-
-    const addressText = (studentInfo.address && studentInfo.address !== '750 University Avenue') 
-      ? `${studentInfo.address.toUpperCase()} ◆ ${studentInfo.location ? studentInfo.location.toUpperCase() : 'HOUSTON, TEXAS 77008'}`
-      : '2500 WEST 10TH STREET ◆ HOUSTON, TEXAS 77008';
-
-    let addressFontSize = '7.5px';
-    if (addressText.length > 55) {
-      addressFontSize = '5.5px';
-    } else if (addressText.length > 42) {
-      addressFontSize = '6.5px';
-    }
-
-    const expDate = studentInfo.validUntil || '05/2028';
-    const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
-
     return (
-      <div ref={ref} className="id-card-container shadow-xl bg-[#F8F6ED] overflow-hidden relative rounded-xl border-2 border-[#2B5842] flex flex-col font-sans select-none animate-in fade-in duration-300">
+      <div ref={ref} className="id-card-container shadow-xl bg-[#F8F6ED] overflow-hidden relative rounded-xl border-2 border-[#2B5842] flex !flex-col font-sans select-none animate-in fade-in duration-300">
         
         {/* HEADER SECTION */}
-        <div className="w-full px-3.5 pt-2 pb-1.5 flex items-center justify-between relative z-10">
+        <div className="w-full px-3.5 py-1.5 flex items-center justify-between relative z-10">
           {/* Left: Shepherd Shield Crest Logo */}
           <div className="flex-shrink-0 mr-3">
-            <ShepherdShieldLogo className="w-11 h-13" />
+            <ShepherdShieldLogo className="w-9 h-10" />
           </div>
 
           {/* Center / Right: School Name, Address & Card Title */}
           <div className="flex-1 flex flex-col items-center justify-center text-center overflow-hidden px-1">
-            <h1 
-              style={{ fontSize: uniFontSize, letterSpacing: uniTracking }}
-              className="font-serif font-extrabold text-[#2B5842] uppercase whitespace-nowrap overflow-hidden leading-tight"
-            >
-              {uLabel}
-            </h1>
-            <p 
-              style={{ fontSize: addressFontSize }}
-              className="font-sans font-bold tracking-wider text-[#2B5842] uppercase whitespace-nowrap overflow-hidden leading-none mt-1 w-full"
-            >
-              {addressText}
-            </p>
-            <p className="font-sans font-extrabold tracking-[0.16em] text-[#2B5842] uppercase whitespace-nowrap leading-none mt-1 text-[7px]">
-              STUDENT IDENTIFICATION CARD
-            </p>
+            <CardHeading className="font-serif font-bold text-[#234d39] tracking-tight">{uLabel}</CardHeading>
+            <SingleLineText fontSize={8} minFontSize={7} className="mt-1 font-semibold uppercase leading-tight text-[#2B5842]">{[studentInfo.address, studentInfo.location].filter(Boolean).join('  ◆  ')}</SingleLineText>
           </div>
         </div>
-
-        {/* Solid Edge-to-Edge Dark Green Divider */}
-        <div className="w-full border-t-2 border-[#2B5842]" />
-
-        {/* MAIN BODY AREA */}
-        <div className={`flex-1 flex ${isAvatarLeft ? 'flex-row-reverse' : 'flex-row'} px-4 pt-3 pb-1 justify-between items-start relative z-10`}>
-          {/* Student Details */}
-          <div className={`flex-1 flex flex-col justify-start overflow-hidden ${isAvatarLeft ? 'pl-2' : 'pr-2'} pt-1`}>
-            {/* Student Name */}
-            <h2 
-              style={{ fontSize: nameFontSize, letterSpacing: nameTracking }}
-              className="font-sans font-black text-black uppercase whitespace-nowrap overflow-hidden leading-none mb-1.5"
-            >
-              {stuNameUpper}
-            </h2>
-
-            {/* Student ID */}
-            <p className="font-sans font-extrabold text-black uppercase text-[12px] tracking-wide leading-none mb-3">
-              ID: {studentInfo.studentId || '000000009'}
-            </p>
-
-            {/* Ornamental Divider with Centered Diamond */}
-            <div className="flex items-center w-full my-1.5">
-              <div className="flex-1 h-[1px] bg-[#2B5842]" />
-              <span className="text-[#2B5842] text-[8px] mx-2 leading-none">◆</span>
-              <div className="flex-1 h-[1px] bg-[#2B5842]" />
+        <div className={`flex flex-1 min-h-0 items-center justify-between border-t-2 border-[#2B5842] px-3.5 gap-2 ${isAvatarLeft ? 'flex-row-reverse' : ''}`}>
+          <div className="flex-1 min-w-0 text-left text-[#17271d]">
+            <p className="font-bold uppercase text-[10.5px] tracking-widest text-[#2B5842]">Student</p>
+            <SingleLineText fontSize={16} minFontSize={9.2} className="font-black uppercase leading-tight mt-0.5">{studentInfo.studentName}</SingleLineText>
+            <SingleLineText fontSize={10.5} minFontSize={7.5} className="font-semibold mt-1">{studentInfo.course}</SingleLineText>
+            <SingleLineText fontSize={11} minFontSize={8.2} className="font-mono font-bold mt-0.5">ID {studentInfo.studentId}</SingleLineText>
+            <div className="my-1.5 flex items-center gap-2 text-[#2B5842] text-[7px] leading-none">
+              <span className="flex-1 border-t border-current" />◆<span className="flex-1 border-t border-current" />
             </div>
-
-            {/* Valid Through Date */}
-            <SingleLineText
-              fontSize={11}
-              minFontSize={7}
-              className="font-sans font-extrabold text-[#2B5842] uppercase tracking-wider leading-none mt-2 text-left"
-            >
-              VALID THROUGH: {expDate}
-            </SingleLineText>
+            <div className="flex items-baseline justify-between text-[#2B5842]">
+              <span className="font-bold uppercase tracking-wider text-[8px]">Valid through</span>
+              <strong className="tabular-nums text-[11.5px]">{expiryFormatted}</strong>
+            </div>
           </div>
-
-          {/* Photo with 2px Dark Green Frame & Light Grey Background */}
           <div className={`flex-shrink-0 ${isAvatarLeft ? 'mr-2' : 'ml-2'}`}>
-            <div className="w-[102px] h-[126px] bg-[#E0E0E0] border-2 border-[#2B5842] rounded-md overflow-hidden shadow-sm">
+            <div className="w-[88px] h-[108px] bg-[#E0E0E0] border-2 border-[#2B5842] rounded-md overflow-hidden shadow-sm">
               <img 
                 src={studentInfo.photo || '/assets/avatars/female_1.webp'} onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/female_1.webp'; }} 
                 alt="Student Headshot" 
-                className="w-full h-full object-cover object-center"
+                className="w-full h-full object-cover object-top"
                 referrerPolicy="no-referrer"
               />
             </div>
@@ -2954,7 +2309,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
         </div>
 
         {/* BOTTOM FOOTER BARCODE */}
-        <div className="w-full px-4 pb-2 pt-1 flex flex-col items-center justify-center relative z-10">
+        <div className="w-full px-4 pb-2 pt-0.5 flex flex-col items-center justify-center relative z-10">
           <div className="w-full h-[22px] flex items-center justify-center overflow-hidden bg-transparent">
             <ScannableBarcode value={studentInfo.studentId || "SHP-2026-7711"} className="w-full h-[22px]" fill="#000000" showValue={false} />
           </div>
@@ -2966,168 +2321,37 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
   // Northfield Template (Front View)
   if (template === 'northfield') {
     const uLabel = formatCardSchoolTitle(studentInfo.universityName, 'NORTHFIELD UNIVERSITY').toUpperCase();
-    const maxTextLen = uLabel.length;
-    
-    // Scale school name font size dynamically for maximum legibility without overflow
-    let schoolFontSizeClass = 'text-[12px] tracking-wide';
-    if (maxTextLen > 40) {
-      schoolFontSizeClass = 'text-[7.5px] tracking-tight';
-    } else if (maxTextLen > 34) {
-      schoolFontSizeClass = 'text-[8px] tracking-tight';
-    } else if (maxTextLen > 28) {
-      schoolFontSizeClass = 'text-[9px] tracking-tight';
-    } else if (maxTextLen > 22) {
-      schoolFontSizeClass = 'text-[10px] tracking-tight';
-    } else if (maxTextLen > 16) {
-      schoolFontSizeClass = 'text-[11px] tracking-normal';
-    }
-
-    // Determine student name font size depending on length (shrink to fit, no wrapping)
-    const stuNameUpper = studentInfo.studentName.toUpperCase();
-    const nameLen = stuNameUpper.length;
-    let nameSizeClass = 'text-[16px]';
-    if (nameLen > 24) {
-      nameSizeClass = 'text-[10px]';
-    } else if (nameLen > 18) {
-      nameSizeClass = 'text-[11.5px]';
-    } else if (nameLen > 13) {
-      nameSizeClass = 'text-[13px]';
-    }
-
-    // Determine course program font size depending on length to prevent cutoff or fullstops
-    const courseUpper = studentInfo.course.toUpperCase();
-    const courseLen = courseUpper.length;
-    let courseSizeClass = 'text-[8.5px] leading-tight';
-    if (courseLen > 36) {
-      courseSizeClass = 'text-[6.5px] leading-[1.1]';
-    } else if (courseLen > 24) {
-      courseSizeClass = 'text-[7.5px] leading-[1.15]';
-    } else if (courseLen > 16) {
-      courseSizeClass = 'text-[8.5px] leading-tight';
-    }
-
-    // Determine faculty font size depending on length
-    const facultyUpper = getFacultyName(studentInfo.course).toUpperCase();
-    const facultyLen = facultyUpper.length;
-    let facultySizeClass = 'text-[8.5px] leading-tight';
-    if (facultyLen > 24) {
-      facultySizeClass = 'text-[7.5px] leading-[1.15]';
-    } else if (facultyLen > 16) {
-      facultySizeClass = 'text-[8.5px] leading-tight';
-    }
-
     return (
-      <div ref={ref} className="id-card-container shadow-xl bg-[#FFFFFF] overflow-hidden relative rounded-lg border border-gray-300 flex flex-col font-sans select-none animate-in fade-in duration-300">
+      <div ref={ref} className="id-card-container shadow-xl bg-[#FFFFFF] overflow-hidden relative rounded-lg border border-gray-300 flex !flex-col font-sans select-none animate-in fade-in duration-300">
         {/* Matching engraved crest watermark. */}
         <div className="absolute bottom-[4%] right-[0%] z-0 pointer-events-none opacity-[0.06] w-28 h-28 text-[#002B49]" style={{ transform: 'rotate(8deg)' }}>
           <UniversityCrest className="w-full h-full" monochrome />
         </div>
         {/* HEADER SECTION */}
-        <div className="w-full h-[54px] bg-[#002B49] px-2 flex items-center justify-between relative z-10 border-b-2 border-[#C59B27]">
-          {/* Detailed academic crest. */}
-          <div className="flex items-center justify-center flex-shrink-0 w-9 h-11 mr-1.5">
-            <UniversityCrest className="w-full h-full" />
+        <div className="flex items-center px-3.5 gap-2 bg-[#002B49] border-b-2 border-[#c59b27] h-[53px] shrink-0">
+          <UniversityCrest className="shrink-0 w-8 h-9" />
+          <div className="flex-1 min-w-0 text-left">
+            <CardHeading className="font-serif font-extrabold text-white" fontSize={16} splitAfter={24}>{uLabel}</CardHeading>
+            <SingleLineText fontSize={8} minFontSize={7} className="uppercase text-[#e5c87c] font-bold tracking-widest leading-tight mt-0.5">{studentInfo.location}</SingleLineText>
           </div>
-          {/* Center Panel: Institution Name, Address, and Student ID centered perfectly */}
-          <div className="flex-1 flex flex-col justify-center items-center text-center overflow-hidden min-w-0 px-0.5">
-            {/* Row 1: Entire University Name fully on first line */}
-            <span 
-              className={`font-serif font-black text-white uppercase whitespace-nowrap overflow-hidden text-ellipsis leading-tight block w-full max-w-full text-center px-0.5 ${schoolFontSizeClass}`}
-            >
-              {uLabel}
-            </span>
-            {/* Row 2: Address of the School */}
-            <span 
-              className="font-sans font-bold tracking-[0.08em] text-white/80 uppercase whitespace-nowrap overflow-hidden text-ellipsis leading-none mt-0.5 text-[6.5px] block w-full max-w-full text-center"
-            >
-              {studentInfo.location || 'NORTHFIELD, MN, USA'}
-            </span>
-            {/* Row 3: STUDENT ID as the last line after the school address */}
-            <span 
-              className="font-sans font-extrabold tracking-[0.22em] text-[#C59B27] uppercase whitespace-nowrap overflow-hidden text-ellipsis leading-none mt-[2.5px] text-[7.5px] block w-full max-w-full text-center"
-            >
-              STUDENT ID
-            </span>
-          </div>
-
-          {/* Right Logo Symmetry/Spacer to ensure perfect centering inside the main container boundary */}
-          <div className="w-9 ml-1.5 flex-shrink-0" />
         </div>
-
-        {/* DETAILS BODY AREA */}
-        <div className="flex-1 flex px-3 pt-1.5 pb-1 relative z-10 items-stretch justify-between">
-          
-          {/* Column 1: Left - Portrait Image and Barcode */}
-          <div className="flex flex-col items-center flex-shrink-0">
-            <div className="w-[64px] h-[84px] bg-[#93BBE5] border border-gray-300 rounded-[2px] shadow-sm overflow-hidden flex-shrink-0">
-              <img 
-                src={studentInfo.photo || '/assets/avatars/female_1.webp'} onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/female_1.webp'; }} 
-                alt="Student Headshot" 
-                className="w-full h-full object-cover object-center"
-                referrerPolicy="no-referrer"
-              />
-            </div>
-            {/* Barcode perfectly aligned below */}
-            <div className="w-[64px] h-[13px] mt-[4px] flex items-center justify-center overflow-hidden flex-shrink-0 bg-white">
-              <ScannableBarcode value={studentInfo.studentId || "NF-2026-1029"} className="w-full h-[13px]" fill="#000000" showValue={false} />
-            </div>
-            {/* Student ID Code under barcode */}
-            <div className="text-[5.5px] font-bold font-mono tracking-widest text-[#002B49] text-center mt-[3px] uppercase leading-none">
-              {studentInfo.studentId}
+        <div className={`flex min-h-0 flex-1 mb-2.5 relative items-center gap-3 px-3.5 text-[#002B49] ${isAvatarLeft ? '' : 'flex-row-reverse'}`}>
+          <div className="w-[85px] shrink-0">
+            <img src={studentInfo.photo || '/assets/avatars/female_1.webp'} alt={studentInfo.studentName} className="w-full h-[105px] object-cover object-top border border-[#002B49]/40" referrerPolicy="no-referrer" />
+            <ScannableBarcode value={studentInfo.studentId} className="mt-1 w-full h-[20px]" fill="#002B49" showValue={false} />
+          </div>
+          <div className="flex-1 min-w-0 text-left">
+            <p className="font-extrabold tracking-widest uppercase text-[10.5px] text-[#1C649F]">Student</p>
+            <SingleLineText fontSize={16} minFontSize={9.2} className="font-black uppercase leading-tight pb-1 border-b-2 border-[#002B49]">{studentInfo.studentName}</SingleLineText>
+            <SingleLineText fontSize={10.5} minFontSize={8.2} className="font-mono font-bold mt-1">ID {studentInfo.studentId}</SingleLineText>
+            <SingleLineText fontSize={10.5} minFontSize={7.5} className="font-bold">{studentInfo.course}</SingleLineText>
+            <SingleLineText fontSize={9} minFontSize={7.5}>{getFacultyName(studentInfo.course)}</SingleLineText>
+            <div className="flex items-baseline justify-between border-t border-[#c59b27] mt-2 pt-1">
+              <span className="uppercase text-[8px] font-black tracking-wider">Valid until</span>
+              <strong className="text-[11.5px] tabular-nums">{expiryFormatted}</strong>
             </div>
           </div>
-
-          {/* Column 2: Center - Student Name and Meta details */}
-          <div className="flex-1 flex flex-col justify-start overflow-hidden ml-3">
-            <h2 className={`${nameSizeClass} font-black tracking-wide text-[#002B49] uppercase whitespace-nowrap overflow-hidden text-ellipsis leading-none pt-[1px]`}>
-              {stuNameUpper}
-            </h2>
-            <div className="h-[2px] bg-[#002B49] w-full mt-[2.5px] mb-2" />
-
-            {/* Structured Table Rows */}
-            <div className="space-y-[5.5px] text-[8.5px]">
-              <div className="flex items-start">
-                <span className="w-[62px] text-[#002B49] font-black tracking-wider flex-shrink-0 leading-none">STUDENT ID:</span>
-                <span className="text-gray-700 font-bold font-mono leading-none tracking-wide">{studentInfo.studentId}</span>
-              </div>
-
-              <div className="flex items-start">
-                <span className="w-[62px] text-[#002B49] font-black tracking-wider flex-shrink-0 leading-none">PROGRAM:</span>
-                <span className={`text-gray-700 font-bold uppercase min-w-0 break-words ${courseSizeClass}`}>
-                  {studentInfo.course}
-                </span>
-              </div>
-
-              <div className="flex items-start">
-                <span className="w-[62px] text-[#002B49] font-black tracking-wider flex-shrink-0 leading-none">FACULTY:</span>
-                <span className={`text-gray-700 font-bold uppercase min-w-0 break-words ${facultySizeClass}`}>
-                  {facultyUpper}
-                </span>
-              </div>
-
-              <div className="flex items-start">
-                <span className="w-[62px] text-[#002B49] font-black tracking-wider flex-shrink-0 leading-none">ACAD. YEAR:</span>
-                <span className="text-gray-700 font-bold leading-none uppercase truncate ml-[1px]">
-                  {studentInfo.academicYear}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Column 3: Right - Valid Until Badge */}
-          <div className="flex flex-col items-center justify-end ml-1.5 flex-shrink-0 pb-[8px]">
-            {/* "VALID UNTIL" badge */}
-            <div className="flex flex-col items-center bg-[#002B49] rounded-[2px] overflow-hidden w-[62px] shadow-sm py-[2px] justify-center">
-              <span className="text-white text-[5.5px] font-black tracking-[0.16em] uppercase block leading-none text-center">VALID UNTIL</span>
-            </div>
-            {/* Bold Expiry Date */}
-            <span className="text-[#002B49] text-[10px] font-black tracking-wider uppercase block leading-none mt-[4px] text-center whitespace-nowrap">
-              {formatToDDMMYYYY(studentInfo.validUntil)}
-            </span>
-          </div>
-
         </div>
-
         {/* DECORATIVE BOTTOM FOOTER */}
         <div className="absolute bottom-0 left-0 right-0 h-[10px] overflow-hidden rounded-b-lg select-none z-10 pointer-events-none">
           <div className="absolute inset-0 bg-[#1C649F]"></div>
@@ -3143,13 +2367,11 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
     const stuNameUpper = (studentInfo.studentName || 'ALEXANDER JOHNSON').trim().toUpperCase();
     const displayId = (studentInfo.studentId || '90789961').trim();
     const barcodeValue = displayId.replace(/\s+/g, '') || '90789961';
-    const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
-    const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
 
     return (
       <div
         ref={ref}
-        className="id-card-container shadow-xl bg-[#FAFBFD] overflow-hidden relative rounded-xl border border-neutral-300 flex flex-col justify-between font-sans select-none animate-in fade-in duration-300 text-[#0B2545]"
+        className="id-card-container shadow-xl bg-[#FAFBFD] overflow-hidden relative rounded-xl border border-neutral-300 flex !flex-col justify-between font-sans select-none animate-in fade-in duration-300 text-[#0B2545]"
       >
         {/* Subtle Engraved Crest Watermark (D1 Heritage Motif) */}
         <div className="absolute right-3 bottom-6 z-0 pointer-events-none opacity-[0.055]">
@@ -3157,26 +2379,17 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
         </div>
 
         {/* TOP HEADER: Crest + University Title + Clean STUDENT Classification */}
-        <div className="w-full px-3.5 pt-2 pb-1.5 flex items-center justify-between gap-2.5 relative z-10 bg-white">
+        <div className="w-full px-3.5 py-1.5 flex items-center justify-between gap-2.5 relative z-10 bg-white">
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <UniversityCrest className="w-7 h-8 flex-shrink-0" />
             <div className="w-[1px] h-6 bg-[#D4AF37]/80 flex-shrink-0" />
             <div className="flex-1 min-w-0 text-left">
-              <SingleLineText
-                fontSize={uLabel.length > 24 ? 11.5 : 14}
-                minFontSize={8.5}
-                className="font-serif font-extrabold text-[#0B2545] uppercase tracking-wide leading-none text-left"
-              >
-                {uLabel}
-              </SingleLineText>
-              <span className="block font-sans font-bold text-[6px] text-[#9E1B32] uppercase tracking-[0.18em] mt-0.5 leading-none">
-                OFFICIAL STUDENT IDENTIFICATION
-              </span>
+              <CardHeading fontSize={16} splitAfter={20} className="font-serif font-bold text-[#0B2545] uppercase text-left">{uLabel}</CardHeading>
             </div>
           </div>
 
           <div className="flex-shrink-0 pl-1 text-right">
-            <span className="font-serif font-bold text-[10px] text-[#0B2545] uppercase tracking-[0.12em] leading-none">
+            <span className="font-serif font-bold text-[11px] text-[#0B2545] uppercase tracking-[0.12em] leading-none">
               STUDENT
             </span>
           </div>
@@ -3190,9 +2403,9 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
         </div>
 
         {/* MAIN BODY: Harvard Double-Framed Portrait + Clean Uncluttered Details */}
-        <div className="flex-1 flex items-center gap-3.5 px-3.5 py-2 relative z-10 min-h-0">
+        <div className={`flex-1 flex items-center gap-3.5 px-3.5 py-2 relative z-10 min-h-0 ${!isAvatarLeft ? 'flex-row-reverse' : 'flex-row'}`}>
           {/* Left: Harvard-Style Double-Bordered Portrait */}
-          <div className="w-[78px] h-[96px] border-[1.5px] border-[#0B2545] p-[2px] bg-white flex-shrink-0 shadow-xs">
+          <div className="w-[86px] h-[109px] border-[1.5px] border-[#0B2545] p-[2px] bg-white flex-shrink-0 shadow-xs">
             <div className="w-full h-full border border-[#0B2545]/75 overflow-hidden bg-neutral-200">
               <img
                 src={studentInfo.photo || '/assets/avatars/female_1.webp'}
@@ -3212,8 +2425,8 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                 STUDENT NAME
               </span>
               <SingleLineText
-                fontSize={13}
-                minFontSize={9}
+                fontSize={15}
+                minFontSize={9.2}
                 className="font-serif font-bold text-[#0B2545] uppercase tracking-wide leading-tight mt-0.5 text-left"
               >
                 {stuNameUpper}
@@ -3227,8 +2440,8 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                   STUDENT ID
                 </span>
                 <SingleLineText
-                  fontSize={10}
-                  minFontSize={8}
+                  fontSize={11}
+                  minFontSize={8.2}
                   className="font-mono font-bold text-[#0B2545] tabular-nums tracking-tight leading-tight mt-0.5 text-left"
                 >
                   {displayId}
@@ -3240,7 +2453,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                   PROGRAM
                 </span>
                 <SingleLineText
-                  fontSize={9}
+                  fontSize={10.5}
                   minFontSize={7.5}
                   className="font-sans font-bold text-[#0B2545] leading-tight mt-0.5 text-left"
                 >
@@ -3275,9 +2488,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
 
         {/* SLIM DEEP NAVY & GOLD INSTITUTIONAL FOOTER */}
         <div className="w-full h-[18px] bg-[#0B2545] px-3.5 flex items-center justify-between relative z-10 border-t border-[#D4AF37]/60 flex-shrink-0">
-          <span className="text-[6px] font-bold text-[#D4AF37] tracking-[0.14em] uppercase truncate">
-            {`PROPERTY OF ${uLabel}`}
-          </span>
+          <SingleLineText fontSize={8} minFontSize={7.5} className="font-semibold text-[#f1d075] tracking-wide uppercase text-left">{studentInfo.location || 'Student services'}</SingleLineText>
           <span className="text-[6.5px] font-mono font-bold text-white/90 tabular-nums tracking-wider flex-shrink-0 ml-2">
             {studentInfo.academicYear || `${exp.year - 1}–${exp.year}`}
           </span>
@@ -3288,46 +2499,9 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
 
   // Elegant Template
   if (template === 'elegant') {
-    const names = studentInfo.studentName.split(' ');
-    const displayName = studentInfo.studentName;
-    const lastNamePart = names.length > 1 ? names[names.length - 1] : names[0];
-    
-    // Geographical Logic - Now using dynamic field
-    const location = studentInfo.location || 'London, UK';
-
-    // Header Font Scaling for long names
-    const uniNameLength = displayUniversityName.length;
-    let uniFontSize = 'text-[18px]';
-    let uniMarginBottom = 'mb-2';
-    let locationFontSize = 'text-[11px]';
-    
-    if (uniNameLength > 35) {
-        uniFontSize = 'text-[11px]';
-        uniMarginBottom = 'mb-0.5';
-        locationFontSize = 'text-[9px]';
-    } else if (uniNameLength > 25) {
-        uniFontSize = 'text-[13px]';
-        uniMarginBottom = 'mb-1';
-        locationFontSize = 'text-[10px]';
-    } else if (uniNameLength >= 20) {
-        uniFontSize = 'text-[15px]';
-        uniMarginBottom = 'mb-1';
-    } else if (uniNameLength > 15) {
-        uniFontSize = 'text-[17px]';
-        uniMarginBottom = 'mb-1.5';
-    }
-
-    // Student Name Font Scaling
-    const nameLength = displayName.length;
-    let nameFontSize = 'text-sm';
-    if (nameLength > 25) nameFontSize = 'text-[10px]';
-    else if (nameLength > 20) nameFontSize = 'text-[12px]';
-
     return (
-      <div ref={ref} className="id-card-container shadow-lg relative bg-white overflow-hidden flex flex-row">
+      <div ref={ref} className="id-card-container !flex-col relative overflow-hidden rounded-xl border border-[#d5c7bd] bg-gradient-to-br from-[#fffdf9] via-[#faf6f5] to-[#f0ebf7] text-[#31233c] shadow-lg">
         <HologramBackground />
-        {/* Abstract Background */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,_rgba(255,255,255,0.9),transparent_60%),conic-gradient(from_0deg,_#fbcfe8,_#bae6fd,_#e9d5ff,_#fbcfe8)] opacity-30 z-0"></div>
         
         {/* Corner Flourishes */}
         <div className="absolute top-0 left-0 w-24 h-24 z-0 pointer-events-none text-gray-400 opacity-60">
@@ -3343,100 +2517,30 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
              </svg>
         </div>
 
-        {/* Content */}
-        <div className="z-10 w-full h-full flex p-2.5 relative">
-            
-            {/* Left Column */}
-            <div className="flex-1 flex flex-col pt-1 pl-1">
-                {/* Header */}
-                <div className={`text-center ${uniMarginBottom}`}>
-                    <h1 className={`font-sans ${uniFontSize} font-black tracking-tight leading-tight text-gray-900 uppercase`}>
-                        {displayUniversityName}
-                    </h1>
-                    <p className="text-[7px] font-black text-gray-800 uppercase tracking-tight leading-none mb-0.5">Official Student ID Card</p>
-                    <p className={`${locationFontSize} text-gray-900 font-bold mt-0.5`}>
-                        {location}
-                    </p>
-                </div>
-
-                {/* Name */}
-                <div className="mb-0.5">
-                    <p className="font-playfair font-bold text-[8px] text-black leading-none mb-0.5 opacity-80">Name</p>
-                    <p className={`font-playfair font-black ${nameFontSize} text-black leading-none uppercase`}>
-                        {displayName}
-                    </p>
-                </div>
-
-                {/* Course */}
-                <div className="mb-1">
-                    <p className="font-playfair font-bold text-[7px] text-black leading-none mb-0.5 opacity-80 uppercase">Course</p>
-                    <p className="font-playfair font-black text-[9px] text-black leading-none uppercase">
-                        {studentInfo.course}
-                    </p>
-                </div>
-
-                {/* ID & Info Grid */}
-                <div className="flex items-start">
-                    {/* Small Ghost Photo */}
-                    <div className="mr-3 flex flex-col items-center">
-                        <img 
-                            src={studentInfo.photo || '/assets/avatars/female_1.webp'} onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/female_1.webp'; }} 
-                            alt="Ghost" 
-                            className="w-12 h-14 object-cover border border-gray-300 bg-orange-50 opacity-90" 
-                            referrerPolicy="no-referrer"
-                        />
-                        <p className="text-[6px] font-bold text-black text-center uppercase leading-none mt-0.5 w-full overflow-hidden text-ellipsis">{lastNamePart}</p>
-                    </div>
-
-                    <div className="flex flex-col space-y-1 pt-0">
-                        {/* Student ID */}
-                        <div>
-                             <p className="text-[6px] text-gray-600 font-bold leading-none mb-0.5 uppercase">Student ID</p>
-                             <p className="font-playfair text-[12px] font-black text-black tracking-widest leading-none">
-                                {studentInfo.studentId.replace(/-/g, '.')}
-                            </p>
-                        </div>
-                        
-                        <div className="flex flex-col gap-0.5">
-                            {/* Academic Year Box */}
-                            <div className="bg-yellow-50 border-l-2 border-black pl-2 pr-1 py-0.5 -ml-2">
-                                <p className="text-[7px] text-black font-bold leading-none mb-0.5 uppercase">Academic Year</p>
-                                <p className="text-[10px] text-black font-black leading-none">{studentInfo.academicYear}</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div className="mt-auto flex justify-between items-end">
-                  <div className="text-[6px] text-gray-500 font-medium">
-                    <p>{studentInfo.website}</p>
-                  </div>
-                </div>
-            </div>
-
-            {/* Right Column: Main Photo */}
-            <div className="w-[34%] h-full flex flex-col items-center ml-2 relative">
-                <div className="w-full h-[74%] relative mt-0.5">
-                    <img 
-                        src={studentInfo.photo || '/assets/avatars/female_1.webp'} onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/female_1.webp'; }} 
-                        alt="Main"
-                        className="w-full h-full object-cover shadow-sm" 
-                        referrerPolicy="no-referrer"
-                    />
-                    <div className="absolute bottom-0 left-0 right-0 bg-orange-500 py-0.5 text-center">
-                        <p className="font-serif font-black text-white text-[8px] uppercase tracking-wider">STUDENT</p>
-                    </div>
-                    {/* Microprint style security text */}
-                    <div className="absolute top-0 left-0 w-full overflow-hidden whitespace-nowrap opacity-20 pointer-events-none">
-                      <p className="text-[4px] font-mono uppercase text-black leading-none">
-                        OFFICIALSTUDENTIDOFFICIALSTUDENTIDOFFICIALSTUDENTID
-                      </p>
-                    </div>
-                </div>
-                <div className="mt-auto pb-0.5 text-center">
-                    <p className="text-red-700 font-black text-[10px] font-sans bg-red-50 px-1.5 py-0.5 rounded inline-block uppercase">VALID UNTIL {formatToDDMMYYYY(studentInfo.validUntil)}</p>
-                </div>
-            </div>
-
+        <div className="relative flex h-[47px] px-9 items-center shrink-0 text-center">
+          <CardHeading fontSize={18} splitAfter={25} className="font-serif font-bold tracking-tight">{displayUniversityName}</CardHeading>
+        </div>
+        <div className="relative mx-3.5 border-t border-[#b67445]">
+          <div className="absolute left-1/2 -top-[3px] w-[5px] h-[5px] rotate-45 bg-[#b67445] ring-[3px] ring-[#faf6f5]" />
+        </div>
+        <div className={`flex relative flex-1 min-h-0 items-center gap-3.5 px-3.5 ${isAvatarLeft ? 'flex-row-reverse' : ''}`}>
+          <div className="min-w-0 flex-1 text-left">
+            <SingleLineText fontSize={8} minFontSize={7.5} className="font-bold uppercase tracking-[0.14em] text-[#8a4c27]">{studentInfo.location}</SingleLineText>
+            <SingleLineText fontSize={17} minFontSize={9.2} className="font-serif font-bold leading-tight mt-0.5">{studentInfo.studentName}</SingleLineText>
+            <SingleLineText fontSize={10.5} minFontSize={7.5} className="font-medium mt-1">{studentInfo.course}</SingleLineText>
+            <SingleLineText fontSize={10.5} minFontSize={8.2} className="font-mono font-bold tracking-wide mt-2 mb-1">ID {studentInfo.studentId}</SingleLineText>
+            <ScannableBarcode value={studentInfo.studentId} className="h-[21px] w-[146px]" fill="#31233c" showValue={false} />
+          </div>
+          <div className="w-[88px] h-[110px] shrink-0 p-0.5 border border-[#b67445] bg-white">
+            <img src={studentInfo.photo || '/assets/avatars/female_1.webp'} className="w-full h-full object-cover object-top" alt={studentInfo.studentName} referrerPolicy="no-referrer" />
+          </div>
+        </div>
+        <div className="relative flex items-center justify-between h-[28px] px-3.5 shrink-0 bg-[#31233c] text-white border-t-2 border-[#b67445]">
+          <span className="text-[11px] font-serif font-semibold uppercase tracking-[0.16em]">Student</span>
+          <div className="flex items-baseline gap-2">
+            <span className="text-[8px] uppercase tracking-widest text-[#f0caa7] font-semibold">Valid until</span>
+            <strong className="text-[11.5px] tabular-nums">{expiryFormatted}</strong>
+          </div>
         </div>
       </div>
     );
@@ -3448,11 +2552,8 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
     const stuNameUpper = (studentInfo.studentName || 'ALEXANDER JOHNSON').trim().toUpperCase();
     const displayId = (studentInfo.studentId || '2026-0849').trim();
     const barcodeValue = displayId.replace(/\s+/g, '') || '20260849';
-    const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
-    const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
     const academicSpan = studentInfo.academicYear || `${exp.year - 1}–${exp.year}`;
     const courseLabel = (studentInfo.course || 'Computer Science').trim();
-    const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
 
     return (
       <div
@@ -3488,13 +2589,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
               )}
             </div>
             <div className="flex-1 min-w-0 text-left">
-              <SingleLineText
-                fontSize={uLabel.length > 24 ? 11.5 : 14}
-                minFontSize={8.5}
-                className="font-sans font-black text-white uppercase tracking-wide leading-tight text-left"
-              >
-                {uLabel}
-              </SingleLineText>
+              <CardHeading fontSize={16} splitAfter={25} className="font-sans font-black text-white uppercase tracking-wide text-left">{uLabel}</CardHeading>
               <span className="block font-sans font-bold text-[6px] text-sky-300 uppercase tracking-[0.18em] leading-none mt-0.5">
                 STUDENT IDENTIFICATION CARD
               </span>
@@ -3546,8 +2641,8 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                 STUDENT NAME
               </span>
               <SingleLineText
-                fontSize={13.5}
-                minFontSize={9}
+                fontSize={15}
+                minFontSize={9.2}
                 className="font-sans font-black text-[#0F172A] uppercase tracking-tight leading-snug mt-0.5 text-left"
               >
                 {stuNameUpper}
@@ -3561,8 +2656,8 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                   STUDENT ID
                 </span>
                 <SingleLineText
-                  fontSize={10.5}
-                  minFontSize={8}
+                  fontSize={11}
+                  minFontSize={8.2}
                   className="font-mono font-extrabold text-[#0F2557] tabular-nums tracking-tight leading-snug mt-0.5 text-left"
                 >
                   {displayId}
@@ -3574,7 +2669,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                   PROGRAM
                 </span>
                 <SingleLineText
-                  fontSize={9.5}
+                  fontSize={10.5}
                   minFontSize={7.5}
                   className="font-sans font-bold text-[#1E293B] leading-snug mt-0.5 text-left"
                 >
@@ -3625,13 +2720,11 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
   const classicStudentName = (studentInfo.studentName || 'ALEXANDER JOHNSON').trim().toUpperCase();
   const classicDisplayId = (studentInfo.studentId || '90789961').trim();
   const classicBarcodeValue = classicDisplayId.replace(/\s+/g, '') || '90789961';
-  const classicExp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
-  const classicExpiryFormatted = `${String(classicExp.monthIndex + 1).padStart(2, '0')}/${String(classicExp.day).padStart(2, '0')}/${classicExp.year}`;
 
   return (
     <div
       ref={ref}
-      className="id-card-container shadow-xl bg-[#F9F8F4] overflow-hidden relative rounded-xl border border-neutral-300 flex flex-col justify-between font-serif select-none animate-in fade-in duration-300 text-[#0B2545]"
+      className="id-card-container shadow-xl bg-[#F9F8F4] overflow-hidden relative rounded-xl border border-neutral-300 flex !flex-col justify-between font-serif select-none animate-in fade-in duration-300 text-[#0B2545]"
     >
       {/* Top Archival Dual-Tone Crown Bar (Harvard Crimson + Antique Gold + D1 Navy) */}
       <div className="w-full h-[4px] flex flex-shrink-0 relative z-20">
@@ -3646,11 +2739,11 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
       </div>
 
       {/* Main Two-Column Heritage Body */}
-      <div className="flex-1 flex items-stretch px-3.5 py-2.5 gap-3.5 relative z-10 min-h-0">
+      <div className={`flex-1 flex items-stretch px-3.5 py-2.5 gap-3.5 relative z-10 min-h-0 ${!isAvatarLeft ? 'flex-row-reverse' : 'flex-row'}`}>
         {/* Left Column: Harvard Double-Framed Portrait + Role + Bottom-Left Barcode */}
         <div className="w-[86px] flex flex-col items-center justify-between flex-shrink-0">
           {/* Double-Bordered Portrait */}
-          <div className="w-[84px] h-[98px] border-[1.5px] border-[#0B2545] p-[2px] bg-white shadow-xs flex-shrink-0">
+          <div className="w-[84px] h-[110px] border-[1.5px] border-[#0B2545] p-[2px] bg-white shadow-xs flex-shrink-0">
             <div className="w-full h-full border border-[#7A1224]/70 overflow-hidden bg-neutral-200">
               <img
                 src={studentInfo.photo || '/assets/avatars/female_1.webp'}
@@ -3664,7 +2757,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
 
           {/* Clean Student Role Strip */}
           <div className="w-full border-y border-[#C8A24A]/70 py-[2px] text-center my-0.5">
-            <span className="block font-sans font-extrabold text-[7.5px] text-[#7A1224] uppercase tracking-[0.22em] leading-none">
+            <span className="block font-sans font-extrabold text-[11px] text-[#7A1224] uppercase tracking-[0.22em] leading-none">
               STUDENT
             </span>
           </div>
@@ -3690,16 +2783,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
             <div className="flex items-center gap-2 min-w-0">
               <UniversityCrest className="w-7 h-8 flex-shrink-0" />
               <div className="flex-1 min-w-0">
-                <SingleLineText
-                  fontSize={classicUniLabel.length > 22 ? 12 : 15}
-                  minFontSize={8.5}
-                  className="font-serif font-extrabold text-[#7A1224] uppercase tracking-[0.03em] leading-tight text-left"
-                >
-                  {classicUniLabel}
-                </SingleLineText>
-                <span className="block font-sans font-bold text-[5.8px] text-[#0B2545]/75 uppercase tracking-[0.18em] leading-none mt-0.5">
-                  STUDENT IDENTIFICATION CARD
-                </span>
+                <CardHeading fontSize={15} splitAfter={16} className="font-serif font-bold text-[#7A1224] uppercase text-left">{classicUniLabel}</CardHeading>
               </div>
             </div>
 
@@ -3716,8 +2800,8 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
               CARDHOLDER NAME
             </span>
             <SingleLineText
-              fontSize={13.5}
-              minFontSize={9}
+              fontSize={15}
+              minFontSize={9.2}
               className="font-serif font-extrabold text-[#0B2545] uppercase tracking-wide leading-tight mt-0.5 text-left"
             >
               {classicStudentName}
@@ -3729,8 +2813,8 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                   STUDENT ID
                 </span>
                 <SingleLineText
-                  fontSize={10}
-                  minFontSize={8}
+                  fontSize={11}
+                  minFontSize={8.2}
                   className="font-mono font-bold text-[#0B2545] tabular-nums tracking-tight leading-tight mt-0.5 text-left"
                 >
                   {classicDisplayId}
@@ -3742,7 +2826,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                   FACULTY / COURSE
                 </span>
                 <SingleLineText
-                  fontSize={9}
+                  fontSize={10.5}
                   minFontSize={7.5}
                   className="font-sans font-bold text-[#0B2545] leading-tight mt-0.5 text-left"
                 >
@@ -3759,7 +2843,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                 SESSION
               </span>
               <span className="font-sans font-extrabold text-[8.5px] text-[#0B2545] tabular-nums leading-tight block mt-0.5">
-                {studentInfo.academicYear || `${classicExp.year - 1}–${classicExp.year}`}
+                {studentInfo.academicYear || `${exp.year - 1}–${exp.year}`}
               </span>
             </div>
 
@@ -3769,7 +2853,7 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
                 <span>THRU</span>
               </div>
               <span className="font-serif font-bold text-[11.5px] text-[#0B2545] tabular-nums leading-none">
-                {classicExpiryFormatted}
+                {expiryFormatted}
               </span>
             </div>
           </div>
@@ -3779,4 +2863,4 @@ const IdCard = forwardRef<HTMLDivElement, IdCardProps>(({ studentInfo, side = 'f
   );
 });
 
-export default IdCard;
+export default React.memo(IdCard);

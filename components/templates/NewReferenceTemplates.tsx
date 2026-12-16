@@ -1,8 +1,10 @@
 import React from 'react';
 import { StudentInfo, IdCardTemplate } from '../../types';
 import { ScannableBarcode } from '../ScannableBarcode';
-import { SingleLineText } from '../SingleLineText';
+import { CardHeading, SingleLineText, splitHeading } from '../SingleLineText';
 import { formatCardSchoolTitle } from '../../lib/sampleData';
+import { cardExpiry, parseMatchingExpiryDate } from '../../lib/cardDate';
+import { CardReverse } from '../CardReverse';
 
 interface NewReferenceTemplateProps {
   studentInfo: StudentInfo;
@@ -10,137 +12,6 @@ interface NewReferenceTemplateProps {
   template: IdCardTemplate;
   avatarSide?: 'left' | 'right';
   forwardedRef: React.ForwardedRef<HTMLDivElement>;
-}
-
-const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-const MONTH_NAME_MAP: Record<string, number> = {
-  jan: 0, january: 0,
-  feb: 1, february: 1,
-  mar: 2, march: 2,
-  apr: 3, april: 3,
-  may: 4,
-  jun: 5, june: 5,
-  jul: 6, july: 6,
-  aug: 7, august: 7,
-  sep: 8, sept: 8, september: 8,
-  oct: 9, october: 9,
-  nov: 10, november: 10,
-  dec: 11, december: 11
-};
-
-export interface ParsedDateParts {
-  day: number;
-  monthIndex: number; // 0..11
-  year: number;
-}
-
-/**
- * Parses `validUntil` and ensures it has a matching expiry year synchronized with
- * `academicYear` / `issueDate` if no explicit date is provided.
- */
-export function parseMatchingExpiryDate(
-  validUntil?: string,
-  issueDate?: string,
-  academicYear?: string,
-  fallbackDay: number = 30,
-  fallbackMonthIndex: number = 8
-): ParsedDateParts {
-  let inferredYear = 2027;
-  if (academicYear) {
-    const years = academicYear.match(/20\d{2}/g);
-    if (years && years.length > 0) {
-      inferredYear = parseInt(years[years.length - 1], 10);
-    }
-  } else if (issueDate) {
-    const yMatch = issueDate.match(/20\d{2}/);
-    if (yMatch) {
-      inferredYear = parseInt(yMatch[0], 10) + 1;
-    }
-  }
-
-  if (!validUntil || !validUntil.trim()) {
-    return { day: fallbackDay, monthIndex: fallbackMonthIndex, year: inferredYear };
-  }
-
-  const raw = validUntil.trim();
-
-  // 1. Check DD/MM/YYYY or MM/DD/YYYY or DD-MM-YYYY
-  const slashParts = raw.split(/[/.-]/);
-  if (slashParts.length === 3) {
-    const p0 = slashParts[0].trim();
-    const p1 = slashParts[1].trim();
-    const p2 = slashParts[2].trim();
-
-    // e.g. 24-Jul-2027
-    if (isNaN(Number(p1)) && MONTH_NAME_MAP[p1.toLowerCase()] !== undefined) {
-      const d = parseInt(p0, 10) || fallbackDay;
-      const m = MONTH_NAME_MAP[p1.toLowerCase()];
-      const y = parseInt(p2, 10) || inferredYear;
-      return { day: Math.min(31, Math.max(1, d)), monthIndex: m, year: y };
-    }
-
-    const n0 = parseInt(p0, 10);
-    const n1 = parseInt(p1, 10);
-    const n2 = parseInt(p2, 10);
-    if (!isNaN(n0) && !isNaN(n1) && !isNaN(n2)) {
-      if (n0 > 1900) {
-        // YYYY-MM-DD
-        return {
-          day: Math.min(31, Math.max(1, n2)),
-          monthIndex: Math.min(11, Math.max(0, n1 - 1)),
-          year: n0
-        };
-      }
-      if (n1 > 12) {
-        // MM/DD/YYYY (e.g. 05/31/2027)
-        return {
-          day: Math.min(31, Math.max(1, n1)),
-          monthIndex: Math.min(11, Math.max(0, n0 - 1)),
-          year: n2 > 100 ? n2 : 2000 + n2
-        };
-      }
-      // Default DD/MM/YYYY
-      return {
-        day: Math.min(31, Math.max(1, n0)),
-        monthIndex: Math.min(11, Math.max(0, n1 - 1)),
-        year: n2 > 100 ? n2 : 2000 + n2
-      };
-    }
-  }
-
-  // 2. Check MM/YYYY (e.g. 08/2027)
-  if (slashParts.length === 2) {
-    const m = parseInt(slashParts[0], 10);
-    const y = parseInt(slashParts[1], 10);
-    if (!isNaN(m) && !isNaN(y) && y > 1900) {
-      return {
-        day: fallbackDay,
-        monthIndex: Math.min(11, Math.max(0, m - 1)),
-        year: y
-      };
-    }
-  }
-
-  // 3. Check "29 Dec 2027" or "31 DEC 2029"
-  const wordMatch = raw.match(/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
-  if (wordMatch) {
-    const d = parseInt(wordMatch[1], 10);
-    const m = MONTH_NAME_MAP[wordMatch[2].toLowerCase()] ?? fallbackMonthIndex;
-    const y = parseInt(wordMatch[3], 10);
-    return { day: d, monthIndex: m, year: y };
-  }
-
-  // 4. Check "Dec 29, 2027"
-  const wordMatch2 = raw.match(/([A-Za-z]+)\s+(\d{1,2})[,\s]+(\d{4})/);
-  if (wordMatch2) {
-    const m = MONTH_NAME_MAP[wordMatch2[1].toLowerCase()] ?? fallbackMonthIndex;
-    const d = parseInt(wordMatch2[2], 10);
-    const y = parseInt(wordMatch2[3], 10);
-    return { day: d, monthIndex: m, year: y };
-  }
-
-  return { day: fallbackDay, monthIndex: fallbackMonthIndex, year: inferredYear };
 }
 
 const toTitleCase = (str: string): string => {
@@ -156,7 +27,7 @@ const splitFirstAndLastName = (fullName: string): { firstNames: string; lastName
   const cleaned = (fullName || 'JEAN BROOK').trim();
   const parts = cleaned.split(/\s+/);
   if (parts.length === 1) {
-    return { firstNames: toTitleCase(parts[0]), lastName: parts[0].toUpperCase() };
+    return { firstNames: '', lastName: parts[0].toUpperCase() };
   }
   const lastName = parts[parts.length - 1].toUpperCase();
   const firstNames = toTitleCase(parts.slice(0, -1).join(' '));
@@ -252,13 +123,10 @@ const splitPrimaryAndSuffix = (uniName: string): { primary: string; secondary: s
     return { primary: 'Coe', secondary: 'College' };
   }
 
-  // Check "The University of X" or "University of X"
-  const uniOfMatch = cleaned.match(/^(?:the\s+)?university\s+of\s+(.+)$/i);
-  if (uniOfMatch) {
-    return {
-      primary: uniOfMatch[1].trim(),
-      secondary: 'UNIVERSITY'
-    };
+  // Keep prepositions and the original word order in institutional names.
+  if (cleaned.length > 32 || /^(?:the )?university of /i.test(cleaned)) {
+    const [primary, secondary] = splitHeading(cleaned);
+    return { primary, secondary };
   }
 
   // Check multi-word suffixes like "High School", "Secondary College", "Community College", "Middle School"
@@ -284,14 +152,6 @@ const splitPrimaryAndSuffix = (uniName: string): { primary: string; secondary: s
 
   const words = cleaned.split(/\s+/);
   if (words.length === 1) {
-    if (cleaned.includes('-')) {
-      const lastDash = cleaned.lastIndexOf('-');
-      const before = cleaned.slice(0, lastDash).trim();
-      const after = cleaned.slice(lastDash + 1).trim();
-      if (before && after) {
-        return { primary: before, secondary: after };
-      }
-    }
     return { primary: words[0], secondary: '' };
   }
   if (words.length === 2) {
@@ -329,14 +189,6 @@ const splitTwoBalancedLines = (uniName: string): { line1: string; line2: string 
   }
   if (lower === 'brigham young university') {
     return { line1: 'BRIGHAM YOUNG', line2: 'UNIVERSITY' };
-  }
-
-  const uniOfMatch = cleaned.match(/^((?:the\s+)?university\s+of)\s+(.+)$/i);
-  if (uniOfMatch) {
-    return {
-      line1: uniOfMatch[1].trim(),
-      line2: uniOfMatch[2].trim()
-    };
   }
 
   const { primary, secondary } = splitPrimaryAndSuffix(cleaned);
@@ -759,13 +611,13 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
   const rawId = (studentInfo.studentId || '219443').trim();
   const photoUrl = studentInfo.photo || '/assets/avatars/female_1.webp';
   const cleanUniName = formatCardSchoolTitle(studentInfo.universityName, 'University');
-  const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
+  const isAvatarLeft = (avatarSide ?? studentInfo.avatarSide) === 'left';
 
-  // Common clean back side for all 9 new templates, with matching expiry date, current school details, and barcode
+  const exp = cardExpiry(studentInfo);
+  const expiryFormatted = template === 'usu' ? exp.monthYear : exp.full;
+
   if (side === 'back') {
     if (template === 'byu') {
-      const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 24, 6);
-      const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
       const displayId = rawId || '879797141 01';
       const sealAcronym = getSchoolAcronym(cleanUniName, 'BYU');
 
@@ -801,16 +653,14 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
                     />
                   )}
                   <div className="flex-1 min-w-0">
-                    <SingleLineText fontSize={9.2} minFontSize={7} className="font-serif font-bold uppercase tracking-wider text-[#161920] leading-snug text-left">
-                      {cleanUniName}
-                    </SingleLineText>
+                    <CardHeading fontSize={11} splitAfter={27} className="font-serif font-bold uppercase tracking-wider text-[#161920] text-left">{cleanUniName}</CardHeading>
                   </div>
                 </div>
-                <span className="font-mono text-[7.8px] font-extrabold text-[#6B4E23] tabular-nums flex-shrink-0">
+                <span className="font-mono text-[9px] font-extrabold text-[#6B4E23] tabular-nums flex-shrink-0">
                   VALID THRU {expiryFormatted}
                 </span>
               </div>
-              <p className="text-[6.5px] text-neutral-700 leading-[1.3]">
+              <p className="text-[7px] text-neutral-700 leading-[1.3]">
                 This card is the property of <span className="font-semibold text-[#161920]">{cleanUniName}</span> and is non-transferable. It must be carried on campus and presented to authorized officials upon request.
               </p>
               {studentInfo.course && (
@@ -835,7 +685,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
 
               <div className="w-24 flex flex-col items-center flex-shrink-0">
                 <div className="w-full h-6 bg-white border border-[#D4CBB8] rounded-[3px] flex items-center justify-center px-1">
-                  <SingleLineText fontSize={8.8} minFontSize={6.5} className="font-serif italic text-neutral-700 leading-snug text-center">
+                  <SingleLineText fontSize={10} minFontSize={6.5} className="font-serif italic text-neutral-700 leading-snug text-center">
                     {`${firstNames.charAt(0)}. ${toTitleCase(lastName)}`}
                   </SingleLineText>
                 </div>
@@ -849,13 +699,13 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
             <div className="pt-1 border-t border-[#DFD6C2] flex items-center justify-between gap-2">
               <ScannableBarcode
                 value={displayId}
-                className="h-4 w-36 flex-shrink-0"
+                className="h-5 w-36 flex-shrink-0"
                 fill="#161920"
                 showValue={false}
               />
               <div className="flex-1 min-w-0 text-right">
-                <SingleLineText fontSize={6.9} minFontSize={5.6} className="font-mono font-bold text-[#161920] tabular-nums leading-snug text-right">
-                  {`ID: ${displayId} • ${expiryFormatted}`}
+                <SingleLineText fontSize={8.5} minFontSize={5.6} className="font-mono font-bold text-[#161920] tabular-nums leading-snug text-right">
+                  {`ID: ${displayId}`}
                 </SingleLineText>
               </div>
             </div>
@@ -865,9 +715,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
     }
 
     if (template === 'hcu') {
-      const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
-      const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
-      const displayId = rawId && /^H\d+/i.test(rawId) ? rawId.toUpperCase() : `H${deriveDigits(rawId || '01312123', 8, '013')}`;
+      const displayId = rawId;
       const crestAcronym = getSchoolAcronym(cleanUniName, 'HCU');
 
       return (
@@ -877,7 +725,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
         >
           {/* Subtle Crest Watermark */}
           <div className="absolute inset-0 z-0 pointer-events-none flex items-center justify-center opacity-[0.045]">
-            <HcuCrestSvg className="w-36 h-40" acronym={crestAcronym} idPrefix="hcu-back-wm" />
+            <HcuCrestSvg className="w-36 h-50" acronym={crestAcronym} idPrefix="hcu-back-wm" />
           </div>
 
           {/* Top Royal Cobalt Magnetic Stripe with Husky Orange Hairline */}
@@ -901,19 +749,17 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
                     <HcuCrestSvg className="w-5 h-6 flex-shrink-0" acronym={crestAcronym} idPrefix="hcu-back-crest" />
                   )}
                   <div className="flex-1 min-w-0">
-                    <SingleLineText fontSize={9.2} minFontSize={7} className="font-serif font-bold uppercase tracking-wide text-[#0E1D78] leading-snug text-left">
-                      {cleanUniName}
-                    </SingleLineText>
+                    <CardHeading fontSize={11} splitAfter={27} className="font-serif font-bold uppercase tracking-wide text-[#0E1D78] text-left">{cleanUniName}</CardHeading>
                   </div>
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
                   <span className="text-[5.2px] font-bold uppercase tracking-[0.08em] text-[#EA580C]">VALID THRU</span>
-                  <span className="font-mono text-[8.2px] font-extrabold text-[#0A155E] tabular-nums">
+                  <span className="font-mono text-[9px] font-extrabold text-[#0A155E] tabular-nums">
                     {expiryFormatted}
                   </span>
                 </div>
               </div>
-              <p className="text-[6.5px] text-neutral-700 leading-[1.3]">
+              <p className="text-[7px] text-neutral-700 leading-[1.3]">
                 This card is the official property of <span className="font-semibold text-[#0E1D78]">{cleanUniName}</span> and is non-transferable. It must be carried on campus and presented to authorized university officials upon request.
               </p>
               {studentInfo.course && (
@@ -938,7 +784,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
 
               <div className="w-24 flex flex-col items-center flex-shrink-0">
                 <div className="w-full h-6 bg-white border border-[#1E3A8A]/25 rounded-[3px] flex items-center justify-center px-1">
-                  <SingleLineText fontSize={8.8} minFontSize={6.5} className="font-serif italic text-neutral-700 leading-snug text-center">
+                  <SingleLineText fontSize={10} minFontSize={6.5} className="font-serif italic text-neutral-700 leading-snug text-center">
                     {`${firstNames.charAt(0)}. ${toTitleCase(lastName)}`}
                   </SingleLineText>
                 </div>
@@ -952,13 +798,13 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
             <div className="pt-1 border-t border-[#1E3A8A]/20 flex items-center justify-between gap-2">
               <ScannableBarcode
                 value={displayId}
-                className="h-4 w-36 flex-shrink-0"
+                className="h-5 w-36 flex-shrink-0"
                 fill="#09090B"
                 showValue={false}
               />
               <div className="flex-1 min-w-0 text-right">
-                <SingleLineText fontSize={6.9} minFontSize={5.6} className="font-mono font-bold text-[#0A155E] tabular-nums leading-snug text-right">
-                  {`ID: ${displayId} • ${expiryFormatted}`}
+                <SingleLineText fontSize={8.5} minFontSize={5.6} className="font-mono font-bold text-[#0A155E] tabular-nums leading-snug text-right">
+                  {`ID: ${displayId}`}
                 </SingleLineText>
               </div>
             </div>
@@ -968,8 +814,6 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
     }
 
     if (template === 'hws') {
-      const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
-      const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
       const displayId = rawId || '10193961';
       const hwsBarcodeDigits = `022021${deriveDigits(displayId, 8, '295')}`;
       const sealAcronym = getSchoolAcronym(cleanUniName, 'HWS');
@@ -1005,9 +849,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
                     <HwsLeftSealSvg className="w-5 h-5 flex-shrink-0" acronym={sealAcronym} idPrefix="hws-back-seal" />
                   )}
                   <div className="flex-1 min-w-0">
-                    <SingleLineText fontSize={10} minFontSize={7.5} className="font-serif font-extrabold uppercase tracking-[0.04em] text-[#1D2873] leading-snug text-left">
-                      {cleanUniName}
-                    </SingleLineText>
+                    <CardHeading fontSize={11} splitAfter={27} className="font-serif font-extrabold uppercase tracking-[0.04em] text-[#1D2873] text-left">{cleanUniName}</CardHeading>
                   </div>
                 </div>
                 <div className="flex items-baseline gap-1 flex-shrink-0">
@@ -1044,7 +886,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
 
               <div className="w-[92px] flex flex-col items-center flex-shrink-0">
                 <div className="w-full h-[26px] bg-white border border-[#B8C7C0] rounded-[2px] flex items-center justify-center px-1.5">
-                  <SingleLineText fontSize={9.5} minFontSize={7} className="font-serif italic text-slate-700 leading-snug text-center">
+                  <SingleLineText fontSize={10} minFontSize={7} className="font-serif italic text-slate-700 leading-snug text-center">
                     {`${firstNames.charAt(0)}. ${toTitleCase(lastName)}`}
                   </SingleLineText>
                 </div>
@@ -1063,8 +905,8 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
                 showValue={false}
               />
               <div className="flex-1 min-w-0 text-right">
-                <SingleLineText fontSize={7.8} minFontSize={6.2} className="font-mono font-bold text-[#1D2873] tabular-nums leading-snug text-right">
-                  {`ID#${displayId} • ${expiryFormatted}`}
+                <SingleLineText fontSize={8.5} minFontSize={6.2} className="font-mono font-bold text-[#1D2873] tabular-nums leading-snug text-right">
+                  {`ID#${displayId}`}
                 </SingleLineText>
               </div>
             </div>
@@ -1073,92 +915,13 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
       );
     }
 
-    const parsedExp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear);
-    const expStr = `${String(parsedExp.day).padStart(2, '0')}/${String(parsedExp.monthIndex + 1).padStart(2, '0')}/${parsedExp.year}`;
-
-    return (
-      <div
-        ref={forwardedRef}
-        className="id-card-container id-card-back shadow-xl bg-[#FAFAFA] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-neutral-900"
-      >
-        {/* Top Magnetic Stripe */}
-        <div className="w-full h-8 bg-[#141417] relative flex-shrink-0 flex items-center justify-end px-4">
-          <div className="h-1.5 w-16 bg-white/10 rounded-full" />
-        </div>
-
-        {/* Back Body Content */}
-        <div className="px-4 py-2 flex-1 flex flex-col justify-between text-left">
-          <div>
-            <div className="flex items-center justify-between border-b border-neutral-200 pb-1 mb-1 gap-2">
-              <div className="flex-1 min-w-0">
-                <SingleLineText fontSize={9.5} className="font-bold uppercase tracking-wider text-neutral-900 text-left">
-                  {cleanUniName}
-                </SingleLineText>
-              </div>
-              <span className="font-mono text-[8px] font-bold text-neutral-700 flex-shrink-0">
-                EXPIRES: {expStr}
-              </span>
-            </div>
-            <p className="text-[6.8px] text-neutral-600 leading-[1.32]">
-              This card is the property of <span className="font-semibold text-neutral-800">{cleanUniName}</span> and is non-transferable. It must be carried at all times while on campus and presented to authorized officials upon request.
-            </p>
-            {studentInfo.course && (
-              <SingleLineText fontSize={6.4} className="font-semibold text-neutral-700 mt-0.5 text-left">
-                {`Program: ${studentInfo.course}${studentInfo.academicYear ? ` • Session: ${studentInfo.academicYear}` : ''}`}
-              </SingleLineText>
-            )}
-          </div>
-
-          <div className="flex items-end justify-between gap-3 my-1">
-            <div className="flex-1 bg-neutral-100 border border-neutral-200 rounded p-1.5 min-w-0">
-              <p className="text-[6px] font-bold uppercase tracking-wider text-neutral-700">
-                If found, please return to:
-              </p>
-              <SingleLineText fontSize={6.2} className="text-neutral-600 text-left">
-                {studentInfo.address || 'Student Administration & Campus Security Office'}
-              </SingleLineText>
-              <SingleLineText fontSize={6} className="text-neutral-500 text-left">
-                {`Tel: ${studentInfo.phone || '+1 (800) 555-0199'} • ${studentInfo.website || 'www.university.edu'}`}
-              </SingleLineText>
-            </div>
-
-            <div className="w-24 flex flex-col items-center flex-shrink-0">
-              <div className="w-full h-6 bg-white border border-neutral-300 rounded-[2px] flex items-center justify-center px-1">
-                <SingleLineText fontSize={9} className="font-serif italic text-neutral-600 text-center">
-                  {`${firstNames.charAt(0)}. ${toTitleCase(lastName)}`}
-                </SingleLineText>
-              </div>
-              <span className="text-[5.5px] uppercase tracking-widest text-neutral-400 mt-0.5">
-                Cardholder Signature
-              </span>
-            </div>
-          </div>
-
-          {/* Bottom Scannable Barcode */}
-          <div className="pt-1 border-t border-neutral-200 flex items-center justify-between gap-2">
-            <ScannableBarcode
-              value={rawId}
-              className="h-4 w-36 flex-shrink-0"
-              fill="#111827"
-              showValue={false}
-            />
-            <div className="flex-1 min-w-0 text-right">
-              <SingleLineText fontSize={7} className="font-mono font-bold text-neutral-700 text-right">
-                {`ID: ${rawId} • VALID ${expStr}`}
-              </SingleLineText>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+    return <CardReverse ref={forwardedRef} studentInfo={studentInfo} template={template} expiry={expiryFormatted} />;
   }
 
   // ==========================================================================
   // FRONT 1: UNIVERSITY OF TASMANIA (utas) — 1i5g121y6m.jpg
   // ==========================================================================
   if (template === 'utas') {
-    const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
-    const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
     const displayId = rawId || '219443';
     const barcodeDigits = deriveDigits(displayId, 10, '10018');
     const courseLabel = (studentInfo.course || 'AssocDegArts,BGenStud,UPP,Ur').trim();
@@ -1167,15 +930,15 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
         ? studentInfo.status
         : 'Student Full Time';
 
-    const uniOfMatch = cleanUniName.match(/^(?:the\s+)?university\s+of\s+(.+)$/i);
+    const uniOfMatch = cleanUniName.length < 32 && cleanUniName.match(/^(?:the\s+)?university\s+of\s+(.+)$/i);
     const { line1: rawLine1, line2: rawLine2 } = splitTwoBalancedLines(cleanUniName);
-    const headerTop = uniOfMatch ? 'UNIVERSITY' : rawLine1.toUpperCase();
+    const headerTop = uniOfMatch ? (/^the /i.test(cleanUniName) ? 'THE UNIVERSITY' : 'UNIVERSITY') : rawLine1.toUpperCase();
     const headerBot = uniOfMatch ? uniOfMatch[1].trim().toUpperCase() : rawLine2.toUpperCase();
 
     return (
       <div
         ref={forwardedRef}
-        className="id-card-container shadow-xl bg-[#F8F8FA] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-neutral-900 p-3.5"
+        className="id-card-container shadow-xl bg-[#F8F8FA] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex !flex-col justify-between text-neutral-900 px-3.5 py-2.5"
       >
         {/* Subtle Warm Tan Diagonal Geometric "T" Watermark across center-right */}
         <svg
@@ -1193,32 +956,18 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
           <div className={`flex-1 flex flex-col min-w-0 ${isAvatarLeft ? 'pl-1' : 'pr-1'}`}>
             {/* Dynamic Serif Wordmark - Centered & Bolded */}
             <div className="flex items-center justify-center pb-2 border-b-[1.5px] border-neutral-700">
-              <div className="flex flex-col items-center justify-center leading-none text-center min-w-0 flex-1">
-                <div
-                  className={`font-serif tracking-[0.06em] text-neutral-950 font-extrabold truncate w-full text-center ${
-                    headerTop.length > 16 ? 'text-[10.5px]' : 'text-[13px]'
-                  }`}
-                >
-                  {headerTop} {uniOfMatch ? <span className="italic font-serif font-bold">of</span> : null}
-                </div>
-                {headerBot && (
-                  <div
-                    className={`font-serif tracking-[0.12em] text-neutral-950 font-extrabold mt-0.5 truncate w-full text-center ${
-                      headerBot.length > 16 ? 'text-[10.5px]' : 'text-[13.5px]'
-                    }`}
-                  >
-                    {headerBot}
-                  </div>
-                )}
+              <div className="min-w-0 flex-1 font-serif tracking-[0.04em] font-extrabold text-neutral-950 text-center leading-[1.08]">
+                <SingleLineText fontSize={16} minFontSize={12.5}>{headerTop}{uniOfMatch && <em> of</em>}</SingleLineText>
+                {headerBot && <SingleLineText fontSize={16} minFontSize={12.5}>{headerBot}</SingleLineText>}
               </div>
             </div>
 
             {/* Student ID & Horizontal Student Name */}
             <div className="pt-2 text-left leading-[1.22] space-y-1">
-              <SingleLineText fontSize={10.5} className="font-sans font-bold text-neutral-900 tracking-wide text-left">
+              <SingleLineText fontSize={11} minFontSize={8.2} className="font-sans font-bold text-neutral-900 tracking-wide text-left">
                 {displayId}
               </SingleLineText>
-              <SingleLineText fontSize={13.5} className="font-sans font-extrabold text-neutral-950 tracking-wide leading-tight text-left">
+              <SingleLineText fontSize={15} minFontSize={9.2} className="font-sans font-extrabold text-neutral-950 tracking-wide leading-tight text-left">
                 {toTitleCase(fullName)}
               </SingleLineText>
             </div>
@@ -1226,7 +975,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
 
           {/* Framed Portrait + Status */}
           <div className="flex flex-col items-center flex-shrink-0 w-[86px]">
-            <div className="w-[82px] h-[88px] border-[1.5px] border-neutral-800 bg-neutral-200 overflow-hidden shadow-xs">
+            <div className="w-[86px] h-[103px] border-[1.5px] border-neutral-800 bg-neutral-200 overflow-hidden shadow-xs">
               <img
                 src={photoUrl}
                 alt={fullName}
@@ -1235,21 +984,21 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
                 onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/female_1.webp'; }}
               />
             </div>
-            <SingleLineText fontSize={9.5} className="font-bold text-[#991B1B] tracking-tight leading-tight mt-1 text-center">
+            <SingleLineText fontSize={10.5} minFontSize={8.5} className="font-bold text-[#991B1B] tracking-tight leading-tight mt-1 text-center">
               {statusLabel}
             </SingleLineText>
           </div>
         </div>
 
         {/* Middle Row: Course String on Left + Matching Expiry Date on Right */}
-        <div className="relative z-10 flex items-baseline justify-between gap-2 pb-1 border-b-[1.5px] border-neutral-700 -mt-1">
+        <div className="relative z-10 flex items-baseline justify-between gap-2 pb-1 border-b-[1.5px] border-neutral-700">
           <div className="flex-1 min-w-0 text-left">
-            <SingleLineText fontSize={9.5} className="font-sans font-semibold text-neutral-900 text-left">
+            <SingleLineText fontSize={10.5} minFontSize={7.5} className="font-sans font-semibold text-neutral-900 text-left">
               {courseLabel}
             </SingleLineText>
           </div>
-          <span className="font-sans font-bold text-[9.5px] text-neutral-900 whitespace-nowrap flex-shrink-0">
-            Expiry: {expiryFormatted}
+          <span className="font-sans font-bold text-[8.5px] text-neutral-900 whitespace-nowrap flex-shrink-0">
+            EXPIRES <strong className="text-[11px] tabular-nums ml-0.5">{expiryFormatted}</strong>
           </span>
         </div>
 
@@ -1258,7 +1007,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
           <div className="flex flex-col items-center">
             <ScannableBarcode
               value={barcodeDigits}
-              className="h-7 w-40"
+              className="h-[22px] w-40"
               fill="#111827"
               showValue={false}
             />
@@ -1280,12 +1029,10 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
   // FRONT 2: BRUNEL UNIVERSITY LONDON (brunel) — Clean Harvard-Style Simplicity
   // ==========================================================================
   if (template === 'brunel') {
-    const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
-    const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
     const displayId = rawId || '2041434';
     const barcodeValue = displayId.replace(/\s+/g, '') || '2041434';
 
-    const isBrunel = cleanUniName.toLowerCase().includes('brunel');
+    const isBrunel = cleanUniName.toLowerCase() === 'brunel university london';
     const { primary, secondary } = splitPrimaryAndSuffix(cleanUniName);
     const topTitle = isBrunel ? 'BRUNEL' : primary.toUpperCase();
     const subTitle = isBrunel ? 'UNIVERSITY LONDON' : secondary.toUpperCase();
@@ -1299,12 +1046,12 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
     return (
       <div
         ref={forwardedRef}
-        className="id-card-container shadow-xl bg-[#FDFDFD] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 !flex-col justify-between text-[#0B1F3A] p-3.5"
+        className="id-card-container shadow-xl bg-[#FDFDFD] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 !flex-col justify-between text-[#0B1F3A] px-3.5 py-2.5"
       >
         {/* Top Section: Portrait + School Name / STUDENT / Course (Harvard-style layout) */}
         <div className={`relative z-10 flex items-start gap-3 ${isAvatarLeft ? 'flex-row' : 'flex-row-reverse'}`}>
           {/* Clean Portrait Frame */}
-          <div className="w-[84px] h-[94px] border border-[#0B1F3A] bg-neutral-100 overflow-hidden flex-shrink-0 shadow-2xs">
+          <div className="w-[84px] h-[98px] border border-[#0B1F3A] bg-neutral-100 overflow-hidden flex-shrink-0 shadow-2xs">
             <img
               src={photoUrl}
               alt={fullName}
@@ -1320,16 +1067,16 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
               <div className="w-[1.5px] h-9 bg-[#0B1F3A] flex-shrink-0" />
               <div className="flex-1 flex flex-col items-center justify-center min-w-0">
                 <SingleLineText
-                  fontSize={topTitle.length > 14 ? 15 : 19}
-                  minFontSize={10}
+                  fontSize={19}
+                  minFontSize={12.5}
                   className="font-sans font-extrabold text-[#0B1F3A] tracking-[0.04em] leading-none text-center"
                 >
                   {topTitle}
                 </SingleLineText>
                 {subTitle && (
                   <SingleLineText
-                    fontSize={subTitle.length > 16 ? 9 : 10.5}
-                    minFontSize={7}
+                    fontSize={12.5}
+                    minFontSize={10}
                     className="font-sans font-bold text-[#0B1F3A] tracking-[0.18em] leading-tight mt-1 text-center"
                   >
                     {subTitle}
@@ -1349,8 +1096,8 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
 
             {studentInfo.course && (
               <SingleLineText
-                fontSize={8.5}
-                minFontSize={6.5}
+                fontSize={10.5}
+                minFontSize={7.5}
                 className="font-sans font-semibold text-[#0B1F3A] mt-1 text-center"
               >
                 {studentInfo.course}
@@ -1362,19 +1109,19 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
         {/* Middle Section: Student Name + Student ID & Expiry Date (Plain Text, No Boxes) */}
         <div className="relative z-10 text-left mt-1 min-w-0">
           <SingleLineText
-            fontSize={13}
-            minFontSize={9}
-            className="font-sans font-extrabold text-[#0B1F3A] uppercase tracking-wide text-left"
+            fontSize={15}
+            minFontSize={9.2}
+            className="font-sans font-extrabold text-[#0B1F3A] uppercase tracking-wide leading-tight text-left"
           >
             {fullName.toUpperCase()}
           </SingleLineText>
 
           <div className="flex items-center justify-between mt-0.5 pr-2 gap-2">
-            <span className="font-sans font-bold text-[11px] text-[#0B1F3A] tabular-nums">
+            <SingleLineText fontSize={11} minFontSize={8.2} className="font-sans font-bold text-[11px] text-[#0B1F3A] tabular-nums">
               ID: {displayId}
-            </span>
+            </SingleLineText>
             <div className="flex items-center gap-1.5 flex-shrink-0">
-              <div className="flex flex-col text-[5.5px] font-sans font-bold text-[#9E1B32] leading-[1.05] text-right uppercase">
+              <div className="flex flex-col text-[7.5px] font-sans font-bold text-[#9E1B32] leading-[1.05] text-right uppercase">
                 <span>VALID</span>
                 <span>THRU</span>
               </div>
@@ -1397,7 +1144,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
             />
           </div>
 
-          <div className="w-10 h-10 rounded-full bg-[#0B1F3A] flex flex-col items-center justify-center text-white p-1 flex-shrink-0">
+          <div className="w-9 h-9 rounded-full bg-[#0B1F3A] flex flex-col items-center justify-center text-white p-1 flex-shrink-0">
             <span className="font-sans font-black text-[6.8px] tracking-wider leading-none">
               UNION
             </span>
@@ -1417,8 +1164,6 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
   // FRONT 3: CURTIN UNIVERSITY (curtin) — 4b5p454j2k.jpg
   // ==========================================================================
   if (template === 'curtin') {
-    const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 11);
-    const expiryFormatted = `${String(exp.day).padStart(2, '0')}/${String(exp.monthIndex + 1).padStart(2, '0')}/${exp.year}`;
     const displayId = rawId || '17627250';
     const guildYear = String(exp.year).slice(-2);
     const { primary: shortSchool } = splitPrimaryAndSuffix(cleanUniName);
@@ -1431,10 +1176,10 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
     return (
       <div
         ref={forwardedRef}
-        className="id-card-container shadow-xl bg-[#F4F4F5] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-neutral-900 p-3"
+        className="id-card-container shadow-xl bg-[#F4F4F5] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex !flex-col justify-between text-neutral-900 p-3"
       >
         {/* Top & Middle Section */}
-        <div className="flex gap-3 items-start flex-1 min-h-0">
+        <div className={`flex gap-3 items-start flex-1 min-h-0 ${!isAvatarLeft ? 'flex-row-reverse' : 'flex-row'}`}>
           {/* Left Portrait Photo */}
           <div className="w-[90px] h-[122px] bg-neutral-200 overflow-hidden flex-shrink-0 shadow-xs">
             <img
@@ -1453,9 +1198,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
               <div className="flex items-stretch h-8 w-full">
                 <div className="w-2.5 bg-[#6E5326] flex-shrink-0" />
                 <div className="flex-1 bg-[#18181B] flex items-center justify-center px-2.5 min-w-0">
-                  <SingleLineText fontSize={cleanUniName.length > 22 ? 10.5 : 13} className="font-sans font-extrabold text-white tracking-wide text-center">
-                    {cleanUniName}
-                  </SingleLineText>
+                  <CardHeading fontSize={16} splitAfter={22} className="font-sans font-extrabold text-white tracking-wide text-center">{cleanUniName}</CardHeading>
                 </div>
               </div>
 
@@ -1467,19 +1210,19 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
 
             {/* Name, Course, ID & Matching Expiry Date */}
             <div className="leading-[1.18] mt-1 min-w-0">
-              <SingleLineText fontSize={13.5} className="font-sans font-extrabold text-neutral-950 tracking-wide leading-tight text-left">
+              <SingleLineText fontSize={15} minFontSize={9.2} className="font-sans font-extrabold text-neutral-950 tracking-wide leading-tight text-left">
                 {toTitleCase(fullName)}
               </SingleLineText>
               {studentInfo.course && (
-                <SingleLineText fontSize={8.5} className="font-sans font-semibold text-neutral-700 mt-0.5 text-left">
+                <SingleLineText fontSize={10.5} minFontSize={7.5} className="font-sans font-semibold text-neutral-700 mt-0.5 text-left">
                   {studentInfo.course}
                 </SingleLineText>
               )}
-              <SingleLineText fontSize={10.5} className="font-sans font-extrabold text-neutral-950 tabular-nums mt-0.5 text-left">
+              <SingleLineText fontSize={11} minFontSize={8.2} className="font-sans font-extrabold text-neutral-950 tabular-nums mt-0.5 text-left">
                 {displayId}
               </SingleLineText>
               <div className="font-sans font-bold text-[8.5px] text-neutral-700 mt-0.5">
-                EXPIRES: <span className="text-neutral-950 tabular-nums">{expiryFormatted}</span>
+                EXPIRES: <span className="text-[11px] text-neutral-950 tabular-nums">{expiryFormatted}</span>
               </div>
             </div>
           </div>
@@ -1499,7 +1242,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
           {/* Right Sticker + LIS ID */}
           <div className="flex flex-col items-end justify-end relative">
             {/* Tilted Gold Hexagon Guild Sticker */}
-            <div className="w-11 h-11 -mt-5 mr-2 transform -rotate-12 flex items-center justify-center relative">
+            <div className="w-8 h-8 -mt-2 mr-2 transform -rotate-12 flex items-center justify-center relative">
               <svg className="w-full h-full drop-shadow-xs" viewBox="0 0 60 60">
                 <polygon
                   points="30,2 55,15 55,45 30,58 5,45 5,15"
@@ -1515,7 +1258,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
                 <text x="34" y="46" textAnchor="middle" fill="#111827" fontSize="10" fontWeight="900">{guildYear}</text>
               </svg>
             </div>
-            <div className="font-sans font-bold text-[7.2px] text-neutral-900 tracking-tight mt-0.5 tabular-nums truncate max-w-[125px]">
+            <div className="font-sans font-bold text-[7.2px] text-neutral-900 tracking-tight mt-0.5 tabular-nums max-w-[116px] leading-tight">
               LIS ID-EC {displayId}
             </div>
           </div>
@@ -1528,8 +1271,6 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
   // FRONT 4: DURHAM UNIVERSITY (durham) — 303r4n681v.jpg
   // ==========================================================================
   if (template === 'durham') {
-    const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 30, 5);
-    const expiryFormatted = `${String(exp.day).padStart(2, '0')}/${String(exp.monthIndex + 1).padStart(2, '0')}/${exp.year}`;
     const displayId = rawId || '000249997';
     const barcodeNum = `2010430${deriveDigits(displayId, 7, '122')}`;
     const cardNo = `0130${deriveDigits(displayId, 6, '60')}`;
@@ -1541,24 +1282,14 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
     return (
       <div
         ref={forwardedRef}
-        className="id-card-container shadow-xl bg-[#F9FAFB] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-neutral-900 p-3"
+        className="id-card-container shadow-xl bg-[#F9FAFB] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex !flex-col justify-between text-neutral-900 p-3"
       >
         {/* Top Header Row: Centered & Bolded School Title + NUS Circles + Union Square Logo */}
         <div className={`flex items-start justify-between gap-1 ${isAvatarLeft ? 'flex-row-reverse' : 'flex-row'}`}>
           <div className={`flex items-center justify-center min-w-0 flex-1 ${isAvatarLeft ? 'pl-1' : 'pr-1'}`}>
             <div className="flex flex-col items-center justify-center text-center leading-none pt-0.5 min-w-0 flex-1">
-              <span
-                className={`font-serif font-extrabold text-neutral-950 tracking-tight leading-none truncate w-full text-center ${
-                  durhamPrimary.length > 14 ? 'text-[14px]' : 'text-[19px]'
-                }`}
-              >
-                {toTitleCase(durhamPrimary)}
-              </span>
-              {durhamSecondary && (
-                <span className="font-serif font-bold text-[12px] text-neutral-800 tracking-wide mt-0.5 truncate w-full text-center">
-                  {toTitleCase(durhamSecondary)}
-                </span>
-              )}
+              <SingleLineText fontSize={19} minFontSize={12.5} className="font-serif font-extrabold text-neutral-950 tracking-tight leading-[1.05]">{toTitleCase(durhamPrimary)}</SingleLineText>
+              {durhamSecondary && <SingleLineText fontSize={13} minFontSize={10} className="font-serif font-semibold text-neutral-800 leading-tight">{toTitleCase(durhamSecondary)}</SingleLineText>}
             </div>
           </div>
 
@@ -1591,18 +1322,18 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
           <div className="flex-1 flex flex-col justify-between min-w-0">
             {/* Indigo Name Bar */}
             <div className="w-full bg-[#241973] py-0.5 px-2 text-center shadow-2xs">
-              <SingleLineText fontSize={13.5} className="font-sans font-extrabold text-white tracking-wide leading-tight text-center">
+              <SingleLineText fontSize={15} minFontSize={9.2} className="font-sans font-extrabold text-white tracking-wide leading-tight text-center">
                 {toTitleCase(fullName)}
               </SingleLineText>
             </div>
 
             {/* College / Program Name & Student Number / Login Row */}
             <div className="text-center leading-tight my-0.5 min-w-0">
-              <SingleLineText fontSize={9.5} className="font-sans font-semibold text-neutral-900 text-center">
+              <SingleLineText fontSize={10.5} minFontSize={7.5} className="font-sans font-semibold text-neutral-900 text-center">
                 {collegeOrProgram}
               </SingleLineText>
               <div className="flex justify-between items-center text-[9.5px] font-sans font-medium text-neutral-900 px-0.5 mt-0.5 gap-2">
-                <span className="tabular-nums">{displayId}</span>
+                <SingleLineText fontSize={10.5} minFontSize={8.2} className="font-mono font-bold tabular-nums text-left">{displayId}</SingleLineText>
                 <span className="flex-shrink-0">{loginCode}</span>
               </div>
             </div>
@@ -1623,7 +1354,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
             {/* Bottom Row: Card No. + Matching Expiry */}
             <div className="flex justify-between items-center text-[8px] font-sans font-semibold text-neutral-900 pt-0.5">
               <span>Card No. {cardNo}</span>
-              <span>Expiry {expiryFormatted}</span>
+              <span>Expiry <strong className="text-[11px] tabular-nums">{expiryFormatted}</strong></span>
             </div>
           </div>
 
@@ -1646,14 +1377,12 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
   // FRONT 5: ELIZABETH SETON HIGH SCHOOL (seton) — 656u69492z.jpg
   // ==========================================================================
   if (template === 'seton') {
-    const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 30, 5);
     const expiryYear = exp.year;
     const startYear = expiryYear - 1;
     const academicSpan =
       studentInfo.academicYear && studentInfo.academicYear.trim()
         ? studentInfo.academicYear.replace('/', '-')
         : `${startYear}-${expiryYear}`;
-    const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
     const displayId = rawId || '23222';
     const { line1: setonLine1, line2: setonLine2 } = splitTwoBalancedLines(cleanUniName);
 
@@ -1674,7 +1403,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
     return (
       <div
         ref={forwardedRef}
-        className="id-card-container shadow-xl bg-white overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-neutral-900"
+        className="id-card-container shadow-xl bg-white overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex !flex-col justify-between text-neutral-900"
       >
         {/* Subtle Campus Building Facade Watermark */}
         <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-[0.12] z-0" viewBox="0 0 340 214">
@@ -1696,39 +1425,26 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
         {/* Top Header Strip: Name on Left + ID on Right */}
         <div className="relative z-10 w-full px-3.5 py-1.5 border-b border-neutral-600 flex items-center justify-between bg-white/90 gap-2">
           <div className="flex-1 min-w-0">
-            <SingleLineText fontSize={13.5} className="font-sans font-extrabold text-neutral-950 tracking-wide leading-tight text-left">
+            <SingleLineText fontSize={15} minFontSize={9.2} className="font-sans font-extrabold text-neutral-950 tracking-wide leading-tight text-left">
               {toTitleCase(fullName)}
             </SingleLineText>
           </div>
-          <div className="flex items-center gap-2 font-sans text-[11.5px] text-neutral-800 flex-shrink-0">
-            <span>ID:</span>
-            <span className="font-semibold tabular-nums">{displayId}</span>
+          <div className="max-w-[110px] shrink-0">
+            <SingleLineText fontSize={11} minFontSize={8.2} className="text-neutral-800 font-mono font-bold text-right">ID {displayId}</SingleLineText>
           </div>
         </div>
 
         {/* Main Content Area */}
-        <div className="relative z-10 flex-1 flex justify-between px-3 pt-1.5 pb-2 gap-2 min-h-0">
+        <div className={`relative z-10 flex-1 flex justify-between px-3 pt-1.5 pb-3 gap-2 min-h-0 ${isAvatarLeft ? 'flex-row-reverse' : 'flex-row'}`}>
           {/* Left Column: Centered & Bolded School Title, Address, Academic Year, Expiry, Barcode */}
           <div className="flex-1 flex flex-col justify-between min-w-0">
             <div className="flex items-center justify-center w-full">
               <div className="flex-1 text-center min-w-0">
-                <div
-                  className={`font-serif font-extrabold text-[#C53030] leading-tight drop-shadow-[0_1px_1px_rgba(0,0,0,0.25)] truncate w-full text-center ${
-                    setonLine1.length > 18 ? 'text-[11.5px]' : 'text-[14px]'
-                  }`}
-                >
-                  {toTitleCase(setonLine1)}
-                </div>
-                <div
-                  className={`font-serif font-extrabold text-[#C53030] leading-tight drop-shadow-[0_1px_1px_rgba(0,0,0,0.25)] truncate w-full text-center ${
-                    setonLine2.length > 18 ? 'text-[11px]' : 'text-[13.5px]'
-                  }`}
-                >
-                  {toTitleCase(setonLine2)}
-                </div>
+                <SingleLineText fontSize={17} minFontSize={12.5} className="font-serif font-bold leading-tight text-[#ad2230]">{toTitleCase(setonLine1)}</SingleLineText>
+                {setonLine2 && <SingleLineText fontSize={16} minFontSize={12.5} className="font-serif font-bold leading-tight text-[#ad2230]">{toTitleCase(setonLine2)}</SingleLineText>}
                 <div className="font-serif text-[7.2px] text-neutral-800 leading-tight mt-1 font-bold text-center">
-                  <div className="truncate">{addrLine1}</div>
-                  <div className="truncate">{addrLine2}</div>
+                  <SingleLineText>{addrLine1}</SingleLineText>
+                  <SingleLineText>{addrLine2}</SingleLineText>
                 </div>
               </div>
             </div>
@@ -1738,8 +1454,8 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
               <div className="font-sans font-extrabold text-[14.5px] text-neutral-800 tracking-wide leading-none tabular-nums">
                 {academicSpan}
               </div>
-              <div className="font-sans font-bold text-[7.5px] text-neutral-700 mt-0.5">
-                Valid Thru: <span className="text-neutral-900 tabular-nums">{expiryFormatted}</span>
+              <div className="font-sans font-bold text-[8.5px] text-neutral-700 mt-0.5">
+                <span className="text-[8px] uppercase tracking-wider">Valid thru</span> <span className="text-[11.5px] ml-1 text-neutral-900 tabular-nums">{expiryFormatted}</span>
               </div>
             </div>
 
@@ -1765,13 +1481,9 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
                 onError={(e) => { (e.target as HTMLImageElement).src = '/assets/avatars/female_3.webp'; }}
               />
             </div>
-            <div
-              className="font-sans font-semibold text-neutral-800 leading-[1.08] pt-0.5 text-center w-full break-words"
-              style={{
-                fontSize: gradeOrProgram.length > 26 ? '6.4px' : gradeOrProgram.length > 16 ? '7.2px' : '8.5px'
-              }}
-            >
-              {gradeOrProgram}
+            <div className="w-full text-center text-neutral-900 mb-1">
+              <p className="text-[10.5px] font-bold uppercase leading-tight">Student</p>
+              <SingleLineText fontSize={10} minFontSize={7.5} className="font-semibold leading-tight mt-0.5">{gradeOrProgram}</SingleLineText>
             </div>
           </div>
         </div>
@@ -1783,8 +1495,6 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
   // FRONT 6: HARVARD UNIVERSITY (harvard) — 1d1r421e59.jpg
   // ==========================================================================
   if (template === 'harvard') {
-    const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
-    const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
     const displayId = rawId || '90789961 0';
     const barcodeValue = displayId.replace(/\s+/g, '') || '90789961';
     const { primary: harvardPrimary, secondary: harvardSecondary } = splitPrimaryAndSuffix(cleanUniName);
@@ -1798,15 +1508,10 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
     const isHarvardSchool = cleanUniName.toLowerCase().includes('harvard');
     const bottomRightCode = isHarvardSchool ? 'GSAS' : getSchoolAcronym(cleanUniName, 'GSAS');
 
-    let topTitleSize = 'text-[24px]';
-    if (topTitle.length > 20) topTitleSize = 'text-[12.5px]';
-    else if (topTitle.length > 15) topTitleSize = 'text-[15px]';
-    else if (topTitle.length > 10) topTitleSize = 'text-[18.5px]';
-
     return (
       <div
         ref={forwardedRef}
-        className="id-card-container shadow-xl bg-[#F4F5F7] overflow-hidden relative rounded-xl border border-neutral-300 font-serif select-none animate-in fade-in duration-300 flex flex-col justify-between text-neutral-900 p-3.5"
+        className="id-card-container shadow-xl bg-[#F4F5F7] overflow-hidden relative rounded-xl border border-neutral-300 font-serif select-none animate-in fade-in duration-300 flex !flex-col justify-between text-neutral-900 p-3.5"
       >
         {/* Subtle Greyscale Campus Architecture Watermark */}
         <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-[0.11] z-0" viewBox="0 0 340 214">
@@ -1818,7 +1523,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
         </svg>
 
         {/* Top Section: Double-Framed Portrait on Left + Dynamic School Name / STUDENT on Right */}
-        <div className="relative z-10 flex items-start gap-3">
+        <div className={`relative z-10 flex items-start gap-3 ${!isAvatarLeft ? 'flex-row-reverse' : 'flex-row'}`}>
           {/* Double-Border Photo Frame */}
           <div className="w-[88px] h-[96px] border-[2px] border-[#0F172A] p-[2px] bg-white flex-shrink-0 shadow-xs">
             <div className="w-full h-full border border-[#0F172A] overflow-hidden bg-neutral-200">
@@ -1834,28 +1539,15 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
 
           {/* Right Header */}
           <div className="flex-1 flex flex-col items-center text-center pt-1 min-w-0">
-            <div
-              className={`font-serif font-bold ${topTitleSize} text-[#9E1B32] tracking-[0.04em] leading-tight break-words w-full`}
-              style={{
-                textShadow: '0.6px 0.6px 0 #0F172A, -0.4px -0.4px 0 #0F172A'
-              }}
-            >
-              {topTitle}
+            <div className="w-full font-serif font-bold text-[#9E1B32] text-center" style={{ textShadow: '0.6px 0.6px 0 #0F172A, -0.4px -0.4px 0 #0F172A' }}>
+              <SingleLineText fontSize={22} minFontSize={12.5} className="leading-tight">{topTitle}</SingleLineText>
             </div>
-            {subTitle && (
-              <div
-                className={`font-serif font-semibold text-neutral-900 leading-tight mt-0.5 pl-1 truncate w-full ${
-                  subTitle.length > 14 ? 'text-[9px] tracking-[0.16em]' : 'text-[10.5px] tracking-[0.32em]'
-                }`}
-              >
-                {subTitle}
-              </div>
-            )}
+            {subTitle && <SingleLineText fontSize={12} minFontSize={10} className="font-serif font-semibold tracking-[0.12em] text-neutral-900 leading-tight mt-0.5">{subTitle}</SingleLineText>}
             <SingleLineText fontSize={15.5} className="font-sans font-bold text-neutral-900 tracking-[0.06em] mt-2 leading-none text-center">
               {roleLabel}
             </SingleLineText>
             {studentInfo.course && (
-              <SingleLineText fontSize={8.5} className="font-sans font-semibold text-neutral-700 mt-1 text-center">
+              <SingleLineText fontSize={10.5} minFontSize={7.5} className="font-sans font-semibold text-neutral-700 mt-1 text-center">
                 {studentInfo.course}
               </SingleLineText>
             )}
@@ -1864,16 +1556,16 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
 
         {/* Middle Section: Full Uppercase Serif Name + Student ID + SP + VALID THRU ▶ MM/DD/YYYY */}
         <div className="relative z-10 text-left mt-1 min-w-0">
-          <SingleLineText fontSize={12} className="font-serif font-bold text-neutral-950 uppercase tracking-wide text-left">
+          <SingleLineText fontSize={14} minFontSize={9.2} className="font-serif font-bold text-neutral-950 uppercase tracking-wide text-left">
             {fullName.toUpperCase()}
           </SingleLineText>
           <div className="flex items-center justify-between mt-0.5 pr-2 gap-2">
             <div className="flex items-center gap-3 font-serif font-bold text-[11.5px] text-neutral-950 tabular-nums min-w-0">
-              <span>{displayId}</span>
+              <SingleLineText fontSize={11} minFontSize={8.2} className="font-mono">{displayId}</SingleLineText>
               <span className="flex-shrink-0">SP</span>
             </div>
             <div className="flex items-center gap-1.5 flex-shrink-0">
-              <div className="flex flex-col text-[5.5px] font-sans font-bold text-[#9E1B32] leading-[1.05] text-right uppercase">
+              <div className="flex flex-col text-[7.5px] font-sans font-bold text-[#9E1B32] leading-[1.05] text-right uppercase">
                 <span>VALID</span>
                 <span>THRU</span>
               </div>
@@ -1890,7 +1582,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
           <div className="w-[130px] overflow-hidden">
             <ScannableBarcode
               value={barcodeValue}
-              className="h-7 w-full"
+              className="h-6 w-full"
               fill="#111827"
               showValue={false}
             />
@@ -1907,8 +1599,6 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
   // FRONT 7: BRIGHAM YOUNG UNIVERSITY (byu) — 6o4f1c3r4o.jpg
   // ==========================================================================
   if (template === 'byu') {
-    const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 24, 6);
-    const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
     const displayId = rawId || '879797141 01';
     const { line1: byuLine1, line2: byuLine2 } = splitTwoBalancedLines(cleanUniName);
     const bannerTop = byuLine1.toUpperCase();
@@ -1938,16 +1628,16 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
         >
           <div className="text-center w-full min-w-0 flex flex-col items-center justify-center">
             <SingleLineText
-              fontSize={bannerBot ? 12.2 : 14}
-              minFontSize={8.2}
+              fontSize={16}
+              minFontSize={10}
               className="font-serif font-bold text-slate-100 tracking-[0.11em] uppercase leading-snug text-center"
             >
               {bannerTop}
             </SingleLineText>
             {bannerBot && (
               <SingleLineText
-                fontSize={10.2}
-                minFontSize={7.6}
+                fontSize={12.5}
+                minFontSize={10}
                 className="font-serif font-semibold text-[#E8D5A3] tracking-[0.18em] uppercase leading-snug text-center -mt-0.5"
               >
                 {bannerBot}
@@ -2025,15 +1715,15 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
         >
           <div className="text-left min-w-0 w-full">
             <SingleLineText
-              fontSize={13.5}
-              minFontSize={9.5}
+              fontSize={15}
+              minFontSize={9.2}
               className="font-sans font-extrabold text-neutral-950 tracking-[0.01em] leading-snug text-left"
             >
               {toTitleCase(fullName)}
             </SingleLineText>
             <SingleLineText
-              fontSize={9.2}
-              minFontSize={7.4}
+              fontSize={10.5}
+              minFontSize={7.5}
               className="font-sans font-bold text-[#6B4E23] leading-snug text-left"
             >
               {studentInfo.course ? `${roleLabel} • ${studentInfo.course}` : roleLabel}
@@ -2046,15 +1736,15 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
                   Student ID
                 </div>
                 <SingleLineText
-                  fontSize={10.5}
-                  minFontSize={7.8}
+                  fontSize={11}
+                  minFontSize={8.2}
                   className="font-mono font-extrabold text-neutral-950 tabular-nums leading-snug text-left"
                 >
                   {displayId}
                 </SingleLineText>
               </div>
               <div className="flex items-center gap-1.5 flex-shrink-0 pb-[1px]">
-                <div className="flex flex-col text-[5.5px] font-sans font-bold text-[#6B4E23] leading-[1.05] text-right uppercase tracking-[0.06em]">
+                <div className="flex flex-col text-[7.5px] font-sans font-bold text-[#6B4E23] leading-[1.05] text-right uppercase tracking-[0.06em]">
                   <span>VALID</span>
                   <span>THRU</span>
                 </div>
@@ -2073,14 +1763,8 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
   // FRONT 8: UTAH STATE UNIVERSITY (usu) — 3350531a5z.jpg
   // ==========================================================================
   if (template === 'usu') {
-    const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 7);
-    const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${exp.year}`;
     const displayId = rawId || 'A01421183';
     const monogramCode = getSchoolAcronym(cleanUniName, 'USU');
-    const { primary: usuPrimary, secondary: usuSecondary } = splitPrimaryAndSuffix(cleanUniName);
-    const isUsu = cleanUniName.toLowerCase().includes('utah state');
-    const bottomLogoLine1 = isUsu ? 'UtahState' : toTitleCase(usuPrimary);
-    const bottomLogoLine2 = isUsu ? 'University' : toTitleCase(usuSecondary);
     const roleLabel =
       studentInfo.status && !studentInfo.status.toLowerCase().includes('currently enrolled')
         ? studentInfo.status.toUpperCase()
@@ -2089,7 +1773,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
     return (
       <div
         ref={forwardedRef}
-        className="id-card-container shadow-xl overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-neutral-900 p-3.5"
+        className="id-card-container shadow-xl overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex !flex-col justify-between text-neutral-900 px-3.5 py-2.5"
         style={{
           background: 'linear-gradient(165deg, #6EA1D4 0%, #B4CFE8 48%, #F8FAFC 100%)'
         }}
@@ -2107,12 +1791,12 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
         </svg>
 
         {/* Top Section: Giant School Monogram on Left + Blue-Backed Portrait on Right */}
-        <div className="relative z-10 flex justify-between items-start">
+        <div className={`relative z-10 flex justify-between gap-3 items-start ${isAvatarLeft ? 'flex-row-reverse' : 'flex-row'}`}>
           {/* Left Monogram CARD Logo */}
-          <div className="flex flex-col items-start leading-none">
+          <div className="min-w-0 flex-1 flex flex-col items-start leading-none">
             <div
               className={`font-sans font-black tracking-[-0.06em] text-[#0A1E46] leading-[0.86] select-none ${
-                monogramCode.length > 3 ? 'text-[46px]' : 'text-[56px]'
+                monogramCode.length > 3 ? 'text-[40px]' : 'text-[48px]'
               }`}
               style={{
                 background: 'linear-gradient(180deg, #475569 0%, #0A1E46 65%, #071533 100%)',
@@ -2122,16 +1806,17 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
             >
               {monogramCode}
             </div>
-            <div className="w-full flex justify-between font-sans font-bold text-[12px] text-[#0A1E46] tracking-[0.85em] pl-1 mt-1">
+            <div className="w-[107px] flex justify-between font-sans font-bold text-[12px] text-[#0A1E46] tracking-[0.85em] pl-1 mt-1">
               <span>C</span>
               <span>A</span>
               <span>R</span>
               <span>D</span>
             </div>
+            <CardHeading className="mt-2 font-extrabold text-left text-[#071633]" fontSize={16} splitAfter={21}>{cleanUniName}</CardHeading>
           </div>
 
           {/* Right Portrait Photo */}
-          <div className="w-[82px] h-[98px] bg-[#3B76AD] overflow-hidden shadow-xs flex-shrink-0 border border-white/50">
+          <div className="w-[88px] h-[109px] shrink-0 bg-[#3B76AD] overflow-hidden shadow-xs flex-shrink-0 border border-white/50">
             <img
               src={photoUrl}
               alt={fullName}
@@ -2142,46 +1827,15 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
           </div>
         </div>
 
-        {/* Bottom Section: Full-Width Role/Course Line + Lower Row (Details & Signature on Left + Centered Bolded School Name on Right) */}
-        <div className="relative z-10 flex flex-col justify-end pt-1 min-w-0 w-full">
-          <SingleLineText fontSize={9.5} className="font-sans font-bold text-neutral-950 uppercase text-left leading-[1.16]">
-            {studentInfo.course ? `${roleLabel} • ${studentInfo.course}` : roleLabel}
-          </SingleLineText>
-
-          <div className="flex items-end justify-between gap-2 w-full">
-            <div className="text-left leading-[1.16] min-w-0 flex-1">
-              <SingleLineText fontSize={10} className="font-sans font-bold text-neutral-950 tabular-nums text-left">
-                {displayId}
-              </SingleLineText>
-              <SingleLineText fontSize={13.5} className="font-sans font-extrabold text-neutral-950 tracking-wide leading-tight text-left">
-                {toTitleCase(fullName)}
-              </SingleLineText>
-              <div className="flex items-center gap-3 mt-0.5 min-w-0">
-                <span className="font-serif italic text-[11px] text-neutral-900 whitespace-nowrap">
-                  {firstNames} {lastName.charAt(0)}.
-                </span>
-                <span className="font-sans font-bold text-[8px] text-[#0A1E46] tabular-nums flex-shrink-0">
-                  EXP: {expiryFormatted}
-                </span>
-              </div>
-              <SingleLineText fontSize={6.2} className="font-sans italic text-neutral-500 mt-0.5 text-left">
-                {`For ${cleanUniName} Purposes Only`}
-              </SingleLineText>
-            </div>
-
-            {/* Bottom-Right University Wordmark - Centered & Bolded */}
-            <div className="flex items-end justify-center text-center flex-shrink-0 max-w-[125px]">
-              <div className="flex flex-col items-center justify-center leading-tight pb-0.5 text-center min-w-0">
-                <SingleLineText fontSize={10.5} className="font-sans font-extrabold text-neutral-950 tracking-tight text-center">
-                  {bottomLogoLine1}
-                </SingleLineText>
-                {bottomLogoLine2 && (
-                  <SingleLineText fontSize={9.5} className="font-sans font-bold text-neutral-900 tracking-wide text-center">
-                    {bottomLogoLine2}
-                  </SingleLineText>
-                )}
-              </div>
-            </div>
+        <div className="relative z-10 flex min-w-0 items-end gap-3 border-t border-[#0A1E46]/40 pt-1.5 text-left text-[#071633]">
+          <div className="min-w-0 flex-1">
+            <SingleLineText fontSize={15} minFontSize={9.2} className="font-black leading-tight">{fullName}</SingleLineText>
+            <SingleLineText fontSize={10} minFontSize={7.5} className="font-semibold">{studentInfo.course}</SingleLineText>
+            <SingleLineText fontSize={10.5} minFontSize={8.2} className="font-mono font-bold">{displayId}</SingleLineText>
+          </div>
+          <div className="w-[98px] text-right shrink-0">
+            <SingleLineText fontSize={11} minFontSize={8.5} className="font-extrabold">{roleLabel}</SingleLineText>
+            <p className="text-[8px] uppercase font-bold">Expires <strong className="tabular-nums text-[11.5px]">{expiryFormatted}</strong></p>
           </div>
         </div>
       </div>
@@ -2192,15 +1846,10 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
   // FRONT 10: HOUSTON CHRISTIAN UNIVERSITY (hcu) — Royal Cobalt Split Design
   // ==========================================================================
   if (template === 'hcu') {
-    const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
-    const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
-    const displayId = rawId && /^H\d+/i.test(rawId) ? rawId.toUpperCase() : `H${deriveDigits(rawId || '01312123', 8, '013')}`;
-    const isHcu = cleanUniName.toLowerCase().includes('houston christian');
-    const { primary: hcuPrimary, secondary: hcuSecondary } = splitPrimaryAndSuffix(cleanUniName);
-    const primaryWords = hcuPrimary.split(/\s+/);
-    const line1 = isHcu ? 'Houston' : (primaryWords[0] || 'Houston');
-    const line2 = isHcu ? 'Christian' : (primaryWords.slice(1).join(' ') || '');
-    const line3 = (isHcu ? 'UNIVERSITY' : hcuSecondary).toUpperCase();
+    const displayId = rawId;
+    const { primary, secondary } = splitPrimaryAndSuffix(cleanUniName);
+    const [line1, line2] = splitHeading(primary);
+    const line3 = secondary.toUpperCase();
     const crestAcronym = getSchoolAcronym(cleanUniName, 'HCU');
     const rawStatusLower = (studentInfo.status || '').trim().toLowerCase();
     const roleLabel =
@@ -2255,8 +1904,8 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
                 Student ID
               </div>
               <SingleLineText
-                fontSize={12.5}
-                minFontSize={8.8}
+                fontSize={11}
+                minFontSize={8.2}
                 className="font-mono font-extrabold text-white tracking-wider tabular-nums leading-snug text-center"
               >
                 {displayId}
@@ -2282,16 +1931,16 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
                 )}
                 <div className="flex flex-col items-start justify-center min-w-0 flex-1">
                   <SingleLineText
-                    fontSize={line1.length > 11 ? 15 : 18}
-                    minFontSize={10}
+                    fontSize={19}
+                    minFontSize={12.5}
                     className="font-serif font-extrabold text-white tracking-tight leading-[1.06] text-left"
                   >
                     {toTitleCase(line1)}
                   </SingleLineText>
                   {line2 && (
                     <SingleLineText
-                      fontSize={line2.length > 11 ? 14 : 17}
-                      minFontSize={9.5}
+                      fontSize={12.5}
+                      minFontSize={10}
                       className="font-serif font-extrabold text-white tracking-tight leading-[1.06] text-left"
                     >
                       {toTitleCase(line2)}
@@ -2299,9 +1948,9 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
                   )}
                   {line3 && (
                     <SingleLineText
-                      fontSize={8.5}
-                      minFontSize={6.5}
-                      className="font-serif font-bold text-sky-100/95 tracking-[0.2em] uppercase leading-snug mt-0.5 text-left"
+                      fontSize={11}
+                      minFontSize={10}
+                      className="font-serif font-bold text-sky-100/95 tracking-[0.08em] uppercase leading-snug mt-0.5 text-left"
                     >
                       {line3}
                     </SingleLineText>
@@ -2310,7 +1959,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
               </div>
               {/* Husky Orange & Ice-Blue Divider + Credential Designation */}
               <div className="mt-1.5 pt-1 border-t border-white/20 flex items-center justify-between gap-1.5">
-                <span className="text-[5.4px] font-extrabold uppercase tracking-[0.16em] text-[#FDBA74] leading-none">
+                <span className="text-[7.5px] font-extrabold uppercase tracking-[0.16em] text-[#FDBA74] leading-none">
                   Student ID Card
                 </span>
                 <span className="h-[1.5px] flex-1 bg-gradient-to-r from-[#F47B20]/80 to-transparent rounded-full" />
@@ -2320,26 +1969,26 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
             {/* Middle Cardholder Name, Role/Program & Harvard-style VALID THRU */}
             <div className="px-2.5 my-auto flex flex-col justify-center min-w-0">
               <SingleLineText
-                fontSize={14}
-                minFontSize={9.5}
+                fontSize={15}
+                minFontSize={9.2}
                 className="font-serif font-extrabold text-white uppercase tracking-[0.03em] leading-snug text-left"
               >
                 {fullName.toUpperCase()}
               </SingleLineText>
               <SingleLineText
-                fontSize={8.8}
-                minFontSize={7}
+                fontSize={10.5}
+                minFontSize={7.5}
                 className="font-sans font-semibold text-sky-100/95 tracking-wide leading-snug mt-0.5 text-left"
               >
-                {studentInfo.course ? `${roleLabel} • ${studentInfo.course}` : roleLabel}
+                {studentInfo.course || roleLabel}
               </SingleLineText>
               <div className="mt-1.5 flex items-center justify-between gap-2 pt-1 border-t border-white/15">
                 <div className="flex items-center gap-1.5 flex-shrink-0">
-                  <div className="flex flex-col text-[5px] font-sans font-bold text-[#FDBA74] leading-[1.05] text-right uppercase tracking-[0.06em]">
+                  <div className="flex flex-col text-[7.5px] font-sans font-bold text-[#FDBA74] leading-[1.05] text-right uppercase tracking-[0.06em]">
                     <span>VALID</span>
                     <span>THRU</span>
                   </div>
-                  <span className="font-mono font-extrabold text-[10px] text-white tabular-nums leading-none">
+                  <span className="font-mono font-extrabold text-[11px] text-white tabular-nums leading-none">
                     {expiryFormatted}
                   </span>
                 </div>
@@ -2374,17 +2023,14 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
   // FRONT 11: NEWPORT STATE UNIVERSITY (nsu) — 4q1f151l3z.png
   // ==========================================================================
   if (template === 'nsu') {
-    const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
-    const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
     const expiryYear = exp.year;
     const startYear = expiryYear - 1;
     const academicSpan =
       studentInfo.academicYear && studentInfo.academicYear.trim()
         ? studentInfo.academicYear.replace('/', '-')
         : `${startYear}-${expiryYear}`;
-    const displayId = rawId && rawId.includes('-') ? rawId : `26-1-0${deriveDigits(rawId || '82907', 5, '82')}`;
+    const displayId = rawId;
     const { primary: nsuPrimary, secondary: nsuSecondary } = splitPrimaryAndSuffix(cleanUniName);
-    const { line1: badgeLine1, line2: badgeLine2 } = splitTwoBalancedLines(cleanUniName);
     const dobUpper = (studentInfo.dob || '9 AUGUST 2006').toUpperCase();
     const majorUpper = (studentInfo.course || 'ART + PSYCHOLOGY').toUpperCase();
 
@@ -2405,11 +2051,11 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
 
           {/* Centered & Bolded School Title */}
           <div className="flex flex-col items-center justify-center text-center leading-none z-10 min-w-0 w-full">
-            <SingleLineText fontSize={nsuPrimary.length > 18 ? 13 : 16.5} minFontSize={9} className="font-serif font-extrabold text-white uppercase tracking-[0.06em] text-center leading-tight">
+            <SingleLineText fontSize={19} minFontSize={12.5} className="font-serif font-extrabold text-white uppercase tracking-[0.06em] text-center leading-tight">
               {nsuPrimary.toUpperCase()}
             </SingleLineText>
             {nsuSecondary && (
-              <SingleLineText fontSize={9.5} minFontSize={7} className="font-serif font-bold text-white/90 uppercase tracking-[0.34em] mt-0.5 text-center leading-tight">
+              <SingleLineText fontSize={12.5} minFontSize={10} className="font-serif font-bold text-white/90 uppercase tracking-[0.34em] mt-0.5 text-center leading-tight">
                 {nsuSecondary.toUpperCase()}
               </SingleLineText>
             )}
@@ -2428,7 +2074,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
             <polygon points="35,68 92,42 150,68" fill="#1E1B4B" />
           </svg>
 
-          <div className={`relative z-10 flex-1 flex items-stretch gap-2.5 min-h-0 pr-3.5 ${isAvatarLeft ? 'flex-row' : 'flex-row-reverse'}`}>
+          <div className={`relative z-10 flex-1 min-w-0 flex items-stretch gap-2.5 min-h-0 pr-3.5 ${isAvatarLeft ? 'flex-row' : 'flex-row-reverse'}`}>
             {/* Portrait + School Footer Badge */}
             <div className="w-[90px] flex flex-col flex-shrink-0">
               <div className="w-full flex-1 bg-neutral-200 rounded-t-lg overflow-hidden border border-neutral-300 border-b-0">
@@ -2441,10 +2087,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
                 />
               </div>
               <div className="w-full h-[25px] bg-[#25134D] rounded-b-lg px-2 flex items-center justify-between gap-1 text-white flex-shrink-0">
-                <div className="font-serif text-[6px] leading-[1.08] tracking-wider uppercase font-bold text-left min-w-0 flex-1">
-                  <div className="truncate">{badgeLine1.toUpperCase()}</div>
-                  <div className="truncate">{badgeLine2.toUpperCase()}</div>
-                </div>
+                <span className="text-[10.5px] font-bold uppercase">Student</span>
                 <svg className="w-4 h-4.5 flex-shrink-0" viewBox="0 0 24 28" fill="none">
                   <path d="M12 2 L3 6 V15 C3 21 12 26 12 26 C12 26 21 21 21 15 V6 L12 2 Z" stroke="#FFFFFF" strokeWidth="1.6" fill="#160B30" />
                   <path d="M6 17 Q12 12 18 17 M6 20 Q12 15 18 20" stroke="#FFFFFF" strokeWidth="1.4" fill="none" />
@@ -2455,26 +2098,17 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
             {/* Student Details + Valid Thru + Barcode + Signature */}
             <div className="flex-1 flex flex-col justify-between min-w-0 text-left">
               <div className="min-w-0">
-                <SingleLineText fontSize={14} minFontSize={9.5} className="font-sans font-extrabold text-[#110A22] uppercase tracking-wide leading-snug text-left">
+                <SingleLineText fontSize={15} minFontSize={9.2} className="font-sans font-extrabold text-[#110A22] uppercase tracking-wide leading-snug text-left">
                   {fullName.toUpperCase()}
                 </SingleLineText>
 
-                <div className="mt-1 space-y-[2px] text-[8.5px] leading-snug font-sans min-w-0">
-                  <div className="truncate">
-                    <span className="font-extrabold text-[#2E1A60] uppercase">ID: </span>
-                    <span className="font-mono font-extrabold text-[#0F0A1C] tabular-nums">{displayId}</span>
-                  </div>
-                  <div className="truncate">
-                    <span className="font-extrabold text-[#2E1A60] uppercase">PROGRAM: </span>
-                    <span className="font-bold text-[#0F0A1C]">{majorUpper}</span>
-                  </div>
-                  <div className="truncate">
-                    <span className="font-extrabold text-[#2E1A60] uppercase">DOB: </span>
-                    <span className="font-bold text-[#0F0A1C] tabular-nums">{dobUpper}</span>
-                  </div>
-                  <div className="truncate">
-                    <span className="font-extrabold text-[#6D28D9] uppercase">VALID THRU: </span>
-                    <span className="font-mono font-black text-[#0F0A1C] tabular-nums">{expiryFormatted}</span>
+                <div className="mt-1 space-y-[3px] leading-tight text-[#20133a]">
+                  <SingleLineText fontSize={11} minFontSize={8.2} className="font-mono font-bold">ID {displayId}</SingleLineText>
+                  <SingleLineText fontSize={10} minFontSize={7.5} className="font-semibold">{majorUpper}</SingleLineText>
+                  <SingleLineText fontSize={9} minFontSize={8} className="font-semibold">DOB {dobUpper}</SingleLineText>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-[8px] font-bold text-[#542198] uppercase">Valid thru</span>
+                    <strong className="font-mono text-[11px] tabular-nums">{expiryFormatted}</strong>
                   </div>
                 </div>
               </div>
@@ -2521,14 +2155,12 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
   // FRONT 12: UNIVERSITY OF GLASGOW (glasgow) — 19650v161r.png
   // ==========================================================================
   if (template === 'glasgow') {
-    const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 30, 8);
-    const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
     const displayId = rawId || '20016842';
-    const isGlasgow = cleanUniName.toLowerCase().includes('glasgow');
+    const isGlasgow = cleanUniName.toLowerCase() === 'university of glasgow';
     const { line1: glasgowLine1, line2: glasgowLine2 } = splitTwoBalancedLines(cleanUniName);
-    const bannerTop = isGlasgow ? 'University' : toTitleCase(glasgowLine1);
-    const bannerBot = isGlasgow ? 'of Glasgow' : toTitleCase(glasgowLine2);
-    const formattedCommaName = `${toTitleCase(lastName)}, ${firstNames}`;
+    const bannerTop = isGlasgow ? 'University' : glasgowLine1;
+    const bannerBot = isGlasgow ? 'of Glasgow' : glasgowLine2;
+    const formattedCommaName = fullName.includes(' ') ? `${toTitleCase(lastName)}, ${firstNames}` : fullName;
     const programShort =
       studentInfo.status && !studentInfo.status.toLowerCase().includes('currently enrolled')
         ? studentInfo.status.slice(0, 14)
@@ -2537,7 +2169,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
     return (
       <div
         ref={forwardedRef}
-        className="id-card-container shadow-xl bg-[#FAFAFC] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-neutral-900 p-3.5"
+        className="id-card-container shadow-xl bg-[#FAFAFC] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex !flex-col justify-between text-neutral-900 p-3.5"
       >
         <div className={`flex-1 flex items-stretch justify-between gap-3 min-h-0 ${isAvatarLeft ? 'flex-row-reverse' : 'flex-row'}`}>
           {/* Left Column: Navy School Box, Bold Single-Line Name, Red ID, Tall Barcode */}
@@ -2549,11 +2181,11 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
                 background: 'linear-gradient(180deg, #1E3F7F 0%, #132A58 100%)'
               }}
             >
-              <SingleLineText fontSize={bannerTop.length > 16 ? 13 : 16.5} className="font-serif font-extrabold text-white tracking-wide leading-tight text-center">
+              <SingleLineText fontSize={19} minFontSize={12.5} className="font-serif font-extrabold text-white tracking-wide leading-tight text-center">
                 {bannerTop}
               </SingleLineText>
               {bannerBot && (
-                <SingleLineText fontSize={bannerBot.length > 16 ? 12.5 : 16} className="font-serif font-extrabold text-white tracking-wide leading-tight text-center">
+                <SingleLineText fontSize={16} minFontSize={12.5} className="font-serif font-extrabold text-white tracking-wide leading-tight text-center">
                   {bannerBot}
                 </SingleLineText>
               )}
@@ -2561,10 +2193,11 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
 
             {/* Student Name & Red Student ID */}
             <div className="pt-1.5 text-left min-w-0">
-              <SingleLineText fontSize={13.5} className="font-sans font-extrabold text-neutral-950 tracking-tight leading-tight text-left">
+              <SingleLineText fontSize={15} minFontSize={9.2} className="font-sans font-extrabold text-neutral-950 tracking-tight leading-tight text-left">
                 {formattedCommaName}
               </SingleLineText>
-              <SingleLineText fontSize={10.5} className="font-sans font-extrabold text-[#C81E1E] tabular-nums mt-1 text-left">
+              <SingleLineText fontSize={10.5} minFontSize={7.5} className="font-semibold mt-0.5 text-[#163268]">{studentInfo.course}</SingleLineText>
+              <SingleLineText fontSize={11} minFontSize={8.2} className="font-sans font-extrabold text-[#C81E1E] tabular-nums mt-1 text-left">
                 {displayId}
               </SingleLineText>
             </div>
@@ -2573,7 +2206,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
             <div className="w-full pt-1">
               <ScannableBarcode
                 value={displayId}
-                className="h-9 w-full"
+                className="h-7 w-full"
                 fill="#111827"
                 showValue={false}
               />
@@ -2588,7 +2221,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
               </span>
             </div>
 
-            <div className="w-[84px] h-[94px] bg-sky-100 border border-neutral-200 overflow-hidden shadow-2xs my-0.5">
+            <div className="w-[90px] h-[110px] bg-sky-100 border border-neutral-200 overflow-hidden shadow-2xs my-0.5">
               <img
                 src={photoUrl}
                 alt={fullName}
@@ -2600,9 +2233,9 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
 
             <div className="w-[92px] text-left font-sans text-[8px] leading-[1.24] font-bold text-neutral-900">
               <div className="font-extrabold text-neutral-950 truncate">{programShort}</div>
-              <div className="flex justify-between gap-1 tabular-nums">
+              <div className="flex justify-between items-baseline gap-1 tabular-nums">
                 <span>Expiry</span>
-                <span className="font-extrabold">{expiryFormatted}</span>
+                <span className="font-extrabold text-[11px]">{expiryFormatted}</span>
               </div>
             </div>
           </div>
@@ -2615,8 +2248,6 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
   // FRONT 13: WILLIAM PENN HIGH SCHOOL (williampenn) — 2s1o6c1p2c.png
   // ==========================================================================
   if (template === 'williampenn') {
-    const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 30, 5);
-    const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
     const yrEnd = String(exp.year).slice(-2);
     const yrStart = String(exp.year - 1).slice(-2);
     const displayId = rawId || '012-1013';
@@ -2639,7 +2270,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
             }}
           />
 
-          <div className={`relative z-10 flex-1 flex items-stretch justify-between gap-3 min-h-0 ${isAvatarLeft ? 'flex-row' : 'flex-row-reverse'}`}>
+          <div className={`relative z-10 flex-1 min-w-0 flex items-stretch justify-between gap-3 min-h-0 ${isAvatarLeft ? 'flex-row' : 'flex-row-reverse'}`}>
             {/* Double-Bordered Portrait Photo */}
             <div className="w-[90px] h-[110px] bg-white p-[2px] border border-neutral-900 shadow-xs flex-shrink-0 self-center">
               <div className="w-full h-full border border-neutral-800 overflow-hidden bg-neutral-200">
@@ -2657,8 +2288,8 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
             <div className="flex-1 flex flex-col justify-between items-center text-center py-0.5 min-w-0">
               <div className="w-full min-w-0">
                 <SingleLineText
-                  fontSize={topLine.length > 16 ? 13.5 : 16.5}
-                  minFontSize={9}
+                  fontSize={19}
+                  minFontSize={12.5}
                   className="font-serif font-black text-neutral-950 uppercase tracking-wide text-center leading-tight"
                 >
                   <span
@@ -2671,8 +2302,8 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
                 </SingleLineText>
                 {botLine && (
                   <SingleLineText
-                    fontSize={botLine.length > 16 ? 11 : 13}
-                    minFontSize={8}
+                    fontSize={12.5}
+                    minFontSize={10}
                     className="font-serif font-black text-neutral-950 uppercase tracking-wider mt-0.5 text-center leading-tight"
                   >
                     <span
@@ -2693,7 +2324,7 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
                 </span>
 
                 {/* Colonial Tricorn & Shield Mascot Vector Emblem */}
-                <svg className="w-13 h-13 drop-shadow-xs flex-shrink-0" viewBox="0 0 80 80" fill="none">
+                <svg className="w-[54px] h-[54px] drop-shadow-xs flex-shrink-0" viewBox="0 0 80 80" fill="none">
                   <path d="M16 30 L40 14 L64 30 L56 34 L24 34 Z" fill="#111827" stroke="#FFFFFF" strokeWidth="2" />
                   <circle cx="40" cy="44" r="14" fill="#F8FAFC" stroke="#111827" strokeWidth="2.2" />
                   <path d="M22 66 C26 54, 54 54, 58 66 Z" fill="#111827" stroke="#FFFFFF" strokeWidth="1.8" />
@@ -2707,8 +2338,8 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
 
               {studentInfo.course && (
                 <SingleLineText
-                  fontSize={8.2}
-                  minFontSize={6.8}
+                  fontSize={10.5}
+                  minFontSize={7.5}
                   className="font-sans font-extrabold text-white/95 uppercase tracking-wider leading-tight text-center w-full"
                 >
                   {studentInfo.course}
@@ -2730,20 +2361,20 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
               />
             </div>
             <div className="w-full mt-0.5 min-w-0">
-              <SingleLineText fontSize={13.5} minFontSize={9.5} className="font-sans font-black text-neutral-950 uppercase tracking-tight leading-snug text-left">
+              <SingleLineText fontSize={15} minFontSize={9.2} className="font-sans font-black text-neutral-950 uppercase tracking-tight leading-snug text-left">
                 {fullName.toUpperCase()}
               </SingleLineText>
             </div>
           </div>
 
           <div className="flex flex-col items-end justify-center flex-shrink-0 text-right">
-            <span className="font-mono font-extrabold text-[8.5px] text-neutral-800 leading-tight tabular-nums">
+            <span className="font-mono font-extrabold text-[10.5px] text-neutral-800 leading-tight tabular-nums">
               ID: {displayId}
             </span>
-            <span className="font-sans font-black text-[5.8px] text-[#B91C1C] uppercase tracking-[0.12em] leading-none mt-1">
+            <span className="font-sans font-black text-[7.5px] text-[#B91C1C] uppercase tracking-[0.12em] leading-none mt-1">
               VALID THRU
             </span>
-            <span className="font-mono font-black text-[10px] text-neutral-950 leading-tight tabular-nums">
+            <span className="font-mono font-black text-[11px] text-neutral-950 leading-tight tabular-nums">
               {expiryFormatted}
             </span>
           </div>
@@ -2756,12 +2387,9 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
   // FRONT 14: STANFORD UNIVERSITY (stanford) — 414l5k435x.png
   // ==========================================================================
   if (template === 'stanford') {
-    const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 1, 0);
-    const iss = parseMatchingExpiryDate(studentInfo.issueDate, undefined, studentInfo.academicYear, 15, 8);
-    const issueFormatted = `${String(iss.monthIndex + 1).padStart(2, '0')}/${String(iss.day).padStart(2, '0')}/${iss.year}`;
-    const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
+    const issueFormatted = parseMatchingExpiryDate(studentInfo.issueDate).full;
     const displayId = rawId || '05849210';
-    const formattedCommaName = `${toTitleCase(lastName)}, ${firstNames}`;
+    const formattedCommaName = fullName.includes(' ') ? `${toTitleCase(lastName)}, ${firstNames}` : fullName;
     const roleOrCourse =
       studentInfo.status && !studentInfo.status.toLowerCase().includes('currently enrolled')
         ? toTitleCase(studentInfo.status)
@@ -2772,15 +2400,13 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
     return (
       <div
         ref={forwardedRef}
-        className="id-card-container shadow-xl bg-[#FAF9F6] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex flex-col justify-between text-neutral-900 p-3.5"
+        className="id-card-container shadow-xl bg-[#FAF9F6] overflow-hidden relative rounded-xl border border-neutral-300 font-sans select-none animate-in fade-in duration-300 flex !flex-col justify-between text-neutral-900 p-3.5"
       >
         {/* Top Header Row: Left Cardinal Red Bar + Right Centered Bolded School Name */}
         <div className="flex items-center justify-between gap-3 w-full">
           <div className="w-[104px] h-[11px] bg-[#8C1515] flex-shrink-0 -ml-3.5" />
           <div className="flex-1 text-center min-w-0">
-            <SingleLineText fontSize={cleanUniName.length > 22 ? 13 : 16.5} className="font-serif font-extrabold text-[#8C1515] tracking-tight text-center">
-              {cleanUniName}
-            </SingleLineText>
+            <CardHeading fontSize={16} splitAfter={24} className="font-serif font-extrabold text-[#8C1515] tracking-tight text-center">{cleanUniName}</CardHeading>
           </div>
         </div>
 
@@ -2789,13 +2415,13 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
           {/* Student Name, ID, Role/Course, and Framed Portrait */}
           <div className="w-[128px] flex flex-col justify-between text-left flex-shrink-0">
             <div className="leading-tight min-w-0">
-              <SingleLineText fontSize={13.5} className="font-sans font-extrabold text-neutral-950 tracking-tight text-left">
+              <SingleLineText fontSize={15} minFontSize={9.2} className="font-sans font-extrabold text-neutral-950 tracking-tight text-left">
                 {formattedCommaName}
               </SingleLineText>
-              <SingleLineText fontSize={9.5} className="font-mono font-bold text-neutral-700 tabular-nums mt-0.5 text-left">
+              <SingleLineText fontSize={11} minFontSize={8.2} className="font-mono font-bold text-neutral-700 tabular-nums mt-0.5 text-left">
                 {displayId}
               </SingleLineText>
-              <SingleLineText fontSize={10} className="font-sans font-bold text-neutral-900 mt-0.5 text-left">
+              <SingleLineText fontSize={10.5} minFontSize={7.5} className="font-sans font-bold text-neutral-900 mt-0.5 text-left">
                 {roleOrCourse}
               </SingleLineText>
             </div>
@@ -2840,9 +2466,10 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
 
             {/* Valid Date Span & Barcode */}
             <div className="w-full text-left leading-tight">
-              <div className="text-[8px] font-sans font-semibold text-neutral-800">Valid:</div>
-              <div className="text-[8.5px] font-sans font-bold text-neutral-950 tabular-nums">
-                {issueFormatted} – {expiryFormatted}
+              <p className="text-[8px] font-semibold text-neutral-800">Issued {issueFormatted}</p>
+              <div className="flex items-baseline gap-2 text-[#751313]">
+                <span className="text-[8.5px] font-bold uppercase">Valid thru</span>
+                <strong className="text-[11.5px] tabular-nums">{expiryFormatted}</strong>
               </div>
               <div className="w-full pt-1">
                 <ScannableBarcode
@@ -2862,8 +2489,6 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
   // ==========================================================================
   // FRONT 9: HOBART AND WILLIAM SMITH COLLEGES (hws) — 170p6e501a.jpg
   // ==========================================================================
-  const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
-  const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
   const displayId = rawId || '10193961';
   const hwsBarcodeDigits = `022021${deriveDigits(displayId, 8, '295')}`;
   const { line1: hwsLine1, line2: hwsLine2 } = splitTwoBalancedLines(cleanUniName);
@@ -2909,16 +2534,16 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
           }}
         >
           <SingleLineText
-            fontSize={hwsBot ? 14 : 16.5}
-            minFontSize={9.5}
+            fontSize={16}
+            minFontSize={12.5}
             className="font-serif font-extrabold text-[#1D2873] uppercase tracking-[0.045em] leading-[1.12] text-center"
           >
             {hwsTop}
           </SingleLineText>
           {hwsBot && (
             <SingleLineText
-              fontSize={14}
-              minFontSize={9.2}
+              fontSize={16}
+              minFontSize={12.5}
               className="font-serif font-extrabold text-[#1D2873] uppercase tracking-[0.035em] leading-[1.12] text-center"
             >
               {hwsBot}
@@ -2937,22 +2562,22 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
         {/* Identity Details & Iconic White Barcode Plate Column */}
         <div className="flex-1 flex flex-col justify-between min-w-0 min-h-0">
           <div
-            className="text-left pl-0.5 pt-0.5 space-y-[2px] min-w-0"
+            className="text-left pl-0.5 pt-0.5 space-y-[3px] min-w-0"
             style={{
               textShadow: '0 0 6px rgba(248,251,249,0.96), 0 0 2px rgba(255,255,255,0.94)'
             }}
           >
             <SingleLineText
-              fontSize={15.5}
-              minFontSize={10}
+              fontSize={15}
+              minFontSize={9.2}
               className="font-serif font-bold text-[#0F172A] tracking-[0.01em] leading-snug text-left"
             >
               {toTitleCase(fullName)}
             </SingleLineText>
 
             <SingleLineText
-              fontSize={12.5}
-              minFontSize={9.2}
+              fontSize={11}
+              minFontSize={8.2}
               className="font-serif font-bold text-[#111827] tabular-nums leading-tight text-left"
             >
               {`ID#${displayId}`}
@@ -2960,8 +2585,8 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
 
             {studentInfo.course && (
               <SingleLineText
-                fontSize={10}
-                minFontSize={7.8}
+                fontSize={10.5}
+                minFontSize={7.5}
                 className="font-sans font-semibold text-[#1D2873] leading-snug text-left pt-[1px]"
               >
                 {studentInfo.course}
@@ -2970,10 +2595,10 @@ export const NewReferenceTemplates: React.FC<NewReferenceTemplateProps> = ({
 
             {/* Seamlessly Blended Heritage VALID THRU Lockup */}
             <div className="flex items-baseline gap-1.5 pt-[2px]">
-              <span className="font-sans font-extrabold text-[6.8px] text-[#1D2873] uppercase tracking-[0.11em] leading-none">
+              <span className="font-sans font-extrabold text-[8px] text-[#1D2873] uppercase tracking-[0.11em] leading-none">
                 VALID THRU
               </span>
-              <span className="font-serif font-bold text-[10.8px] text-[#0F172A] tabular-nums leading-none">
+              <span className="font-serif font-bold text-[11.5px] text-[#0F172A] tabular-nums leading-none">
                 {expiryFormatted}
               </span>
             </div>

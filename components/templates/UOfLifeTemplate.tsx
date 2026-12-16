@@ -1,9 +1,9 @@
 import React from 'react';
 import { StudentInfo } from '../../types';
 import { ScannableBarcode } from '../ScannableBarcode';
-import { SingleLineText } from '../SingleLineText';
+import { CardHeading, SingleLineText } from '../SingleLineText';
 import { formatCardSchoolTitle } from '../../lib/sampleData';
-import { parseMatchingExpiryDate } from './NewReferenceTemplates';
+import { cardExpiry } from '../../lib/cardDate';
 
 interface UOfLifeTemplateProps {
   studentInfo: StudentInfo;
@@ -42,7 +42,7 @@ export const UOfLifeTemplate: React.FC<UOfLifeTemplateProps> = ({
   avatarSide = 'right',
   forwardedRef,
 }) => {
-  const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
+  const isAvatarLeft = (avatarSide ?? studentInfo.avatarSide) === 'left';
   const fullName = (studentInfo.studentName || 'Alex Anderson').trim();
   const university = formatCardSchoolTitle(studentInfo.universityName, 'University of Life');
   const universityUpper = university.toUpperCase();
@@ -52,14 +52,8 @@ export const UOfLifeTemplate: React.FC<UOfLifeTemplateProps> = ({
   const roleLabel = getCleanRoleLabel(studentInfo.status, 'STUDENT');
   const photoSrc = studentInfo.photo || '/assets/avatars/male_1.webp';
 
-  const expiry = parseMatchingExpiryDate(
-    studentInfo.validUntil,
-    studentInfo.issueDate,
-    studentInfo.academicYear,
-    31,
-    7
-  );
-  const expiryFormatted = `${String(expiry.monthIndex + 1).padStart(2, '0')}/${String(expiry.day).padStart(2, '0')}/${expiry.year}`;
+  const expiry = cardExpiry(studentInfo);
+  const expiryFormatted = expiry.full;
 
   // Derive crisp academic/expiry year for the royal-blue contactless badge header
   const issueYearMatch = (studentInfo.academicYear || '').match(/20\d{2}/) || (studentInfo.issueDate || '').match(/20\d{2}/);
@@ -85,7 +79,7 @@ export const UOfLifeTemplate: React.FC<UOfLifeTemplateProps> = ({
           <span className="text-[6.8px] font-extrabold uppercase tracking-[0.18em] text-white/85">
             Smart Campus Student ID
           </span>
-          <span className="font-mono text-[7.8px] font-bold text-emerald-400 tabular-nums">
+          <span className="font-mono text-[9px] font-bold text-emerald-400 tabular-nums">
             VALID THRU {expiryFormatted}
           </span>
         </div>
@@ -98,12 +92,10 @@ export const UOfLifeTemplate: React.FC<UOfLifeTemplateProps> = ({
               <div className="flex items-center gap-1.5 mb-1">
                 <span className="bg-[#8B1E2D] w-1.5 h-3.5 rounded-[1px] flex-shrink-0" />
                 <div className="flex-1 min-w-0">
-                  <SingleLineText fontSize={9.8} minFontSize={7.2} className="font-sans font-black uppercase tracking-[0.04em] text-white leading-snug text-left">
-                    {universityUpper}
-                  </SingleLineText>
+                  <CardHeading fontSize={11} splitAfter={27} className="font-sans font-black uppercase tracking-[0.04em] text-white text-left">{universityUpper}</CardHeading>
                 </div>
               </div>
-              <div className="text-[6.8px] leading-[1.34] text-neutral-300 space-y-0.5 font-normal">
+              <div className="text-[7px] leading-[1.34] text-neutral-300 space-y-0.5 font-normal">
                 <p>1. Official student pass for campus access, library, and transit.</p>
                 <p>2. Non-transferable. Property of {university}.</p>
                 <p className="text-amber-300 font-semibold truncate">
@@ -118,7 +110,7 @@ export const UOfLifeTemplate: React.FC<UOfLifeTemplateProps> = ({
                 <span className="text-[5.5px] text-neutral-400 font-bold uppercase tracking-wider block leading-none">
                   Cardholder Signature
                 </span>
-                <SingleLineText fontSize={9.5} minFontSize={7} className="font-serif italic text-white/95 leading-snug text-left mt-0.5">
+                <SingleLineText fontSize={10} minFontSize={7} className="font-serif italic text-white/95 leading-snug text-left mt-0.5">
                   {fullName}
                 </SingleLineText>
               </div>
@@ -139,7 +131,7 @@ export const UOfLifeTemplate: React.FC<UOfLifeTemplateProps> = ({
               <ContactlessIcon className="w-5 h-5 text-emerald-400 flex-shrink-0" />
               <div className="text-left">
                 <span className="text-[7.5px] font-black uppercase text-white block leading-tight">Contactless</span>
-                <span className="text-[6px] text-neutral-400 block leading-tight">Smart Pass</span>
+                <span className="text-[7px] text-neutral-400 block leading-tight">Smart Pass</span>
               </div>
             </div>
 
@@ -199,13 +191,7 @@ export const UOfLifeTemplate: React.FC<UOfLifeTemplateProps> = ({
             </div>
           )}
           <div className="flex-1 min-w-0 text-left">
-            <SingleLineText
-              fontSize={13.5}
-              minFontSize={8.8}
-              className="font-sans font-black uppercase tracking-[0.04em] text-white leading-snug text-left"
-            >
-              {universityUpper}
-            </SingleLineText>
+            <CardHeading fontSize={16} splitAfter={21} className="font-sans font-black uppercase tracking-[0.04em] text-white text-left">{universityUpper}</CardHeading>
           </div>
         </div>
 
@@ -218,7 +204,7 @@ export const UOfLifeTemplate: React.FC<UOfLifeTemplateProps> = ({
             </span>
             <SingleLineText
               fontSize={15}
-              minFontSize={9.8}
+              minFontSize={9.2}
               className="font-sans font-black uppercase tracking-[0.01em] text-[#111827] leading-snug text-left mt-[2px]"
             >
               {fullName}
@@ -232,7 +218,7 @@ export const UOfLifeTemplate: React.FC<UOfLifeTemplateProps> = ({
             </span>
             <SingleLineText
               fontSize={10.5}
-              minFontSize={7.8}
+              minFontSize={7.5}
               className="font-sans font-bold text-[#1F2937] leading-snug text-left mt-[1.5px]"
             >
               {courseLabel}
@@ -245,8 +231,8 @@ export const UOfLifeTemplate: React.FC<UOfLifeTemplateProps> = ({
               STUDENT ID / UIMHIR
             </span>
             <SingleLineText
-              fontSize={11.8}
-              minFontSize={8.8}
+              fontSize={11}
+              minFontSize={8.2}
               className="font-mono font-black text-[#8B1E2D] tabular-nums tracking-[0.03em] leading-snug text-left mt-[1.5px]"
             >
               {studentId}

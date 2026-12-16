@@ -1,5 +1,5 @@
 
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useLayoutEffect } from 'react';
 import { StudentInfo, ToastType, IdCardTemplate } from '../types';
 import IdCard from './IdCard';
 import * as htmlToImage from 'html-to-image';
@@ -93,6 +93,33 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
   const frontCardRef = useRef<HTMLDivElement>(null);
   const backCardRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  // Invalidate the flat card when the preview changes. Scene lighting is cached separately.
+  const inserts = useRef(new Map<HTMLDivElement, { scale: number; result: Promise<HTMLCanvasElement> }>());
+
+  useLayoutEffect(() => {
+    const clear = () => inserts.current.clear();
+    const cards = [frontCardRef.current, backCardRef.current];
+    // Also invalidate on asynchronous changes such as a fallback photo or fitted text.
+    const observer = new MutationObserver(clear);
+    for (const card of cards) {
+      if (!card) continue;
+      observer.observe(card, { subtree: true, attributes: true, childList: true, characterData: true });
+      card.addEventListener('load', clear, true);
+      card.addEventListener('error', clear, true);
+    }
+    window.addEventListener('resize', clear);
+    document.fonts?.addEventListener('loadingdone', clear);
+    return () => {
+      clear();
+      observer.disconnect();
+      for (const card of cards) {
+        card?.removeEventListener('load', clear, true);
+        card?.removeEventListener('error', clear, true);
+      }
+      window.removeEventListener('resize', clear);
+      document.fonts?.removeEventListener('loadingdone', clear);
+    };
+  }, [studentInfo, template, t1Variant, avatarSide, theme]);
 
   useEffect(() => {
     if (activeTab === 'preview' && panelRef.current) {
@@ -102,12 +129,33 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
   
   // AI Mockup State
   const [referenceImage, setReferenceImage] = useState<string | null>(null);
-  const [mockupImage, setMockupImage] = useState<string | null>(null);
+  const scenePreview = useRef<HTMLImageElement>(null);
+  const requestNumber = useRef(0);
   const [isGenerating, setIsGenerating] = useState(false);
   const [mockupSide, setMockupSide] = useState<'front' | 'back'>('front');
   const [lockScene, setLockScene] = useState(false);
   const [mockupEngine, setMockupEngine] = useState<'3d_fit' | 'gemini_ai'>('3d_fit');
   const [lightingBlendLevel, setLightingBlendLevel] = useState<'subtle' | 'natural' | 'deep'>('natural');
+
+  // Keep the last result available for comparison, labelled with the settings
+  // and student it actually used, even after an edit in the other panel.
+  const settings = React.useMemo(() => ({
+    studentInfo, template, t1Variant, avatarSide, mockupSide, mockupEngine, lightingBlendLevel,
+  }), [studentInfo, template, t1Variant, avatarSide, mockupSide, mockupEngine, lightingBlendLevel]);
+  const [result, setResult] = useState<{ image: string; settings: typeof settings } | null>(null);
+  const mockupImage = result?.image;
+  const isOutdated = result && Object.keys(settings).some(key => {
+    const field = key as keyof typeof settings;
+    return result.settings[field] !== settings[field];
+  });
+  const selectScene = (url: string | null) => {
+    requestNumber.current++;
+    setIsGenerating(false);
+    setReferenceImage(url);
+    setResult(null);
+    setIsEditModalOpen(false);
+    setIsFullscreenPreviewOpen(false);
+  };
 
   // Cropper Modal State
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -163,15 +211,16 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
   const getExportFileName = (
     side?: 'front' | 'back',
     extension: 'jpg' | 'png' | 'pdf' = 'jpg',
-    isIPhoneJpg: boolean = false
+    isIPhoneJpg: boolean = false,
+    owner = studentInfo
   ): string => {
     let baseIdentifier = '';
 
     if (fileNameOption === 'id') {
-      const rawId = (studentInfo.studentId || 'STUDENT_ID').trim();
+      const rawId = (owner.studentId || 'STUDENT_ID').trim();
       baseIdentifier = rawId.replace(/[/\\?%*:|"<>]/g, '_').replace(/\s+/g, '_');
     } else {
-      const rawName = (studentInfo.studentName || 'STUDENT_NAME').trim();
+      const rawName = (owner.studentName || 'STUDENT_NAME').trim();
       baseIdentifier = rawName.replace(/[/\\?%*:|"<>]/g, '_').replace(/\s+/g, '_');
     }
 
@@ -195,14 +244,14 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
       if (!lockScene || !finalScene) {
         const randomScene = MOCKUP_SCENES[Math.floor(Math.random() * MOCKUP_SCENES.length)];
         finalScene = randomScene.url;
-        setReferenceImage(finalScene);
       }
       
-      setMockupImage(null);
-      // Brief delay to ensure state and DOM have updated with the randomized student info
-      setTimeout(() => {
-        handleGenerateMockup(finalScene!);
+      selectScene(finalScene);
+      const current = requestNumber.current;
+      const timer = window.setTimeout(() => {
+        if (requestNumber.current === current) handleGenerateMockup(finalScene!);
       }, 500);
+      return () => window.clearTimeout(timer);
     }
   }, [autoTrigger]);
 
@@ -287,6 +336,8 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
       window.getSelection()?.removeAllRanges();
 
       if (forInsert) {
+        const cached = inserts.current.get(originalCard);
+        if (cached?.scale === scaleFactor) return await cached.result;
         const images: NodeListOf<HTMLImageElement> = originalCard.querySelectorAll('img');
         await Promise.all(Array.from(images).map(async image => {
           try {
@@ -299,7 +350,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
 
       // Using html-to-image as it's more stable than html2canvas for complex text/layout
       // and avoids the "setEnd on Range" error.
-      const canvas = await htmlToImage.toCanvas(originalCard, {
+      const result = htmlToImage.toCanvas(originalCard, {
         pixelRatio: scaleFactor,
         backgroundColor: null,
         style: {
@@ -311,7 +362,10 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
         },
         // Filter out problematic external stylesheets that cause CORS errors when reading rules
         filter: (node: any) => {
-          if (forInsert && node instanceof HTMLImageElement && node.naturalWidth === 0) return false;
+          // A missing optional background is already hidden in the live preview.
+          // Cloning that broken image would also fail an otherwise valid PNG/PDF.
+          if (node instanceof HTMLImageElement && node.naturalWidth === 0 &&
+              (forInsert || (node.complete && node.style.display === 'none'))) return false;
           if (node.tagName === 'LINK' && node.getAttribute('rel') === 'stylesheet') {
             const href = node.getAttribute('href');
             if (href && (href.includes('cdnjs.cloudflare.com') || href.includes('fonts.googleapis.com'))) {
@@ -322,8 +376,12 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
         }
       });
       
-      return canvas;
+      if (forInsert && document.fonts?.status !== 'loading') {
+        inserts.current.set(originalCard, { scale: scaleFactor, result });
+      }
+      return await result;
     } catch (err) {
+      if (forInsert) inserts.current.delete(originalCard);
       console.error("html-to-image capture failed:", err);
       throw err;
     }
@@ -388,7 +446,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
   };
 
   const handleDownloadPDF = async () => {
-    const { jsPDF } = (window as any).jspdf;
+    const jsPDF = (window as any).jspdf?.jsPDF;
     if (!jsPDF) {
       showToast('jsPDF library not loaded.', 'error');
       return;
@@ -456,7 +514,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
         return;
       }
 
-      const fileName = getExportFileName(undefined, format === 'camera_jpg' ? 'jpg' : 'png', format === 'camera_jpg');
+      const fileName = getExportFileName(undefined, format === 'camera_jpg' ? 'jpg' : 'png', format === 'camera_jpg', result?.settings.studentInfo);
 
       let downloadUrl: string;
       if (format === 'camera_jpg') {
@@ -478,7 +536,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
     if (!mockupImage) return;
     try {
       showToast(writeExif ? "Preparing camera photo download..." : "Preparing standard photo download...", "info");
-      const fileName = getExportFileName(undefined, 'jpg', true);
+      const fileName = getExportFileName(undefined, 'jpg', true, result?.settings.studentInfo);
 
       const jpegUrl = await imageUrlToCameraJpeg(mockupImage, 0.95, writeExif);
 
@@ -520,7 +578,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
         downloadUrl = canvasToCameraPng(canvas, writeExif);
       }
 
-      const fileName = getExportFileName(undefined, ext, isJpegSource);
+      const fileName = getExportFileName(undefined, ext, isJpegSource, result?.settings.studentInfo);
       triggerDataUrlDownload(downloadUrl, fileName);
       showToast(writeExif ? "Full image downloaded!" : "Full image downloaded (EXIF OFF)!", "success");
     } catch (err) {
@@ -534,16 +592,14 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
     if (file) {
       const reader = new FileReader();
       reader.onload = (event) => {
-        setReferenceImage(event.target?.result as string);
-        setMockupImage(null);
+        selectScene(event.target?.result as string);
       };
       reader.readAsDataURL(file);
     }
   };
 
   const handleUseDefaultMockup = (url: string) => {
-    setReferenceImage(url);
-    setMockupImage(null);
+    selectScene(url);
     showToast("Default scene selected!", "success");
   };
 
@@ -665,6 +721,14 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
     return { base64: cleanBase64, mimeType: resolvedMime };
   };
 
+  const loadScene = (url: string) => {
+    const image = scenePreview.current;
+    if (image?.complete && image.naturalWidth && image.getAttribute('src') === url) {
+      return Promise.resolve(image);
+    }
+    return loadImage(url);
+  };
+
   const handleGenerateMockup = async (overrideReference?: string) => {
     let activeReference = overrideReference || referenceImage;
     if (!activeReference) {
@@ -675,6 +739,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
     // Resolve any default scene URL to its local mirror for fast, CORS-free loading
     activeReference = resolveLocalSceneUrl(activeReference);
 
+    const request = ++requestNumber.current;
     setIsGenerating(true);
     try {
       showToast(`Capturing ${mockupSide} of ID card...`, "info");
@@ -682,8 +747,9 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
       // The scene can load while the editor captures the current design.
       const [cardCanvas, scene] = await Promise.all([
         captureCard(refToCapture, 2.5, mockupEngine === '3d_fit'),
-        mockupEngine === '3d_fit' ? loadImage(activeReference) : null,
+        mockupEngine === '3d_fit' ? loadScene(activeReference) : null,
       ]);
+      if (requestNumber.current !== request) return;
       if (!cardCanvas || cardCanvas.width === 0 || cardCanvas.height === 0) {
          throw new Error("Failed to capture ID card image. Please ensure the card is visible.");
       }
@@ -695,7 +761,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
       if (scene) {
         showToast("Fitting & matching scene lighting...", "info");
         const compositeUrl = compositeCalibratedMockup(scene, cardCanvas, activeReference, blendStrength);
-        setMockupImage(compositeUrl);
+        setResult({ image: compositeUrl, settings });
         showToast("Mockup ready with scene lighting matched.", "success");
         setIsEditModalOpen(true);
         return;
@@ -740,23 +806,26 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
         console.warn("Gemini server request error, using 3D Holder Fit fallback:", geminiPrepErr);
       }
 
+      if (requestNumber.current !== request) return;
       if (generatedImageUrl) {
-        setMockupImage(generatedImageUrl);
+        setResult({ image: generatedImageUrl, settings });
         showToast("Mockup generated with Gemini AI!", "success");
         setIsEditModalOpen(true);
       } else {
         // Automatic fallback to Calibrated 3D Holder Fit when Gemini API quota/error occurs
-        const sceneImg = await loadImage(activeReference);
+        const sceneImg = await loadScene(activeReference);
+        if (requestNumber.current !== request) return;
         const compositeUrl = compositeCalibratedMockup(sceneImg, cardCanvas, activeReference, blendStrength);
-        setMockupImage(compositeUrl);
+        setResult({ image: compositeUrl, settings });
         showToast("Rendered with Calibrated 3D Holder Fit & Lighting Blend!", "success");
         setIsEditModalOpen(true);
       }
     } catch (error: any) {
+      if (requestNumber.current !== request) return;
       console.error("Mockup Generation Error:", error);
       showToast(error?.message || "An unexpected error occurred during generation.", "error");
     } finally {
-      setIsGenerating(false);
+      if (requestNumber.current === request) setIsGenerating(false);
     }
   };
 
@@ -803,7 +872,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
       )}
 
       {/* One-Click Avatar Side Switcher */}
-      {(template === 'ind1' || template === 'ind2' || template === 'tem1' || template === 'tem2' || template === 'tem3' || template === 'tem4' || template === 'tem5' || template === 'tem6' || template === 'tem7' || template === 'tem8' || template === 'shepherd' || template === 'utas' || template === 'eastbridge' || template === 'durham' || template === 'brunel' || template === 'hws' || template === 'hcu' || template === 'nsu' || template === 'glasgow' || template === 'williampenn' || template === 'stanford' || template === 'byu' || template === 'modern' || template === 't1' || template === 't2' || template === 't3' || template === 'm1' || template === 'm2' || template === 'm3' || template === 'm4' || template === 'm5' || template === 'm6' || template === 'm7' || template === 'nthu' || template === 'ntu' || template === 'nccu' || template === 'nus') && (
+      {onToggleAvatarSide && (
         <div className={`mb-5 p-1.5 px-3 rounded-full border flex items-center gap-3 shadow-xs transition-all animate-in fade-in duration-200 ${
           isDark ? 'bg-zinc-900/90 border-zinc-800' : 'bg-white/90 border-neutral-300 backdrop-blur-sm'
         }`}>
@@ -836,7 +905,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
         </div>
 
         {/* Scannable Code Status Pill */}
-        <div className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+        <div className={`flex max-w-full items-center gap-2 px-3.5 py-1.5 rounded-2xl text-xs font-medium border transition-colors [overflow-wrap:anywhere] ${
           isDark 
             ? 'bg-zinc-900/90 border-zinc-800 text-zinc-300' 
             : 'bg-white border-gray-200 text-gray-700 shadow-xs'
@@ -858,8 +927,8 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
 
       {/* Save Filename & EXIF Writing Settings */}
       <div className={`mt-8 w-full max-w-xl p-3.5 rounded-xl border flex flex-col gap-3 transition-colors duration-300 ${isDark ? 'bg-zinc-900/90 border-zinc-800' : 'bg-white border-gray-300 shadow-xs'}`}>
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 shrink-0">
             <svg className={`w-4 h-4 ${isDark ? 'text-purple-400' : 'text-purple-600'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
             </svg>
@@ -868,11 +937,12 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
             </span>
           </div>
 
-          <div className="flex bg-gray-100 dark:bg-zinc-800/80 p-1 rounded-lg border border-gray-200 dark:border-zinc-700 w-full sm:w-auto">
+          <div className={`grid grid-cols-2 grow basis-[300px] min-w-0 p-1 rounded-lg border [overflow-wrap:anywhere] ${isDark ? 'bg-zinc-800/80 border-zinc-700' : 'bg-gray-100 border-gray-200'}`}>
             <button
               type="button"
               onClick={() => setFileNameOption('id')}
-              className={`flex-1 sm:flex-none px-3 py-1.5 rounded-md text-xs font-bold transition-all ${
+              aria-pressed={fileNameOption === 'id'}
+              className={`min-w-0 px-2 py-1.5 rounded-md text-xs font-bold transition-all ${
                 fileNameOption === 'id'
                   ? 'bg-purple-600 text-white shadow-xs'
                   : isDark ? 'text-zinc-400 hover:text-white' : 'text-gray-600 hover:text-gray-900'
@@ -883,7 +953,8 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
             <button
               type="button"
               onClick={() => setFileNameOption('name')}
-              className={`flex-1 sm:flex-none px-3 py-1.5 rounded-md text-xs font-bold transition-all ${
+              aria-pressed={fileNameOption === 'name'}
+              className={`min-w-0 px-2 py-1.5 rounded-md text-xs font-bold transition-all ${
                 fileNameOption === 'name'
                   ? 'bg-purple-600 text-white shadow-xs'
                   : isDark ? 'text-zinc-400 hover:text-white' : 'text-gray-600 hover:text-gray-900'
@@ -994,7 +1065,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                 />
                 {referenceImage ? (
-                    <img src={referenceImage} alt="Reference" className="max-h-32 mx-auto rounded shadow-sm" />
+                    <img ref={scenePreview} src={referenceImage} alt="Reference" className="max-h-32 mx-auto rounded shadow-sm" />
                 ) : (
                     <div className="text-gray-400">
                         <p className={`text-sm font-medium transition-colors duration-300 ${isDark ? 'text-zinc-400' : 'text-gray-600'}`}>Click to upload Scene Photo</p>
@@ -1006,14 +1077,22 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
             <div className={`flex flex-col gap-2 border-t border-b py-3 transition-colors duration-300 ${isDark ? 'border-zinc-800' : 'border-gray-100'}`}>
                  <p className={`text-xs font-medium transition-colors duration-300 ${isDark ? 'text-zinc-500' : 'text-gray-500'}`}>Or select a default scene:</p>
                  <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
-                     {MOCKUP_SCENES.map((scene, idx) => (
+                     {MOCKUP_SCENES.map((scene) => (
                          <button 
-                            key={idx}
+                            key={scene.url}
+                            aria-pressed={referenceImage === scene.url}
                             onClick={() => handleUseDefaultMockup(scene.url)}
                             className={`flex flex-col items-center gap-1 group cursor-pointer p-1 rounded-md border transition-all flex-shrink-0 ${referenceImage === scene.url ? 'border-purple-600 ring-2 ring-purple-50' : isDark ? 'border-zinc-700 hover:border-purple-300' : 'border-gray-200 hover:border-purple-300'}`}
                          >
                              <img 
-                                src={scene.url} 
+                                src={scene.url.replace('/mockups/', '/mockup-thumbnails/').replace(/\.[^.]+$/, '.webp')}
+                                loading="lazy"
+                                decoding="async"
+                                width={64}
+                                height={48}
+                                onError={e => {
+                                  if (e.currentTarget.getAttribute('src') !== scene.url) e.currentTarget.src = scene.url;
+                                }}
                                 alt={scene.label} 
                                 className="w-16 h-12 object-cover rounded shadow-sm opacity-80 group-hover:opacity-100" 
                                 referrerPolicy="no-referrer"
@@ -1117,7 +1196,13 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
 
         {mockupImage && (
             <div className="mt-6 animate-in fade-in zoom-in duration-300 w-full">
-                <p className={`text-xs font-bold mb-2 uppercase tracking-wide text-center transition-colors duration-300 ${isDark ? 'text-zinc-500' : 'text-gray-500'}`}>Latest Result</p>
+                <p className={`text-xs font-bold mb-2 uppercase tracking-wide text-center transition-colors duration-300 ${isDark ? 'text-zinc-500' : 'text-gray-500'}`}>{isOutdated ? 'Previous result' : 'Latest result'} · {result?.settings.mockupSide}</p>
+                {isOutdated && (
+                  <div role="status" className={`mb-3 flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-xs ${isDark ? 'bg-amber-950/30 border-amber-700/50 text-amber-200' : 'bg-amber-50 border-amber-200 text-amber-900'}`}>
+                    <span>The card or settings changed. This image shows the earlier version.</span>
+                    <button type="button" className="font-bold underline underline-offset-2 disabled:opacity-50" onClick={() => handleGenerateMockup()} disabled={isGenerating}>Update</button>
+                  </div>
+                )}
                 <div className="flex gap-2 mb-3">
                     <button 
                         onClick={handleDownloadMockupDirect}
@@ -1152,7 +1237,7 @@ const PreviewPanel: React.FC<PreviewPanelProps> = ({
                 <div className={`p-4 border-b flex justify-between items-center transition-colors duration-300 ${isDark ? 'bg-zinc-950 border-zinc-800' : 'bg-gray-50'}`}>
                     <div>
                         <h3 className={`font-bold text-lg transition-colors duration-300 ${isDark ? 'text-white' : 'text-gray-800'}`}>Preview & Frame Image</h3>
-                        <p className={`text-xs transition-colors duration-300 ${isDark ? 'text-zinc-400' : 'text-gray-500'}`}>Drag handles to frame. Select filename option & format below.</p>
+                        <p className={`text-xs transition-colors duration-300 ${isDark ? 'text-zinc-400' : 'text-gray-500'}`}>{isOutdated ? 'This is an earlier version. Update the mockup to see your latest changes.' : 'Drag the handles to frame the image, then choose a format below.'}</p>
                     </div>
                     <button 
                         onClick={() => setIsEditModalOpen(false)} 

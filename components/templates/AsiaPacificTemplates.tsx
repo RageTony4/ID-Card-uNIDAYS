@@ -1,8 +1,8 @@
 import React from 'react';
 import { StudentInfo, IdCardTemplate } from '../../types';
 import { ScannableBarcode } from '../ScannableBarcode';
-import { SingleLineText } from '../SingleLineText';
-import { parseMatchingExpiryDate } from './NewReferenceTemplates';
+import { CardHeading, SingleLineText } from '../SingleLineText';
+import { cardExpiry } from '../../lib/cardDate';
 import { formatCardSchoolTitle } from '../../lib/sampleData';
 
 interface AsiaPacificTemplateProps {
@@ -309,7 +309,7 @@ export const AsiaPacificTemplates: React.FC<AsiaPacificTemplateProps> = ({
   avatarSide = 'right',
   forwardedRef
 }) => {
-  const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
+  const isAvatarLeft = (avatarSide ?? studentInfo.avatarSide) === 'left';
   const cleanUniName = formatCardSchoolTitle(studentInfo.universityName, 'National University');
   const fullName = (studentInfo.studentName || 'ALEXANDER CHEN').trim();
   const displayId = (studentInfo.studentId || 'U2435017K').trim();
@@ -317,9 +317,8 @@ export const AsiaPacificTemplates: React.FC<AsiaPacificTemplateProps> = ({
   const photoUrl = studentInfo.photo || '/assets/avatars/male_1.webp';
   const courseLabel = (studentInfo.course || 'Department of Electrical Engineering').trim();
 
-  const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 30, 7);
-  const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
-  const expiryMonthYear = `${String(exp.monthIndex + 1).padStart(2, '0')}/${exp.year}`;
+  const exp = cardExpiry(studentInfo);
+  const expiryFormatted = template === 'nus' ? exp.monthYear : exp.full;
   const rawAcademicYear = (studentInfo.academicYear || `${exp.year - 1}/${exp.year}`).trim();
   const yearMatches = rawAcademicYear.match(/\d{4}/g);
   const termRange =
@@ -374,9 +373,7 @@ export const AsiaPacificTemplates: React.FC<AsiaPacificTemplateProps> = ({
                 ) : (
                   <NthuWingedCrestSvg className="w-7 h-4 flex-shrink-0" />
                 )}
-                <SingleLineText fontSize={10.5} minFontSize={7.8} className="font-serif italic font-bold text-[#3B1858] leading-snug text-left">
-                  {cleanUniName}
-                </SingleLineText>
+                <CardHeading fontSize={11} splitAfter={27} className="font-serif italic font-bold text-[#3B1858] text-left">{cleanUniName}</CardHeading>
               </div>
               <div className="flex items-baseline gap-1 flex-shrink-0">
                 <span className="text-[6.2px] font-extrabold uppercase tracking-[0.1em] text-[#5B2C82]">VALID THRU</span>
@@ -454,13 +451,7 @@ export const AsiaPacificTemplates: React.FC<AsiaPacificTemplateProps> = ({
               <NthuWingedCrestSvg className="w-11 h-7 flex-shrink-0" />
             )}
             <div className="flex-1 min-w-0">
-              <SingleLineText
-                fontSize={17.5}
-                minFontSize={11}
-                className="font-serif italic font-bold text-[#1C1726] tracking-[0.01em] leading-snug text-left"
-              >
-                {cleanUniName}
-              </SingleLineText>
+              <CardHeading fontSize={18} splitAfter={27} className="font-serif italic font-bold text-[#1C1726] tracking-[0.01em] text-left">{cleanUniName}</CardHeading>
             </div>
           </div>
 
@@ -468,33 +459,10 @@ export const AsiaPacificTemplates: React.FC<AsiaPacificTemplateProps> = ({
           <div className={`flex-1 flex items-stretch justify-between gap-2.5 pt-2 min-h-0 ${isAvatarLeft ? 'flex-row-reverse' : 'flex-row'}`}>
             {/* Details + Wide Bottom Barcode Column */}
             <div className="flex-1 min-w-0 flex flex-col justify-between text-left">
-              {/* Name & Student ID Row */}
-              <div className="flex items-start justify-between gap-2 min-w-0">
-                <div className="flex-1 min-w-0">
-                  <span className="block text-[6.8px] font-bold uppercase tracking-[0.08em] text-[#4C3864] leading-none">
-                    Name
-                  </span>
-                  <SingleLineText
-                    fontSize={15}
-                    minFontSize={10}
-                    className="font-sans font-black text-[#120F18] leading-snug text-left mt-0.5"
-                  >
-                    {fullName}
-                  </SingleLineText>
-                </div>
-                <div className="flex-shrink-0 text-right max-w-[96px]">
-                  <span className="block text-[6.8px] font-bold uppercase tracking-[0.08em] text-[#4C3864] leading-none">
-                    Student ID
-                  </span>
-                  <SingleLineText
-                    fontSize={11.5}
-                    minFontSize={8.5}
-                    className="font-mono font-extrabold text-[#120F18] tabular-nums leading-snug text-right mt-0.5"
-                  >
-                    {displayId}
-                  </SingleLineText>
-                </div>
-              </div>
+            <div className="min-w-0">
+              <span className="block text-[7.5px] font-bold uppercase tracking-wide text-[#4C3864] leading-none">Name</span>
+              <SingleLineText fontSize={16} minFontSize={9.2} className="font-black text-[#120F18] leading-tight mt-0.5">{fullName}</SingleLineText>
+            </div>
 
               {/* Department / Institute */}
               <div className="min-w-0">
@@ -502,8 +470,8 @@ export const AsiaPacificTemplates: React.FC<AsiaPacificTemplateProps> = ({
                   Institute / Department
                 </span>
                 <SingleLineText
-                  fontSize={10.8}
-                  minFontSize={8}
+                  fontSize={10.5}
+                  minFontSize={7.5}
                   className="font-sans font-bold text-[#1A1622] leading-snug text-left mt-0.5"
                 >
                   {courseLabel}
@@ -529,11 +497,11 @@ export const AsiaPacificTemplates: React.FC<AsiaPacificTemplateProps> = ({
                   showValue={false}
                 />
                 <SingleLineText
-                  fontSize={9.5}
-                  minFontSize={7.8}
+                  fontSize={11}
+                minFontSize={8.2}
                   className="font-mono font-extrabold tracking-[0.14em] text-[#1A1622] tabular-nums leading-snug text-center mt-0.5"
                 >
-                  {displayId}
+                  ID {displayId}
                 </SingleLineText>
               </div>
             </div>
@@ -554,9 +522,6 @@ export const AsiaPacificTemplates: React.FC<AsiaPacificTemplateProps> = ({
               <div className="w-full text-center pt-1">
                 <span className="block text-[10.5px] font-serif font-black tracking-[0.12em] text-[#3B1858] leading-snug">
                   STUDENT
-                </span>
-                <span className="block text-[7px] font-semibold tracking-[0.04em] text-[#4C3864] leading-snug">
-                  Student ID Card
                 </span>
               </div>
             </div>
@@ -597,9 +562,7 @@ export const AsiaPacificTemplates: React.FC<AsiaPacificTemplateProps> = ({
                 ) : (
                   <NtuHeraldicShieldSvg className="w-5 h-6 flex-shrink-0" />
                 )}
-                <SingleLineText fontSize={10.5} minFontSize={7.8} className="font-sans font-extrabold uppercase tracking-wide text-[#182442] leading-snug text-left">
-                  {cleanUniName}
-                </SingleLineText>
+                <CardHeading fontSize={11} splitAfter={27} className="font-sans font-extrabold uppercase tracking-wide text-[#182442] text-left">{cleanUniName}</CardHeading>
               </div>
               <div className="flex items-baseline gap-1 flex-shrink-0">
                 <span className="text-[6.2px] font-extrabold uppercase tracking-[0.1em] text-[#C22737]">VALID THRU</span>
@@ -677,16 +640,16 @@ export const AsiaPacificTemplates: React.FC<AsiaPacificTemplateProps> = ({
               )}
               <div className={`flex-1 min-w-0 ${showPortraitOnLeft ? 'text-left' : 'text-right'}`}>
                 <SingleLineText
-                  fontSize={uniLine2 ? 12.5 : 14.5}
-                  minFontSize={8.5}
+                  fontSize={17}
+                  minFontSize={10}
                   className={`font-sans font-extrabold uppercase tracking-[0.04em] text-[#1D294D] leading-tight ${showPortraitOnLeft ? 'text-left' : 'text-right'}`}
                 >
                   {uniLine1}
                 </SingleLineText>
                 {uniLine2 && (
                   <SingleLineText
-                    fontSize={12.5}
-                    minFontSize={8.5}
+                    fontSize={17}
+                    minFontSize={10}
                     className={`font-sans font-extrabold uppercase tracking-[0.04em] text-[#1D294D] leading-tight ${showPortraitOnLeft ? 'text-left' : 'text-right'}`}
                   >
                     {uniLine2}
@@ -732,15 +695,15 @@ export const AsiaPacificTemplates: React.FC<AsiaPacificTemplateProps> = ({
             <div className={`flex-1 min-w-0 h-[102px] flex flex-col justify-between py-0.5 ${showPortraitOnLeft ? 'text-left' : 'text-right'}`}>
               <div>
                 <SingleLineText
-                  fontSize={13.5}
-                  minFontSize={9.5}
+                  fontSize={11}
+                  minFontSize={8.2}
                   className={`font-mono font-black text-[#1D294D] tracking-[0.03em] tabular-nums leading-snug ${showPortraitOnLeft ? 'text-left' : 'text-right'}`}
                 >
                   {displayId}
                 </SingleLineText>
                 <SingleLineText
                   fontSize={15}
-                  minFontSize={10}
+                  minFontSize={9.2}
                   className={`font-sans font-black text-[#0F172A] leading-snug mt-0.5 ${showPortraitOnLeft ? 'text-left' : 'text-right'}`}
                 >
                   {fullName}
@@ -752,8 +715,8 @@ export const AsiaPacificTemplates: React.FC<AsiaPacificTemplateProps> = ({
                   Programme
                 </span>
                 <SingleLineText
-                  fontSize={10.2}
-                  minFontSize={7.8}
+                  fontSize={10.5}
+                  minFontSize={7.5}
                   className={`font-sans font-bold text-[#273659] leading-snug mt-0.5 ${showPortraitOnLeft ? 'text-left' : 'text-right'}`}
                 >
                   {courseLabel}
@@ -762,7 +725,7 @@ export const AsiaPacificTemplates: React.FC<AsiaPacificTemplateProps> = ({
 
               {/* Seamless Native Crimson/Navy VALID THRU Lockup */}
               <div className={`flex items-baseline gap-1.5 ${showPortraitOnLeft ? 'justify-start' : 'justify-end'}`}>
-                <span className="text-[6.8px] font-extrabold uppercase tracking-[0.12em] text-[#C22737]">
+                <span className="text-[7.5px] font-extrabold uppercase tracking-[0.12em] text-[#C22737]">
                   VALID THRU
                 </span>
                 <span className="font-mono text-[10.8px] font-black text-[#1D294D] tabular-nums leading-snug">
@@ -804,9 +767,7 @@ export const AsiaPacificTemplates: React.FC<AsiaPacificTemplateProps> = ({
                 ) : (
                   <NccuPlumEmblemSvg className="w-5 h-5 flex-shrink-0" />
                 )}
-                <SingleLineText fontSize={10.5} minFontSize={7.8} className="font-serif font-bold text-[#1D3517] leading-snug text-left">
-                  {cleanUniName}
-                </SingleLineText>
+                <CardHeading fontSize={11} splitAfter={27} className="font-serif font-bold text-[#1D3517] text-left">{cleanUniName}</CardHeading>
               </div>
               <div className="flex items-baseline gap-1 flex-shrink-0">
                 <span className="text-[6.2px] font-extrabold uppercase tracking-[0.1em] text-[#356318]">VALID THRU</span>
@@ -897,13 +858,7 @@ export const AsiaPacificTemplates: React.FC<AsiaPacificTemplateProps> = ({
                 <NccuPlumEmblemSvg className="w-8 h-8 flex-shrink-0 drop-shadow-2xs" />
               )}
               <div className="flex-1 min-w-0">
-                <SingleLineText
-                  fontSize={16.5}
-                  minFontSize={10.5}
-                  className="font-serif font-black text-[#182914] tracking-[0.01em] leading-snug text-left"
-                >
-                  {cleanUniName}
-                </SingleLineText>
+                <CardHeading fontSize={16} splitAfter={23} className="font-serif font-black text-[#182914] tracking-[0.01em] text-left">{cleanUniName}</CardHeading>
               </div>
             </div>
             <span className="text-[11px] font-serif font-black uppercase tracking-[0.14em] text-[#1D3516] flex-shrink-0">
@@ -937,8 +892,8 @@ export const AsiaPacificTemplates: React.FC<AsiaPacificTemplateProps> = ({
                   ID
                 </span>
                 <SingleLineText
-                  fontSize={12.5}
-                  minFontSize={9}
+                  fontSize={11}
+                  minFontSize={8.2}
                   className="font-mono font-black text-[#0B1709] tabular-nums leading-snug text-left"
                 >
                   {displayId}
@@ -949,18 +904,18 @@ export const AsiaPacificTemplates: React.FC<AsiaPacificTemplateProps> = ({
                   DEPT
                 </span>
                 <SingleLineText
-                  fontSize={10}
-                  minFontSize={7.8}
+                  fontSize={10.5}
+                  minFontSize={7.5}
                   className="font-sans font-bold text-[#10240C] leading-snug text-left"
                 >
                   {courseLabel}
                 </SingleLineText>
               </div>
               <div className="flex items-baseline gap-1.5 min-w-0">
-                <span className="text-[6.8px] font-extrabold uppercase tracking-[0.1em] text-[#1A3412] flex-shrink-0">
+                <span className="text-[8px] font-extrabold uppercase tracking-[0.1em] text-[#1A3412] flex-shrink-0">
                   VALID THRU
                 </span>
-                <span className="font-mono text-[10px] font-black text-[#0B1709] tabular-nums leading-snug">
+                <span className="font-mono text-[11px] font-black text-[#0B1709] tabular-nums leading-snug">
                   {expiryFormatted}
                 </span>
               </div>
@@ -968,13 +923,9 @@ export const AsiaPacificTemplates: React.FC<AsiaPacificTemplateProps> = ({
 
             {/* Right Bold Nameplate + Crisp Scannable Barcode Directly Below Portrait */}
             <div className="w-[106px] flex-shrink-0 flex flex-col items-stretch">
-              <SingleLineText
-                fontSize={12.5}
-                minFontSize={9}
-                className="font-sans font-black text-[#0B1709] leading-snug text-center mb-0.5"
-              >
+              <CardHeading fontSize={15} splitAfter={16} className="font-sans font-black text-[#0B1709] text-center mb-0.5">
                 {fullName}
-              </SingleLineText>
+              </CardHeading>
               <ScannableBarcode
                 value={barcodeValue}
                 className="h-[22px] w-full"
@@ -1017,9 +968,7 @@ export const AsiaPacificTemplates: React.FC<AsiaPacificTemplateProps> = ({
               ) : (
                 <NusHeraldicCrestSvg className="w-5 h-6 flex-shrink-0" />
               )}
-              <SingleLineText fontSize={10.5} minFontSize={7.8} className="font-sans font-extrabold text-[#0C2340] leading-snug text-left">
-                {cleanUniName}
-              </SingleLineText>
+              <CardHeading fontSize={11} splitAfter={27} className="font-sans font-extrabold text-[#0C2340] text-left">{cleanUniName}</CardHeading>
             </div>
             <div className="flex items-baseline gap-1 flex-shrink-0">
               <span className="text-[6.2px] font-extrabold uppercase tracking-[0.1em] text-[#C94A0F]">VALID THRU</span>
@@ -1077,12 +1026,7 @@ export const AsiaPacificTemplates: React.FC<AsiaPacificTemplateProps> = ({
           background: 'linear-gradient(135deg, #C74308 0%, #D4500F 65%, #BA3D07 100%)',
         }}
       >
-        <span className="text-[13.5px] font-normal tracking-[0.02em] text-white/95 flex-shrink-0">
-          Student Card
-        </span>
-
-        {/* Right Crest + Bold White Acronym & Full University Name */}
-        <div className="flex items-center gap-2 min-w-0 max-w-[200px]">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
           {studentInfo.logo ? (
             <img
               src={studentInfo.logo}
@@ -1094,51 +1038,20 @@ export const AsiaPacificTemplates: React.FC<AsiaPacificTemplateProps> = ({
             <NusHeraldicCrestSvg className="w-8 h-9 flex-shrink-0 drop-shadow-xs" />
           )}
           <div className="flex-1 min-w-0 text-left">
-            <div className="font-sans font-black text-[18px] text-white leading-none tracking-[0.02em]">
-              {nusAcronym}
-            </div>
-            <SingleLineText
-              fontSize={8.5}
-              minFontSize={6.8}
-              className="font-sans font-medium text-white/95 leading-snug text-left mt-0.5"
-            >
-              {cleanUniName}
-            </SingleLineText>
+              <CardHeading fontSize={16} className="font-extrabold text-white" splitAfter={22}>{cleanUniName}</CardHeading>
           </div>
         </div>
+          <span className="text-[11px] font-bold text-white uppercase tracking-widest border-l border-white/60 pl-3">Student</span>
       </div>
 
       {/* Ultra-Clean Crisp White Body */}
       <div className={`flex-1 flex items-stretch justify-between gap-3 px-4 py-3 min-h-0 ${isAvatarLeft ? 'flex-row-reverse' : 'flex-row'}`}>
         {/* Left/Main Structured Modernist Details Column */}
         <div className="flex-1 min-w-0 flex flex-col justify-between text-left">
-          {/* Top Split Row: Name + Bold Student ID */}
-          <div className="flex items-start justify-between gap-2.5 min-w-0">
-            <div className="flex-1 min-w-0">
-              <span className="block text-[7.5px] font-bold text-[#334155] leading-none">
-                Name
-              </span>
-              <SingleLineText
-                fontSize={15}
-                minFontSize={10}
-                className="font-sans font-black uppercase text-[#1E293B] tracking-[0.01em] leading-snug text-left mt-0.5"
-              >
-                {fullName}
-              </SingleLineText>
+            <div className="min-w-0">
+              <SingleLineText fontSize={16} minFontSize={9.2} className="font-black text-[#1e293b] uppercase leading-tight">{fullName}</SingleLineText>
+              <SingleLineText fontSize={11} minFontSize={8.2} className="font-mono font-bold text-[#0f172a] leading-snug mt-0.5">ID {displayId}</SingleLineText>
             </div>
-            <div className="flex-shrink-0 text-right max-w-[96px]">
-              <span className="block text-[7.5px] font-bold text-[#0F172A] leading-none">
-                Student ID:
-              </span>
-              <SingleLineText
-                fontSize={13}
-                minFontSize={9.2}
-                className="font-mono font-black text-[#0F172A] tabular-nums leading-snug text-right mt-0.5"
-              >
-                {displayId}
-              </SingleLineText>
-            </div>
-          </div>
 
           {/* Admit Term & Seamless Valid Thru */}
           <div className="flex items-end justify-between gap-2 min-w-0">
@@ -1155,11 +1068,11 @@ export const AsiaPacificTemplates: React.FC<AsiaPacificTemplateProps> = ({
               </SingleLineText>
             </div>
             <div className="flex-shrink-0 text-right">
-              <span className="block text-[6.8px] font-extrabold uppercase tracking-[0.1em] text-[#C94A0F] leading-none">
+              <span className="block text-[8px] font-extrabold uppercase tracking-[0.1em] text-[#C94A0F] leading-none">
                 Valid Thru
               </span>
               <span className="block font-mono text-[10.8px] font-black text-[#0F172A] tabular-nums leading-snug mt-0.5">
-                {expiryMonthYear}
+                {expiryFormatted}
               </span>
             </div>
           </div>
@@ -1171,8 +1084,8 @@ export const AsiaPacificTemplates: React.FC<AsiaPacificTemplateProps> = ({
                 Program:
               </span>
               <SingleLineText
-                fontSize={11}
-                minFontSize={8.2}
+                fontSize={10.5}
+                minFontSize={7.5}
                 className="font-sans font-extrabold text-[#0F172A] leading-snug text-left"
               >
                 {courseLabel}

@@ -2,8 +2,8 @@ import React from 'react';
 import { StudentInfo, IdCardTemplate } from '../../types';
 import { ScannableBarcode } from '../ScannableBarcode';
 import { ScannableQRCode } from '../ScannableQRCode';
-import { SingleLineText } from '../SingleLineText';
-import { parseMatchingExpiryDate } from './NewReferenceTemplates';
+import { CardHeading, SingleLineText } from '../SingleLineText';
+import { cardExpiry } from '../../lib/cardDate';
 import { formatCardSchoolTitle } from '../../lib/sampleData';
 
 interface GSeriesTemplateProps {
@@ -37,7 +37,7 @@ const HarvardValidThruBadge: React.FC<{
   dateFontClass = 'font-sans'
 }) => (
   <div className="flex items-center gap-1.5 flex-shrink-0">
-    <div className={`flex flex-col text-[5.5px] ${labelFontClass} font-bold tracking-[0.06em] ${labelColorClass} leading-[1.05] text-right uppercase`}>
+    <div className={`flex flex-col text-[7.5px] ${labelFontClass} font-bold tracking-[0.06em] ${labelColorClass} leading-[1.05] text-right uppercase`}>
       <span>VALID</span>
       <span>THRU</span>
     </div>
@@ -132,15 +132,15 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
   avatarSide = 'left',
   forwardedRef
 }) => {
-  const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
+  const isAvatarLeft = (avatarSide ?? studentInfo.avatarSide) === 'left';
   const fullName = (studentInfo.studentName || 'ALEXANDER JOHNSON').trim();
   const displayId = (studentInfo.studentId || 'YSN2026-00125').trim();
   const barcodeValue = displayId.replace(/\s+/g, '') || 'YSN202600125';
   const courseLabel = (studentInfo.course || 'General Studies').trim();
   const photoUrl = studentInfo.photo || '/assets/avatars/male_1.webp';
   const cleanUniName = formatCardSchoolTitle(studentInfo.universityName, 'YOUR SCHOOL NAME');
-  const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
-  const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
+  const exp = cardExpiry(studentInfo);
+  const expiryFormatted = exp.full;
   const academicSpan = studentInfo.academicYear || `${exp.year - 1}/${exp.year}`;
 
   // Cohesive Back Side for G1 - G4 (with matching Harvard VALID THRU format)
@@ -159,7 +159,7 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
       >
         <div className={`w-full h-7 ${themeMap.stripe} relative flex-shrink-0 flex items-center justify-between px-4 border-b-2 ${themeMap.border}`}>
           <span className="text-[7.5px] font-bold uppercase tracking-[0.16em] text-white/90 truncate max-w-[210px]">
-            {cleanUniName}
+            Student identification
           </span>
           <span className="font-mono text-[7px] font-bold text-white/80 tabular-nums">
             {academicSpan}
@@ -170,9 +170,7 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
           <div>
             <div className="flex items-center justify-between border-b border-neutral-200 pb-1 mb-1 gap-2">
               <div className="flex-1 min-w-0">
-                <SingleLineText fontSize={9.5} minFontSize={7.5} className={`font-bold uppercase tracking-wider ${themeMap.accentText} leading-snug text-left`}>
-                  {cleanUniName}
-                </SingleLineText>
+                <CardHeading fontSize={11} splitAfter={27} className={`font-bold uppercase tracking-wider ${themeMap.accentText} text-left`}>{cleanUniName}</CardHeading>
               </div>
               <HarvardValidThruBadge
                 expiryFormatted={expiryFormatted}
@@ -182,7 +180,7 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
                 dateFontClass="font-sans"
               />
             </div>
-            <p className="text-[6.8px] text-neutral-600 leading-[1.32]">
+            <p className="text-[7px] text-neutral-600 leading-[1.32]">
               This card is the official property of <span className="font-semibold text-neutral-800">{cleanUniName}</span> and is non-transferable. It must be carried on campus at all times and surrendered upon request by authorized officials.
             </p>
             {courseLabel && (
@@ -207,7 +205,7 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
 
             <div className="w-24 flex flex-col items-center flex-shrink-0">
               <div className="w-full h-6 bg-white border border-neutral-300 rounded-[2px] flex items-center justify-center px-1">
-                <SingleLineText fontSize={9} minFontSize={7} className="font-serif italic text-neutral-600 leading-snug text-center">
+                <SingleLineText fontSize={10} minFontSize={7} className="font-serif italic text-neutral-600 leading-snug text-center">
                   {toTitleCase(fullName)}
                 </SingleLineText>
               </div>
@@ -220,12 +218,12 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
           <div className="pt-1 border-t border-neutral-200 flex items-center justify-between gap-2">
             <ScannableBarcode
               value={barcodeValue}
-              className="h-4 w-36 flex-shrink-0"
+              className="h-5 w-36 flex-shrink-0"
               fill="#111827"
               showValue={false}
             />
             <div className="flex-1 min-w-0 text-right">
-              <SingleLineText fontSize={7} minFontSize={6} className="font-mono font-bold text-neutral-700 leading-snug text-right">
+              <SingleLineText fontSize={8.5} minFontSize={6} className="font-mono font-bold text-neutral-700 leading-snug text-right">
                 {`ID: ${displayId}`}
               </SingleLineText>
             </div>
@@ -284,13 +282,7 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
           </div>
 
           <div className="flex-1 flex flex-col items-start justify-center min-w-0 text-left">
-            <SingleLineText
-              fontSize={cleanUniName.length > 22 ? 12.5 : 14.5}
-              minFontSize={8.5}
-              className="font-sans font-black text-white uppercase tracking-wide leading-snug text-left"
-            >
-              {cleanUniName.toUpperCase()}
-            </SingleLineText>
+            <CardHeading fontSize={16} splitAfter={27} className="font-sans font-black text-white uppercase tracking-wide text-left">{cleanUniName.toUpperCase()}</CardHeading>
             <div
               className="mt-0.5 bg-[#D9B04C] px-2.5 py-[2px] text-[6.5px] font-sans font-extrabold text-[#061E3E] uppercase tracking-[0.11em] leading-none shadow-2xs"
               style={{ clipPath: 'polygon(0 0, 100% 0, 96% 100%, 0% 100%)' }}
@@ -307,7 +299,7 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
           }`}
         >
           {/* Double-Framed Gold Portrait Photo */}
-          <div className="w-[78px] h-[94px] rounded-xl bg-white p-[2.5px] border-[1.5px] border-[#D9B04C] shadow-sm flex-shrink-0">
+          <div className="w-[84px] h-[102px] rounded-xl bg-white p-[2.5px] border-[1.5px] border-[#D9B04C] shadow-sm flex-shrink-0">
             <div className="w-full h-full rounded-[9px] overflow-hidden bg-neutral-200 border border-[#061E3E]/20">
               <img
                 src={photoUrl}
@@ -327,8 +319,8 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
                 STUDENT NAME
               </span>
               <SingleLineText
-                fontSize={13.5}
-                minFontSize={9}
+                fontSize={15}
+                minFontSize={9.2}
                 className="font-sans font-black text-[#061E3E] uppercase tracking-tight leading-snug mt-0.5 text-left"
               >
                 {fullName.toUpperCase()}
@@ -342,8 +334,8 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
                   STUDENT ID
                 </span>
                 <SingleLineText
-                  fontSize={10}
-                  minFontSize={8}
+                  fontSize={10.5}
+                  minFontSize={8.2}
                   className="font-mono font-extrabold text-[#061E3E] tabular-nums tracking-tight leading-snug mt-0.5 text-left"
                 >
                   {displayId}
@@ -355,7 +347,7 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
                   PROGRAM
                 </span>
                 <SingleLineText
-                  fontSize={9}
+                  fontSize={10}
                   minFontSize={7.5}
                   className="font-sans font-bold text-slate-700 leading-snug mt-0.5 text-left"
                 >
@@ -379,7 +371,7 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
         {/* Bottom Navy Bar with Gold Accent Trim, Session & Harvard VALID THRU Date */}
         <div className="relative z-10 h-[28px] w-full bg-[#061E3E] border-t-[1.5px] border-[#D9B04C] px-3.5 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-1.5 min-w-0">
-            <span className="text-[5.8px] font-extrabold text-[#D9B04C] uppercase tracking-[0.16em] leading-none">
+            <span className="text-[10.5px] font-extrabold text-[#D9B04C] uppercase tracking-[0.16em] leading-none">
               STUDENT
             </span>
             <span className="text-[#D9B04C]/50 text-[7px] leading-none">•</span>
@@ -449,13 +441,7 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
           <div className="w-[1px] h-8 bg-[#0E3A2A]/55 flex-shrink-0" />
 
           <div className="flex-1 flex flex-col items-start justify-center min-w-0 text-left">
-            <SingleLineText
-              fontSize={cleanUniName.length > 22 ? 12 : 14.5}
-              minFontSize={8.5}
-              className="font-serif font-extrabold text-[#0E3A2A] uppercase tracking-wide leading-snug text-left"
-            >
-              {cleanUniName.toUpperCase()}
-            </SingleLineText>
+            <CardHeading fontSize={16} splitAfter={24} className="font-serif font-extrabold text-[#0E3A2A] uppercase tracking-wide text-left">{cleanUniName.toUpperCase()}</CardHeading>
             <span className="font-sans font-bold text-[6.2px] text-[#0E3A2A]/75 uppercase tracking-[0.16em] mt-0.5 leading-none">
               STUDENT IDENTIFICATION CARD
             </span>
@@ -468,7 +454,7 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
             isAvatarLeft ? 'flex-row' : 'flex-row-reverse'
           }`}
         >
-          <div className="w-[78px] h-[94px] rounded-xl p-[2px] border-[1.2px] border-[#0E3A2A]/85 bg-white shadow-2xs flex-shrink-0">
+          <div className="w-[84px] h-[102px] rounded-xl p-[2px] border-[1.2px] border-[#0E3A2A]/85 bg-white shadow-2xs flex-shrink-0">
             <div className="w-full h-full rounded-[9px] overflow-hidden bg-neutral-200 border border-[#0E3A2A]/25">
               <img
                 src={photoUrl}
@@ -486,8 +472,8 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
                 STUDENT NAME
               </span>
               <SingleLineText
-                fontSize={13.5}
-                minFontSize={9}
+                fontSize={15}
+                minFontSize={9.2}
                 className="font-serif font-extrabold text-[#0E3A2A] uppercase tracking-tight leading-snug mt-0.5 text-left"
               >
                 {fullName.toUpperCase()}
@@ -500,8 +486,8 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
                   STUDENT ID
                 </span>
                 <SingleLineText
-                  fontSize={10}
-                  minFontSize={8}
+                  fontSize={10.5}
+                  minFontSize={8.2}
                   className="font-mono font-bold text-[#0E3A2A] tabular-nums tracking-tight leading-snug mt-0.5 text-left"
                 >
                   {displayId}
@@ -512,7 +498,7 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
                   PROGRAM
                 </span>
                 <SingleLineText
-                  fontSize={9}
+                  fontSize={10}
                   minFontSize={7.5}
                   className="font-sans font-bold text-[#1F4A39] leading-snug mt-0.5 text-left"
                 >
@@ -620,13 +606,7 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
           )}
           <div className="w-[1.5px] h-8 bg-[#00D4FF]/65 flex-shrink-0" />
           <div className="flex-1 flex flex-col items-start justify-center min-w-0 text-left">
-            <SingleLineText
-              fontSize={cleanUniName.length > 22 ? 12.5 : 15}
-              minFontSize={8.5}
-              className="font-sans font-extrabold text-white uppercase tracking-wide leading-snug text-left"
-            >
-              {cleanUniName.toUpperCase()}
-            </SingleLineText>
+            <CardHeading fontSize={16} splitAfter={27} className="font-sans font-extrabold text-white uppercase tracking-wide text-left">{cleanUniName.toUpperCase()}</CardHeading>
             <span className="font-sans font-bold text-[6.5px] text-[#00D4FF] uppercase tracking-[0.16em] mt-0.5 leading-none">
               STUDENT IDENTIFICATION CARD
             </span>
@@ -640,7 +620,7 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
           }`}
         >
           <div
-            className="w-[78px] h-[96px] rounded-xl border-[1.5px] border-[#00D4FF] bg-[#0B2245] p-[2px] flex-shrink-0"
+            className="w-[84px] h-[102px] rounded-xl border-[1.5px] border-[#00D4FF] bg-[#0B2245] p-[2px] flex-shrink-0"
             style={{ boxShadow: '0 0 11px rgba(0, 212, 255, 0.4)' }}
           >
             <div className="w-full h-full rounded-[9px] overflow-hidden bg-[#061836]">
@@ -660,8 +640,8 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
                 STUDENT NAME
               </span>
               <SingleLineText
-                fontSize={13.5}
-                minFontSize={9}
+                fontSize={15}
+                minFontSize={9.2}
                 className="font-sans font-black text-white uppercase tracking-tight leading-snug mt-0.5 text-left"
               >
                 {fullName.toUpperCase()}
@@ -674,8 +654,8 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
                   STUDENT ID
                 </span>
                 <SingleLineText
-                  fontSize={10}
-                  minFontSize={8}
+                  fontSize={10.5}
+                  minFontSize={8.2}
                   className="font-mono font-bold text-white tabular-nums tracking-tight leading-snug mt-0.5 text-left"
                 >
                   {displayId}
@@ -686,7 +666,7 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
                   PROGRAM
                 </span>
                 <SingleLineText
-                  fontSize={9}
+                  fontSize={10}
                   minFontSize={7.5}
                   className="font-sans font-semibold text-cyan-100 leading-snug mt-0.5 text-left"
                 >
@@ -785,13 +765,7 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
           <G4HexLogoSvg className="w-8 h-9 flex-shrink-0" />
         )}
         <div className="flex-1 flex flex-col items-start justify-center min-w-0 text-left">
-          <SingleLineText
-            fontSize={cleanUniName.length > 22 ? 12.5 : 15}
-            minFontSize={8.5}
-            className="font-sans font-extrabold text-white uppercase tracking-wide leading-snug text-left"
-          >
-            {cleanUniName.toUpperCase()}
-          </SingleLineText>
+          <CardHeading fontSize={16} splitAfter={28} className="font-sans font-extrabold text-white uppercase tracking-wide text-left">{cleanUniName.toUpperCase()}</CardHeading>
           <span className="font-sans font-bold text-[6.5px] text-[#2DD4BF] uppercase tracking-[0.15em] mt-0.5 leading-none">
             STUDENT IDENTIFICATION CARD
           </span>
@@ -805,7 +779,7 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
         }`}
       >
         {/* Portrait */}
-        <div className="w-[78px] h-[96px] rounded-xl border-[1.5px] border-[#06B6D4] bg-white p-[2px] flex-shrink-0 shadow-sm">
+        <div className="w-[84px] h-[102px] rounded-xl border-[1.5px] border-[#06B6D4] bg-white p-[2px] flex-shrink-0 shadow-sm">
           <div className="w-full h-full rounded-[9px] overflow-hidden bg-slate-200">
             <img
               src={photoUrl}
@@ -824,8 +798,8 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
               STUDENT NAME
             </span>
             <SingleLineText
-              fontSize={13}
-              minFontSize={8.5}
+              fontSize={15}
+              minFontSize={9.2}
               className="font-sans font-black text-white uppercase tracking-tight leading-snug mt-0.5 text-left"
             >
               {fullName.toUpperCase()}
@@ -838,8 +812,8 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
                 STUDENT ID
               </span>
               <SingleLineText
-                fontSize={10.2}
-                minFontSize={8}
+                fontSize={10.5}
+                minFontSize={8.2}
                 className="font-mono font-bold text-white tabular-nums tracking-tight leading-snug mt-0.5 text-left"
               >
                 {displayId}
@@ -851,7 +825,7 @@ export const GSeriesTemplates: React.FC<GSeriesTemplateProps> = ({
                 PROGRAM
               </span>
               <SingleLineText
-                fontSize={8.8}
+                fontSize={10}
                 minFontSize={7.5}
                 className="font-sans font-semibold text-teal-200 leading-snug mt-0.5 text-left"
               >

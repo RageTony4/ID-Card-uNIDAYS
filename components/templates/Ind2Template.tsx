@@ -1,8 +1,8 @@
 import React from 'react';
 import { StudentInfo } from '../../types';
 import { ScannableBarcode } from '../ScannableBarcode';
-import { SingleLineText } from '../SingleLineText';
-import { parseMatchingExpiryDate } from './NewReferenceTemplates';
+import { CardHeading, SingleLineText } from '../SingleLineText';
+import { cardExpiry } from '../../lib/cardDate';
 import { formatCardSchoolTitle } from '../../lib/sampleData';
 
 interface Ind2TemplateProps {
@@ -99,15 +99,15 @@ export const Ind2Template: React.FC<Ind2TemplateProps> = ({
   avatarSide = 'right',
   forwardedRef
 }) => {
-  const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
+  const isAvatarLeft = (avatarSide ?? studentInfo.avatarSide) === 'left';
   const cleanUniName = formatCardSchoolTitle(studentInfo.universityName, 'Kingston University London');
   const { line1, line2, line3 } = splitMonolithLines(cleanUniName, studentInfo.location);
   const rawName = (studentInfo.studentName || 'Lucy Bateman').trim();
   const { firstName, lastName } = splitStackedName(rawName);
   const signatureName = getDynamicSignature(rawName);
   const displayId = (studentInfo.studentId || 'K2481904').trim();
-  const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 12, 5);
-  const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
+  const exp = cardExpiry(studentInfo);
+  const expiryFormatted = exp.full;
   const courseLabel = (studentInfo.course || '').trim();
   const issueNo = deriveIssueNumber(displayId);
 
@@ -160,9 +160,7 @@ export const Ind2Template: React.FC<Ind2TemplateProps> = ({
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <SingleLineText fontSize={10.5} minFontSize={8} className="font-sans font-bold uppercase tracking-wide text-[#1C1A22] leading-snug text-left">
-                    {cleanUniName}
-                  </SingleLineText>
+                  <CardHeading fontSize={11} splitAfter={27} className="font-sans font-bold uppercase tracking-wide text-[#1C1A22] text-left">{cleanUniName}</CardHeading>
                 </div>
               </div>
               <div className="flex items-baseline gap-1.5 flex-shrink-0">
@@ -258,26 +256,26 @@ export const Ind2Template: React.FC<Ind2TemplateProps> = ({
                 </div>
                 <div className="flex-1 min-w-0">
                   <SingleLineText
-                    fontSize={12.5}
-                    minFontSize={9}
-                    className="font-sans font-extrabold text-[#1F1C26] tracking-tight leading-snug text-left"
+                    fontSize={16}
+                    minFontSize={10}
+                    className="font-sans font-extrabold text-[#1F1C26] tracking-tight leading-[1.08] text-left"
                   >
                     {line1}
                   </SingleLineText>
                   {line2 && (
                     <SingleLineText
-                      fontSize={12}
-                      minFontSize={9}
-                      className="font-sans font-extrabold text-[#1F1C26] tracking-tight leading-snug text-left"
+                      fontSize={16}
+                      minFontSize={10}
+                      className="font-sans font-extrabold text-[#1F1C26] tracking-tight leading-[1.08] text-left"
                     >
                       {line2}
                     </SingleLineText>
                   )}
                   {line3 && (
                     <SingleLineText
-                      fontSize={10.5}
-                      minFontSize={8}
-                      className="font-sans font-medium text-neutral-600 leading-snug text-left"
+                      fontSize={16}
+                      minFontSize={10}
+                      className="font-sans font-medium text-neutral-600 leading-[1.08] text-left"
                     >
                       {line3}
                     </SingleLineText>
@@ -285,28 +283,28 @@ export const Ind2Template: React.FC<Ind2TemplateProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="w-fit min-w-[88px] max-w-full bg-[#1F1C26] text-white px-2.5 py-2 flex flex-col justify-center flex-shrink-0 overflow-hidden shadow-2xs">
+              <div className="w-[148px] max-w-full bg-[#1F1C26] text-white px-2.5 py-1.5 flex flex-col justify-center flex-shrink-0 overflow-hidden shadow-2xs">
                 <SingleLineText
-                  fontSize={12}
-                  minFontSize={9}
-                  className="font-sans font-extrabold text-white tracking-tight leading-[1.18] text-left"
+                  fontSize={16}
+                  minFontSize={10}
+                  className="font-sans font-extrabold text-white tracking-tight leading-[1.08] text-left"
                 >
                   {line1}
                 </SingleLineText>
                 {line2 && (
                   <SingleLineText
-                    fontSize={11.8}
-                    minFontSize={9}
-                    className="font-sans font-extrabold text-white tracking-tight leading-[1.18] text-left"
+                    fontSize={16}
+                    minFontSize={10}
+                    className="font-sans font-extrabold text-white tracking-tight leading-[1.08] text-left"
                   >
                     {line2}
                   </SingleLineText>
                 )}
                 {line3 && (
                   <SingleLineText
-                    fontSize={10.5}
-                    minFontSize={8.2}
-                    className="font-sans font-normal text-neutral-300 tracking-normal leading-[1.2] mt-0.5 text-left"
+                    fontSize={16}
+                    minFontSize={10}
+                    className="font-sans font-normal text-neutral-300 tracking-normal leading-[1.08] mt-0.5 text-left"
                   >
                     {line3}
                   </SingleLineText>
@@ -318,16 +316,16 @@ export const Ind2Template: React.FC<Ind2TemplateProps> = ({
           {/* Bold Stacked Neo-Grotesque Cardholder Name (First / Last) */}
           <div className="min-w-0">
             <SingleLineText
-              fontSize={15.8}
-              minFontSize={11}
+              fontSize={15}
+              minFontSize={9.2}
               className="font-sans font-semibold text-[#111827] tracking-[-0.015em] leading-[1.18] text-left"
             >
               {firstName}
             </SingleLineText>
             {lastName && (
               <SingleLineText
-                fontSize={15.8}
-                minFontSize={11}
+                fontSize={15}
+                minFontSize={9.2}
                 className="font-sans font-bold text-[#111827] tracking-[-0.015em] leading-[1.18] text-left"
               >
                 {lastName}
@@ -342,8 +340,8 @@ export const Ind2Template: React.FC<Ind2TemplateProps> = ({
                 Student ID
               </div>
               <SingleLineText
-                fontSize={11.5}
-                minFontSize={8.8}
+                fontSize={11}
+                minFontSize={8.2}
                 className="font-mono font-extrabold text-[#111827] tabular-nums leading-snug text-left"
               >
                 {displayId}
@@ -357,7 +355,7 @@ export const Ind2Template: React.FC<Ind2TemplateProps> = ({
                 </div>
                 <SingleLineText
                   fontSize={10.5}
-                  minFontSize={8}
+                  minFontSize={7.5}
                   className="font-sans font-bold text-[#18181B] leading-snug text-left"
                 >
                   {courseLabel}

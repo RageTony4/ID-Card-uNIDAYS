@@ -2,8 +2,8 @@ import React from 'react';
 import { StudentInfo } from '../../types';
 import { formatCardSchoolTitle } from '../../lib/sampleData';
 import { ScannableBarcode } from '../ScannableBarcode';
-import { SingleLineText } from '../SingleLineText';
-import { parseMatchingExpiryDate } from './NewReferenceTemplates';
+import { CardHeading, SingleLineText } from '../SingleLineText';
+import { cardExpiry } from '../../lib/cardDate';
 
 interface InternationalTemplateProps {
   studentInfo: StudentInfo;
@@ -72,7 +72,7 @@ export const InternationalTemplate: React.FC<InternationalTemplateProps> = ({
   avatarSide = 'right',
   forwardedRef,
 }) => {
-  const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
+  const isAvatarLeft = (avatarSide ?? studentInfo.avatarSide) === 'left';
   const university = formatCardSchoolTitle(studentInfo.universityName, 'International University');
   const universityUpper = university.toUpperCase();
   const fullName = (studentInfo.studentName || 'John Doe').trim();
@@ -91,14 +91,8 @@ export const InternationalTemplate: React.FC<InternationalTemplateProps> = ({
   const locationLabel = (studentInfo.location || 'INTERNATIONAL STUDENT IDENTITY CARD').trim();
   const photoSrc = studentInfo.photo || '/assets/avatars/male_1.webp';
 
-  const expiry = parseMatchingExpiryDate(
-    studentInfo.validUntil,
-    studentInfo.issueDate,
-    studentInfo.academicYear,
-    30,
-    8
-  );
-  const expiryFormatted = `${String(expiry.monthIndex + 1).padStart(2, '0')}/${String(expiry.day).padStart(2, '0')}/${expiry.year}`;
+  const exp = cardExpiry(studentInfo);
+  const expiryFormatted = exp.full;
 
   const handlePhotoError = (e: React.SyntheticEvent<HTMLImageElement>) => {
     const img = e.currentTarget;
@@ -122,7 +116,7 @@ export const InternationalTemplate: React.FC<InternationalTemplateProps> = ({
           <span className="text-[6.8px] font-extrabold uppercase tracking-[0.18em] text-sky-100">
             International Student ID
           </span>
-          <span className="font-mono text-[7.8px] font-bold text-sky-300 tabular-nums">
+          <span className="font-mono text-[9px] font-bold text-sky-300 tabular-nums">
             VALID THRU {expiryFormatted}
           </span>
         </div>
@@ -137,9 +131,7 @@ export const InternationalTemplate: React.FC<InternationalTemplateProps> = ({
                 <IntlGlobeCrestSvg className="w-6 h-6 flex-shrink-0" />
               )}
               <div className="flex-1 min-w-0">
-                <SingleLineText fontSize={10.5} minFontSize={7.8} className="font-sans font-black uppercase tracking-[0.03em] text-[#142B60] leading-snug text-left">
-                  {universityUpper}
-                </SingleLineText>
+                <CardHeading fontSize={11} splitAfter={27} className="font-sans font-black uppercase tracking-[0.03em] text-[#142B60] text-left">{universityUpper}</CardHeading>
               </div>
             </div>
             <span className="font-mono text-[9px] font-extrabold text-[#142B60] tabular-nums flex-shrink-0">
@@ -180,9 +172,7 @@ export const InternationalTemplate: React.FC<InternationalTemplateProps> = ({
         {/* Bottom Scannable Barcode Strip */}
         <div className="px-4 py-1.5 bg-white/85 border-t border-[#7DD3FC] flex items-center justify-between gap-2 relative z-10 flex-shrink-0">
           <ScannableBarcode value={barcodeClean} className="h-[20px] w-40 flex-shrink-0" fill="#142B60" showValue={false} />
-          <span className="font-mono text-[8.2px] font-extrabold text-[#142B60] tabular-nums">
-            VALID {expiryFormatted}
-          </span>
+          <SingleLineText fontSize={8.5} minFontSize={8} className="font-mono font-bold text-[#142B60] tabular-nums text-right">{studentInfo.academicYear}</SingleLineText>
         </div>
       </div>
     );
@@ -214,13 +204,7 @@ export const InternationalTemplate: React.FC<InternationalTemplateProps> = ({
         )}
 
         <div className="flex-1 min-w-0 flex flex-col justify-center text-left">
-          <SingleLineText
-            fontSize={15}
-            minFontSize={9.5}
-            className="font-sans font-black uppercase tracking-[0.03em] text-[#142B60] leading-snug text-left"
-          >
-            {universityUpper}
-          </SingleLineText>
+          <CardHeading fontSize={16} splitAfter={29} className="font-sans font-black uppercase tracking-[0.03em] text-[#142B60] text-left">{universityUpper}</CardHeading>
           <SingleLineText
             fontSize={7.2}
             minFontSize={5.8}
@@ -260,8 +244,8 @@ export const InternationalTemplate: React.FC<InternationalTemplateProps> = ({
               STUDENT NAME
             </span>
             <SingleLineText
-              fontSize={15.5}
-              minFontSize={10}
+              fontSize={15}
+              minFontSize={9.2}
               className={`font-sans font-black uppercase tracking-[0.01em] text-[#0F172A] leading-snug mt-[1.5px] ${
                 isAvatarLeft ? 'text-left' : 'text-right'
               }`}
@@ -276,8 +260,8 @@ export const InternationalTemplate: React.FC<InternationalTemplateProps> = ({
               FACULTY / PROGRAM
             </span>
             <SingleLineText
-              fontSize={10.4}
-              minFontSize={7.8}
+              fontSize={10.5}
+              minFontSize={7.5}
               className={`font-sans font-bold text-[#142B60] leading-snug mt-[1.5px] ${
                 isAvatarLeft ? 'text-left' : 'text-right'
               }`}

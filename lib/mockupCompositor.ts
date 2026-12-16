@@ -1356,11 +1356,30 @@ function restoreSlot(ctx: CanvasRenderingContext2D, scene: HTMLImageElement, slo
   ctx.restore();
 }
 
+// The selected photo is stable while the user tries different templates, sides
+// and lighting. Keep its analysis only for as long as that image is in use.
+const sceneAnalysis = new WeakMap<HTMLImageElement, {
+  source: string;
+  url: string;
+  cfg: CalibratedSceneConfig;
+  profile: ScenePhotometrics;
+}>();
+
+function analyzePhoto(image: HTMLImageElement, url: string) {
+  const source = image.currentSrc || image.src;
+  const saved = sceneAnalysis.get(image);
+  if (saved && saved.url === url && saved.source === source) return saved;
+  const cfg = getCalibratedSceneConfig(url, image);
+  const analysis = { source, url, cfg, profile: analyzeScenePhotometrics(image, cfg) };
+  sceneAnalysis.set(image, analysis);
+  return analysis;
+}
+
 /** Keep the source photograph intact everywhere beyond the projected insert. */
 export function compositeCalibratedMockup(
   sceneImg: HTMLImageElement, cardCanvas: HTMLCanvasElement, sceneUrl: string, blendStrength = 1
 ): string {
-  const cfg = getCalibratedSceneConfig(sceneUrl, sceneImg);
+  const { cfg, profile } = analyzePhoto(sceneImg, sceneUrl);
   const strength = Number.isFinite(blendStrength) ? clamp(blendStrength, 0, 1.3) : 1;
   const w = sceneImg.naturalWidth || sceneImg.width || 1200;
   const h = sceneImg.naturalHeight || sceneImg.height || 900;
@@ -1372,7 +1391,6 @@ export function compositeCalibratedMockup(
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(sceneImg, 0, 0, out.width, out.height);
 
-  const profile = analyzeScenePhotometrics(sceneImg, cfg);
   const insert = renderCardSurface(ctx, cardCanvas, cfg, profile, strength);
   if (cfg.effects && strength > 0) applySurfacePatches(insert, cfg.effects, scale, strength);
   const { surface, left, top } = insert;

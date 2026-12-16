@@ -1,8 +1,8 @@
 import React from 'react';
 import { StudentInfo } from '../../types';
 import { ScannableBarcode } from '../ScannableBarcode';
-import { SingleLineText } from '../SingleLineText';
-import { parseMatchingExpiryDate } from './NewReferenceTemplates';
+import { CardHeading, SingleLineText, splitHeading } from '../SingleLineText';
+import { cardExpiry } from '../../lib/cardDate';
 import { formatCardSchoolTitle } from '../../lib/sampleData';
 
 export type TemSeriesId = 'tem1' | 'tem2' | 'tem3' | 'tem4' | 'tem5' | 'tem6' | 'tem7' | 'tem8';
@@ -76,30 +76,8 @@ const derivePrimaryInitial = (uniName: string): string => {
 
 const splitSchoolHeader = (uniName: string): { topLine: string; mainLine: string } => {
   const clean = (uniName || 'State University').trim();
-  const ofMatch = clean.match(/^(the\s+)?(university|college|school|institute)\s+of\s+(.+)$/i);
-  if (ofMatch) {
-    return {
-      topLine: `${ofMatch[2].toUpperCase()} OF`,
-      mainLine: ofMatch[3].trim().toUpperCase(),
-    };
-  }
-  const words = clean.split(/\s+/);
-  if (words.length >= 3) {
-    return {
-      topLine: words.slice(0, -1).join(' ').toUpperCase(),
-      mainLine: words[words.length - 1].toUpperCase(),
-    };
-  }
-  if (words.length === 2) {
-    return {
-      topLine: words[0].toUpperCase(),
-      mainLine: words[1].toUpperCase(),
-    };
-  }
-  return {
-    topLine: 'INSTITUTIONAL',
-    mainLine: clean.toUpperCase(),
-  };
+  const [topLine, mainLine] = splitHeading(clean.toUpperCase());
+  return mainLine ? { topLine, mainLine } : { topLine: '', mainLine: topLine };
 };
 
 const splitStudentName = (fullName: string): { firstLine: string; secondLine: string } => {
@@ -320,7 +298,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
   avatarSide = 'right',
   forwardedRef,
 }) => {
-  const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
+  const isAvatarLeft = (avatarSide ?? studentInfo.avatarSide) === 'left';
   const cleanUniName = formatCardSchoolTitle(studentInfo.universityName, 'Metropolitan University');
   const acronym = deriveAcronym(cleanUniName);
   const [mono1, mono2] = deriveTwoLetterMonogram(cleanUniName);
@@ -334,8 +312,8 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
 
   const displayId = (studentInfo.studentId || '80492715').trim();
   const barcodeClean = displayId.replace(/\s+/g, '') || '80492715';
-  const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 4);
-  const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
+  const exp = cardExpiry(studentInfo);
+  const expiryFormatted = exp.full;
   const locationLabel = (studentInfo.location || 'Main Campus').trim();
   const courseLabel = (studentInfo.course || 'Arts & Sciences').trim();
   const roleLabel = getCleanRoleLabel(studentInfo.status, 'STUDENT');
@@ -377,18 +355,16 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <SingleLineText fontSize={9.5} minFontSize={7} className="font-extrabold uppercase tracking-wide text-[#1F242B] leading-snug text-left">
-                    {cleanUniName}
-                  </SingleLineText>
+                  <CardHeading fontSize={11} splitAfter={27} className="font-extrabold uppercase tracking-wide text-[#1F242B] text-left">{cleanUniName}</CardHeading>
                 </div>
               </div>
               <div className="flex items-center gap-1 flex-shrink-0">
                 <span className="text-[5.5px] font-extrabold uppercase tracking-[0.08em] text-[#E44436]">VALID THRU</span>
-                <span className="font-mono text-[8.2px] font-extrabold text-[#1F242B] tabular-nums">{expiryFormatted}</span>
+                <span className="font-mono text-[9px] font-extrabold text-[#1F242B] tabular-nums">{expiryFormatted}</span>
               </div>
             </div>
 
-            <p className="text-[6.5px] text-neutral-600 leading-[1.32] my-1">
+            <p className="text-[7px] text-neutral-600 leading-[1.32] my-1">
               This card remains the property of <span className="font-bold text-[#1F242B]">{cleanUniName}</span> and is non-transferable. It grants access to academic buildings, campus studios, and library services when validated.
             </p>
 
@@ -406,7 +382,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
               </div>
               <div className="w-24 flex flex-col items-center flex-shrink-0">
                 <div className="w-full h-6 bg-white border border-neutral-300 rounded-[2px] flex items-center justify-center px-1">
-                  <SingleLineText fontSize={9} minFontSize={6.5} className="font-serif italic text-neutral-700 leading-snug text-center">
+                  <SingleLineText fontSize={10} minFontSize={6.5} className="font-serif italic text-neutral-700 leading-snug text-center">
                     {signatureName}
                   </SingleLineText>
                 </div>
@@ -464,9 +440,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
                 </div>
               )}
               <div className="flex-1 min-w-0 text-left">
-                <SingleLineText fontSize={11.5} minFontSize={7.8} className="font-sans font-extrabold text-white tracking-tight leading-snug text-left">
-                  {cleanUniName}
-                </SingleLineText>
+                <CardHeading fontSize={16} splitAfter={19} className="font-sans font-extrabold text-white tracking-tight text-left">{cleanUniName}</CardHeading>
                 <SingleLineText fontSize={6.8} minFontSize={5.5} className="font-sans font-semibold uppercase tracking-[0.14em] text-white/85 leading-snug text-left">
                   Student Identification Card
                 </SingleLineText>
@@ -474,26 +448,26 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
             </div>
 
             {/* Horizon-Overlapping Signature Frosted Validation Stamp */}
-            <div className="flex items-center gap-2 my-1">
-              <div className="bg-white/95 border border-[#D4D8DF] rounded-[5px] px-2.5 py-[3px] shadow-xs flex items-center gap-1.5 flex-shrink-0">
+            <div className="flex items-center gap-1.5 my-1">
+              <div className="bg-white/95 border border-[#D4D8DF] rounded-[5px] px-1.5 py-[3px] shadow-xs flex items-center gap-1.5 flex-shrink-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#E44234]" />
-                <span className="font-mono font-black text-[9.5px] tracking-[0.12em] text-[#2A2F37] tabular-nums leading-none">
+                <span className="font-mono font-black text-[9.5px] tracking-normal text-[#2A2F37] tabular-nums leading-none">
                   {termStamp}
                 </span>
               </div>
               <div className="bg-white/90 border border-neutral-200/90 rounded-[4px] px-1.5 py-[3px] flex items-center gap-1 flex-shrink-0">
-                <span className="text-[5.2px] font-extrabold uppercase tracking-wider text-neutral-500">VALID THRU</span>
-                <span className="font-mono font-bold text-[7.6px] text-[#1F242B] tabular-nums leading-none">{expiryFormatted}</span>
+                <span className="text-[7.5px] font-extrabold uppercase tracking-wider text-neutral-500">EXPIRES</span>
+                <span className="font-mono font-bold text-[11px] text-[#1F242B] tabular-nums leading-none">{expiryFormatted}</span>
               </div>
             </div>
 
             {/* Bottom Crisp White Zone: Stacked Cardholder Name + Role + ID */}
             <div className="flex flex-col justify-end min-w-0 text-left pb-0.5">
-              <SingleLineText fontSize={13.5} minFontSize={9.5} className="font-sans font-black uppercase tracking-[0.02em] text-[#1C2026] leading-snug text-left">
+              <SingleLineText fontSize={15} minFontSize={9.2} className="font-sans font-black uppercase tracking-[0.02em] text-[#1C2026] leading-snug text-left">
                 {firstLine}
               </SingleLineText>
               {secondLine && (
-                <SingleLineText fontSize={13.5} minFontSize={9.5} className="font-sans font-black uppercase tracking-[0.02em] text-[#1C2026] leading-snug text-left -mt-0.5">
+                <SingleLineText fontSize={15} minFontSize={9.2} className="font-sans font-black uppercase tracking-[0.02em] text-[#1C2026] leading-snug text-left -mt-0.5">
                   {secondLine}
                 </SingleLineText>
               )}
@@ -503,7 +477,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
                 </span>
                 <span className="text-neutral-300 text-[8px]">•</span>
                 <div className="flex-1 min-w-0">
-                  <SingleLineText fontSize={7.6} minFontSize={6} className="font-medium text-neutral-600 leading-snug text-left">
+                  <SingleLineText fontSize={10.5} minFontSize={7.5} className="font-medium text-neutral-600 leading-snug text-left">
                     {courseLabel}
                   </SingleLineText>
                 </div>
@@ -513,7 +487,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
 
           {/* Right/Left Portrait Column Spanning Across the Coral/White Horizon */}
           <div className="w-[82px] flex flex-col justify-between items-center flex-shrink-0 pt-1">
-            <div className="w-[78px] h-[96px] bg-white p-[2.5px] rounded-[4px] shadow-md border border-neutral-200/90 flex-shrink-0">
+            <div className="w-[82px] h-[102px] bg-white p-[2.5px] rounded-[4px] shadow-md border border-neutral-200/90 flex-shrink-0">
               <div className="w-full h-full rounded-[2px] overflow-hidden bg-neutral-200">
                 <img
                   src={photoSrc}
@@ -529,7 +503,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
               <span className="text-[5.5px] font-bold uppercase tracking-[0.14em] text-neutral-400 leading-none">
                 ID NUMBER
               </span>
-              <SingleLineText fontSize={8.8} minFontSize={6.8} className="font-mono font-extrabold text-[#1F242B] tabular-nums tracking-tight leading-snug text-center">
+              <SingleLineText fontSize={11} minFontSize={8.2} className="font-mono font-extrabold text-[#1F242B] tabular-nums tracking-tight leading-snug text-center">
                 {displayId}
               </SingleLineText>
             </div>
@@ -562,9 +536,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
           <div className="px-4 py-2 flex-1 flex flex-col justify-between text-left min-h-0">
             <div className="flex items-center justify-between border-b border-[#8C1D35]/20 pb-1.5 gap-2">
               <div className="flex-1 min-w-0">
-                <SingleLineText fontSize={11} minFontSize={8} className="font-serif font-bold uppercase tracking-wide text-[#8C1D35] leading-snug text-left">
-                  {cleanUniName}
-                </SingleLineText>
+                <CardHeading fontSize={11} splitAfter={27} className="font-serif font-bold uppercase tracking-wide text-[#8C1D35] text-left">{cleanUniName}</CardHeading>
               </div>
               <div className="flex items-baseline gap-1.5 flex-shrink-0">
                 <span className="text-[6.5px] font-extrabold uppercase tracking-[0.1em] text-[#1E3A5F]">VALID THRU</span>
@@ -658,8 +630,8 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
                   )}
                   <div className="flex-1 min-w-0">
                     <SingleLineText
-                      fontSize={10}
-                      minFontSize={7.5}
+                      fontSize={16}
+                      minFontSize={10}
                       className="font-serif font-bold uppercase tracking-[0.12em] text-[#1E3A5F] leading-snug text-left"
                     >
                       {topLine}
@@ -686,8 +658,8 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
                   {formattedName}
                 </SingleLineText>
                 <SingleLineText
-                  fontSize={11}
-                  minFontSize={8.5}
+                  fontSize={10.5}
+                  minFontSize={7.5}
                   className="font-sans font-bold text-[#1E3A5F] leading-snug text-left mt-0.5"
                 >
                   {courseLabel}
@@ -739,8 +711,8 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
               showValue={false}
             />
             <SingleLineText
-              fontSize={10}
-              minFontSize={8}
+              fontSize={11}
+              minFontSize={8.2}
               className="font-mono font-black tracking-[0.22em] text-[#8C1D35] tabular-nums leading-snug text-center mt-0.5"
             >
               {displayId}
@@ -766,7 +738,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
             <span className="text-[6px] font-bold uppercase tracking-[0.2em] text-emerald-100/95">
               University Student Card
             </span>
-            <span className="font-mono text-[7px] font-bold text-amber-200 tabular-nums">VALID THRU {expiryFormatted}</span>
+            <span className="font-mono text-[9px] font-bold text-amber-200 tabular-nums">VALID THRU {expiryFormatted}</span>
           </div>
 
           <div className="px-4 py-2 flex-1 flex flex-col justify-between text-left min-h-0">
@@ -778,9 +750,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
                   <Tem3ForestSealSvg className="w-6 h-6 flex-shrink-0" schoolName={cleanUniName} idPrefix="tem3-back-seal" />
                 )}
                 <div className="flex-1 min-w-0">
-                  <SingleLineText fontSize={9.5} minFontSize={7} className="font-serif font-bold uppercase tracking-wide text-[#114232] leading-snug text-left">
-                    {cleanUniName}
-                  </SingleLineText>
+                  <CardHeading fontSize={11} splitAfter={27} className="font-serif font-bold uppercase tracking-wide text-[#114232] text-left">{cleanUniName}</CardHeading>
                 </div>
               </div>
               <span className="font-mono text-[8px] font-extrabold text-[#114232] tabular-nums flex-shrink-0">
@@ -788,7 +758,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
               </span>
             </div>
 
-            <p className="text-[6.4px] text-slate-700 leading-[1.32]">
+            <p className="text-[7px] text-slate-700 leading-[1.32]">
               This card is the property of <span className="font-bold text-[#114232]">{cleanUniName}</span>. It must be produced for university examinations, library borrowing, and Students&apos; Guild entry. Misuse or transfer is strictly prohibited.
             </p>
 
@@ -806,7 +776,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
               </div>
               <div className="w-24 flex flex-col items-center flex-shrink-0">
                 <div className="w-full h-6 bg-white border border-slate-300 rounded-[2px] flex items-center justify-center px-1">
-                  <SingleLineText fontSize={9} minFontSize={6.5} className="font-serif italic text-slate-700 leading-snug text-center">
+                  <SingleLineText fontSize={10} minFontSize={6.5} className="font-serif italic text-slate-700 leading-snug text-center">
                     {signatureName}
                   </SingleLineText>
                 </div>
@@ -821,9 +791,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
             <span className="text-[6.2px] font-bold uppercase tracking-[0.16em] text-emerald-100/90">
               Students&apos; Guild Member
             </span>
-            <span className="font-mono text-[7.5px] font-bold text-white tabular-nums">
-              VALID THRU {expiryFormatted}
-            </span>
+            <span className="font-mono text-[8.5px] font-bold text-white">{academicRange}</span>
           </div>
         </div>
       );
@@ -846,10 +814,10 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
               <Tem3ForestSealSvg className="w-[36px] h-[36px] flex-shrink-0" schoolName={cleanUniName} idPrefix="tem3-front-seal" />
             )}
             <div className="flex-1 min-w-0 text-left">
-              <SingleLineText fontSize={7.2} minFontSize={5.8} className="font-serif font-bold uppercase tracking-[0.14em] text-[#1F6A47] leading-snug text-left">
+              <SingleLineText fontSize={12.5} minFontSize={10} className="font-serif font-bold uppercase tracking-[0.14em] text-[#1F6A47] leading-snug text-left">
                 {topLine}
               </SingleLineText>
-              <SingleLineText fontSize={12.8} minFontSize={8.5} className="font-serif font-black uppercase tracking-[0.04em] text-[#114232] leading-snug text-left -mt-0.5">
+              <SingleLineText fontSize={16} minFontSize={10} className="font-serif font-black uppercase tracking-[0.04em] text-[#114232] leading-snug text-left -mt-0.5">
                 {mainLine}
               </SingleLineText>
             </div>
@@ -874,19 +842,16 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
           {/* Identity + Full-Width Barcode Column */}
           <div className="flex-1 flex flex-col justify-between h-full min-w-0 text-left py-0.5">
             <div className="min-w-0">
-              <SingleLineText fontSize={12} minFontSize={8.5} className="font-sans font-extrabold text-[#114232] leading-snug text-left">
+              <SingleLineText fontSize={15} minFontSize={9.2} className="font-sans font-extrabold text-[#114232] leading-snug text-left">
                 {formattedName}
               </SingleLineText>
-              <SingleLineText fontSize={7.4} minFontSize={6} className="font-sans font-semibold text-slate-600 leading-snug text-left">
+              <SingleLineText fontSize={10.5} minFontSize={7.5} className="font-sans font-semibold text-slate-600 leading-snug text-left">
                 {courseLabel}
               </SingleLineText>
 
               <div className="flex items-baseline justify-between gap-2 mt-1">
                 <div className="flex items-baseline gap-1 min-w-0">
-                  <span className="text-[6.8px] font-bold text-slate-500 flex-shrink-0">Student ID:</span>
-                  <span className="font-mono font-extrabold text-[8.8px] text-[#0F172A] tabular-nums truncate">
-                    {displayId}
-                  </span>
+                  <SingleLineText fontSize={11} minFontSize={8.2} className="font-bold font-mono text-slate-900">ID {displayId}</SingleLineText>
                 </div>
                 <span className="font-sans font-black text-[9px] tracking-wider text-[#114232] bg-[#E8F4EE] border border-[#114232]/20 px-1.5 py-[0.5px] rounded-[2px] flex-shrink-0">
                   {levelCode}
@@ -897,15 +862,15 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
             {/* Bold Code 128 Barcode + Metadata Row */}
             <div className="w-full pt-1">
               <ScannableBarcode value={barcodeClean} className="h-[22px] w-full" fill="#0F172A" showValue={false} />
-              <div className="flex items-center justify-between mt-0.5 text-[6.4px] font-mono font-bold text-slate-600 tabular-nums">
-                <span>{roleLabel}</span>
-                <span className="text-[#114232]">VALID THRU {expiryFormatted}</span>
+              <div className="flex items-baseline justify-between mt-1 gap-1.5 text-[#114232]">
+                <SingleLineText fontSize={10.5} minFontSize={8.5} className="font-bold uppercase leading-tight">{roleLabel}</SingleLineText>
+                <span className="text-[8px] font-bold whitespace-nowrap">VALID THRU <strong className="ml-1 text-[11px] tabular-nums">{expiryFormatted}</strong></span>
               </div>
             </div>
           </div>
 
           {/* Crisp Emerald-Framed Portrait */}
-          <div className="w-[74px] h-[90px] bg-white p-[2px] rounded-[3px] border border-[#114232]/40 shadow-xs flex-shrink-0">
+          <div className="w-[86px] h-[107px] bg-white p-[2px] rounded-[3px] border border-[#114232]/40 shadow-xs flex-shrink-0">
             <div className="w-full h-full rounded-[1.5px] overflow-hidden bg-slate-100">
               <img
                 src={photoSrc}
@@ -954,7 +919,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
               <span className="text-[6px] font-bold uppercase tracking-[0.12em] text-slate-300">
                 VALID THRU
               </span>
-              <span className="font-mono text-[8.8px] font-extrabold text-white tabular-nums">
+              <span className="font-mono text-[9px] font-extrabold text-white tabular-nums">
                 {expiryFormatted}
               </span>
             </div>
@@ -972,13 +937,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
                   />
                 )}
                 <div className="flex-1 min-w-0">
-                  <SingleLineText
-                    fontSize={11.5}
-                    minFontSize={8.5}
-                    className="font-serif font-bold uppercase tracking-[0.08em] text-[#1A2F42] leading-snug text-left"
-                  >
-                    {cleanUniName}
-                  </SingleLineText>
+                  <CardHeading fontSize={11} splitAfter={27} className="font-serif font-bold uppercase tracking-[0.08em] text-[#1A2F42] text-left">{cleanUniName}</CardHeading>
                 </div>
               </div>
               <span className="font-mono text-[9.2px] font-extrabold text-[#0E1720] tabular-nums flex-shrink-0">
@@ -1041,9 +1000,6 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
               <span className="block font-mono text-[8.4px] font-extrabold text-[#0E1720] tabular-nums leading-none">
                 ID: {displayId}
               </span>
-              <span className="block font-mono text-[6.8px] font-bold text-[#243B4E] tabular-nums leading-snug mt-0.5">
-                VALID THRU {expiryFormatted}
-              </span>
             </div>
           </div>
         </div>
@@ -1089,13 +1045,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
             />
           )}
           <div className="flex-1 min-w-0">
-            <SingleLineText
-              fontSize={19}
-              minFontSize={11.5}
-              className="font-sans font-semibold uppercase tracking-[0.07em] text-[#D8E1E8] leading-snug text-center"
-            >
-              {cleanUniName}
-            </SingleLineText>
+            <CardHeading fontSize={19} splitAfter={32} className="font-sans font-semibold uppercase tracking-[0.07em] text-[#D8E1E8] text-center">{cleanUniName}</CardHeading>
           </div>
         </div>
 
@@ -1138,8 +1088,8 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
             <div className="min-w-0 flex flex-col">
               {/* Prominent Cardholder Name */}
               <SingleLineText
-                fontSize={13.5}
-                minFontSize={10}
+                fontSize={15}
+                minFontSize={9.2}
                 className="font-sans font-extrabold text-[#0B131B] leading-snug text-left"
               >
                 {formattedName}
@@ -1148,15 +1098,13 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
               {/* Academic Status & Program Reading Block */}
               <div className="mt-1 min-w-0">
                 <SingleLineText
-                  fontSize={10.2}
-                  minFontSize={8.2}
+                  fontSize={10.5}
+                  minFontSize={7.5}
                   className="font-sans font-bold text-[#142331] leading-snug text-left"
                 >
                   {`${roleLabel} reading for`}
                 </SingleLineText>
-                <p className="font-sans font-bold text-[10.4px] text-[#0E1720] leading-[1.2] line-clamp-2 break-words">
-                  {courseLabel}
-                </p>
+                <CardHeading fontSize={10.5} splitAfter={31} className="font-bold text-[#0E1720]">{courseLabel}</CardHeading>
               </div>
 
               {/* College / Location + Raw Bold Student ID */}
@@ -1211,7 +1159,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
             <span className="text-[6.8px] font-extrabold uppercase tracking-[0.18em] text-purple-100">
               Student Identification Card
             </span>
-            <span className="font-mono text-[7.5px] font-bold text-purple-200 tabular-nums">
+            <span className="font-mono text-[9px] font-bold text-purple-200 tabular-nums">
               EXPIRES {expiryFormatted}
             </span>
           </div>
@@ -1227,9 +1175,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <SingleLineText fontSize={10.8} minFontSize={7.8} className="font-serif font-bold uppercase tracking-wide text-[#4E2A84] leading-snug text-left">
-                    {cleanUniName}
-                  </SingleLineText>
+                  <CardHeading fontSize={11} splitAfter={27} className="font-serif font-bold uppercase tracking-wide text-[#4E2A84] text-left">{cleanUniName}</CardHeading>
                 </div>
               </div>
               <span className="font-mono text-[9px] font-extrabold text-[#4E2A84] tabular-nums flex-shrink-0">{displayId}</span>
@@ -1266,7 +1212,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
 
           <div className="px-4 py-1.5 bg-[#FAF8FD] border-t border-purple-200 flex items-center justify-between gap-2 flex-shrink-0">
             <ScannableBarcode value={barcodeClean} className="h-[20px] w-40 flex-shrink-0" fill="#2A1748" showValue={false} />
-            <span className="font-mono text-[8.2px] font-extrabold text-[#4E2A84] tabular-nums">VALID {expiryFormatted}</span>
+            <span className="font-mono text-[8.2px] font-extrabold text-[#4E2A84] tabular-nums">ID {displayId}</span>
           </div>
         </div>
       );
@@ -1438,8 +1384,8 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
                   }}
                 >
                   <SingleLineText
-                    fontSize={9.8}
-                    minFontSize={7.2}
+                    fontSize={10.5}
+                    minFontSize={7.5}
                     className={`font-sans font-bold text-[#221736] leading-snug ${
                       isAvatarLeft ? 'text-left' : 'text-right'
                     }`}
@@ -1482,7 +1428,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
           >
             <div className="flex-1 min-w-0">
               <SingleLineText
-                fontSize={13.5}
+                fontSize={15}
                 minFontSize={9.2}
                 className={`font-sans font-extrabold tracking-[0.01em] text-[#171024] leading-snug ${
                   isAvatarLeft ? 'text-left' : 'text-right'
@@ -1523,7 +1469,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
             <span className="font-serif text-[6.8px] font-bold uppercase tracking-[0.18em] text-blue-100">
               Student Identification Card
             </span>
-            <span className="font-mono text-[7.8px] font-bold text-blue-100 tabular-nums">
+            <span className="font-mono text-[9px] font-bold text-blue-100 tabular-nums">
               VALID THRU {expiryFormatted}
             </span>
           </div>
@@ -1537,9 +1483,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
                   <Tem6PorticoSvg className="w-6 h-6 flex-shrink-0" />
                 )}
                 <div className="flex-1 min-w-0">
-                  <SingleLineText fontSize={10.8} minFontSize={7.8} className="font-serif font-bold uppercase tracking-wide text-[#16325B] leading-snug text-left">
-                    {cleanUniName}
-                  </SingleLineText>
+                  <CardHeading fontSize={11} splitAfter={27} className="font-serif font-bold uppercase tracking-wide text-[#16325B] text-left">{cleanUniName}</CardHeading>
                 </div>
               </div>
               <span className="font-mono text-[9.5px] font-extrabold text-[#16325B] tabular-nums flex-shrink-0">{displayId}</span>
@@ -1640,16 +1584,10 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
           )}
 
           <div className="min-w-0 flex-1 max-w-[242px] flex flex-col">
-            <SingleLineText
-              fontSize={19.5}
-              minFontSize={11.5}
-              className="font-serif font-extrabold tracking-[0.01em] text-[#0D1D36] leading-[1.12] text-left"
-            >
-              {cleanUniName}
-            </SingleLineText>
+            <CardHeading fontSize={19.5} splitAfter={30} className="font-serif font-extrabold tracking-[0.01em] text-[#0D1D36] text-left">{cleanUniName}</CardHeading>
             <SingleLineText
               fontSize={10.5}
-              minFontSize={7.8}
+              minFontSize={7.5}
               className="font-serif italic font-semibold tracking-[0.01em] text-[#142B4F] leading-snug -mt-[1px] text-left"
             >
               {tem6Subtitle}
@@ -1689,7 +1627,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
 
           {/* Seamlessly Blended Heritage-Navy VALID THRU Date on Solid Periwinkle Band */}
           <div className="w-full pt-[4px] bg-[#8FAAD3] flex flex-col items-center justify-center">
-            <span className="font-sans text-[6.2px] font-extrabold uppercase tracking-[0.14em] text-[#183561] leading-none">
+            <span className="font-sans text-[7.5px] font-extrabold uppercase tracking-[0.14em] text-[#183561] leading-none">
               VALID THRU
             </span>
             <SingleLineText
@@ -1704,17 +1642,18 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
 
         {/* Signature Stepped Bottom White Bordered Student Nameplate Box */}
         <div
-          className={`absolute bottom-[7px] z-20 h-[27px] bg-white border-[1.2px] border-[#16325B] px-2.5 flex items-center justify-center shadow-xs ${
+          className={`absolute bottom-[7px] z-20 h-[36px] bg-white border-[1.2px] border-[#16325B] px-2.5 flex flex-col items-center justify-center shadow-xs ${
             isAvatarLeft ? 'left-[102px] right-[12px]' : 'right-[102px] left-[12px]'
           }`}
         >
           <SingleLineText
-            fontSize={15.5}
-            minFontSize={10}
-            className="font-serif font-extrabold tracking-[0.01em] text-[#0D1E38] leading-snug text-center"
+            fontSize={15}
+            minFontSize={9.2}
+            className="font-serif font-extrabold tracking-[0.01em] text-[#0D1E38] leading-tight text-center"
           >
             {formattedName}
           </SingleLineText>
+          <SingleLineText fontSize={10.5} minFontSize={8.2} className="font-mono text-[#16325b] font-bold leading-tight text-center">ID {displayId}</SingleLineText>
         </div>
       </div>
     );
@@ -1735,7 +1674,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
             <span className="text-[6.8px] font-bold uppercase tracking-[0.18em] text-white/95">
               Student Identification Card
             </span>
-            <span className="font-mono text-[7.8px] font-bold text-rose-200 tabular-nums">
+            <span className="font-mono text-[9px] font-bold text-rose-200 tabular-nums">
               VALID THRU {expiryFormatted}
             </span>
           </div>
@@ -1749,9 +1688,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
                   <Tem7InterlockingMonogram firstLetter={mono1} secondLetter={mono2} className="w-9 h-6.5 flex-shrink-0" />
                 )}
                 <div className="flex-1 min-w-0">
-                  <SingleLineText fontSize={10.8} minFontSize={7.8} className="font-sans font-black uppercase tracking-wide text-[#162647] leading-snug text-left">
-                    {cleanUniName}
-                  </SingleLineText>
+                  <CardHeading fontSize={11} splitAfter={27} className="font-sans font-black uppercase tracking-wide text-[#162647] text-left">{cleanUniName}</CardHeading>
                 </div>
               </div>
               <span className="font-mono text-[9.5px] font-extrabold text-[#162647] tabular-nums flex-shrink-0">ID# {displayId}</span>
@@ -1788,7 +1725,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
 
           <div className="px-4 py-1.5 bg-white border-t border-slate-200 flex items-center justify-between gap-2 flex-shrink-0">
             <ScannableBarcode value={barcodeClean} className="h-[20px] w-40 flex-shrink-0" fill="#162647" showValue={false} />
-            <span className="font-mono text-[8.5px] font-extrabold text-[#D81E3B] tabular-nums">{expiryFormatted}</span>
+            <span className="font-mono text-[8.5px] font-extrabold text-[#D81E3B] tabular-nums">ID {displayId}</span>
           </div>
         </div>
       );
@@ -1830,8 +1767,8 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
             {/* Name & Student ID */}
             <div className="min-w-0">
               <SingleLineText
-                fontSize={16}
-                minFontSize={10.5}
+                fontSize={15}
+                minFontSize={9.2}
                 className={`font-sans font-black uppercase tracking-[0.02em] text-[#162647] leading-snug ${
                   isAvatarLeft ? 'text-left' : 'text-right'
                 }`}
@@ -1861,8 +1798,8 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
                 {roleLabel}
               </SingleLineText>
               <SingleLineText
-                fontSize={10.2}
-                minFontSize={7.8}
+                fontSize={10.5}
+                minFontSize={7.5}
                 className={`font-sans font-bold text-[#334155] leading-snug mt-[1px] ${
                   isAvatarLeft ? 'text-left' : 'text-right'
                 }`}
@@ -1900,15 +1837,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
           )}
 
           <div className={`flex-1 min-w-0 flex flex-col justify-center ${isAvatarLeft ? 'text-left' : 'text-right'}`}>
-            <SingleLineText
-              fontSize={16.5}
-              minFontSize={10}
-              className={`font-sans font-black uppercase tracking-[0.04em] text-[#162647] leading-snug ${
-                isAvatarLeft ? 'text-left' : 'text-right'
-              }`}
-            >
-              {cleanUniName}
-            </SingleLineText>
+            <CardHeading fontSize={16} splitAfter={23} className="font-black uppercase text-[#162647]">{cleanUniName}</CardHeading>
             <SingleLineText
               fontSize={8.8}
               minFontSize={6.8}
@@ -1947,15 +1876,13 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
               {studentInfo.logo ? (
                 <img src={studentInfo.logo} alt={cleanUniName} className="w-6 h-6 object-contain flex-shrink-0" />
               ) : (
-                <Tem8VarsityShieldSvg initial={primaryInitial} className="w-5.5 h-6.5 flex-shrink-0" />
+                <Tem8VarsityShieldSvg initial={primaryInitial} className="w-[22px] h-[26px] flex-shrink-0" />
               )}
               <div className="flex-1 min-w-0">
-                <SingleLineText fontSize={10.8} minFontSize={7.8} className="font-sans font-black uppercase tracking-tight text-[#111827] leading-snug text-left">
-                  {cleanUniName}
-                </SingleLineText>
+                <CardHeading fontSize={11} splitAfter={27} className="font-sans font-black uppercase tracking-tight text-[#111827] text-left">{cleanUniName}</CardHeading>
               </div>
             </div>
-            <span className="font-mono text-[8.8px] font-extrabold text-[#C81E2B] tabular-nums flex-shrink-0">
+            <span className="font-mono text-[9px] font-extrabold text-[#C81E2B] tabular-nums flex-shrink-0">
               VALID {expiryFormatted}
             </span>
           </div>
@@ -2012,15 +1939,7 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
           }`}
         >
           <div className="flex-1 min-w-0 border-b-[1.8px] border-[#111827] pb-[4px]">
-            <SingleLineText
-              fontSize={19.5}
-              minFontSize={11.5}
-              className={`font-sans font-black uppercase tracking-[-0.02em] text-[#111827] leading-[1.08] ${
-                isAvatarLeft ? 'text-left' : 'text-right'
-              }`}
-            >
-              {cleanUniName}
-            </SingleLineText>
+            <CardHeading fontSize={19.5} splitAfter={29} className={`font-black uppercase tracking-tight text-[#111827] ${isAvatarLeft ? "text-left" : "text-right"}`}>{cleanUniName}</CardHeading>
           </div>
         </div>
 
@@ -2065,8 +1984,8 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
             {/* Primary Stacked Name Block — Top Edge Lined Up Directly With Portrait */}
             <div className="min-w-0">
               <SingleLineText
-                fontSize={18}
-                minFontSize={11}
+                fontSize={15}
+                minFontSize={9.2}
                 className={`font-sans font-black uppercase tracking-[-0.02em] text-[#111827] leading-[1.08] ${
                   isAvatarLeft ? 'text-left' : 'text-right'
                 }`}
@@ -2075,8 +1994,8 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
               </SingleLineText>
               {secondLine && (
                 <SingleLineText
-                  fontSize={18}
-                  minFontSize={11}
+                  fontSize={15}
+                  minFontSize={9.2}
                   className={`font-sans font-black uppercase tracking-[-0.02em] text-[#111827] leading-[1.08] -mt-[1px] ${
                     isAvatarLeft ? 'text-left' : 'text-right'
                   }`}
@@ -2096,8 +2015,8 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
                 {roleLabel}
               </SingleLineText>
               <SingleLineText
-                fontSize={9.6}
-                minFontSize={7.4}
+                fontSize={10.5}
+                minFontSize={7.5}
                 className={`font-sans font-medium text-[#4B5563] leading-snug ${
                   isAvatarLeft ? 'text-left' : 'text-right'
                 }`}
@@ -2125,10 +2044,10 @@ export const TemSeriesTemplates: React.FC<TemSeriesTemplatesProps> = ({
                   isAvatarLeft ? 'justify-start flex-row' : 'justify-end flex-row-reverse'
                 }`}
               >
-                <span className="font-sans text-[7px] font-extrabold uppercase tracking-[0.08em] text-[#6B7280] leading-none flex-shrink-0">
+                <span className="font-sans text-[7.5px] font-extrabold uppercase tracking-[0.08em] text-[#6B7280] leading-none flex-shrink-0">
                   VALID THRU
                 </span>
-                <span className="font-mono font-extrabold text-[9.8px] text-[#111827] tabular-nums leading-none">
+                <span className="font-mono font-extrabold text-[10.5px] text-[#111827] tabular-nums leading-none">
                   {expiryFormatted}
                 </span>
               </div>

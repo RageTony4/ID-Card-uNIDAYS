@@ -1,9 +1,9 @@
 import React from 'react';
 import { StudentInfo, IdCardTemplate } from '../../types';
 import { ScannableBarcode } from '../ScannableBarcode';
-import { SingleLineText } from '../SingleLineText';
+import { CardHeading, SingleLineText } from '../SingleLineText';
 import { UniversityCrest } from '../UniversityCrest';
-import { parseMatchingExpiryDate } from './NewReferenceTemplates';
+import { cardExpiry, parseMatchingExpiryDate } from '../../lib/cardDate';
 import { formatCardSchoolTitle } from '../../lib/sampleData';
 
 interface MSeriesTemplateProps {
@@ -62,22 +62,19 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
   avatarSide = 'right',
   forwardedRef
 }) => {
-  const isAvatarLeft = avatarSide === 'left' || studentInfo.avatarSide === 'left';
+  const isAvatarLeft = (avatarSide ?? studentInfo.avatarSide) === 'left';
   const fullName = (studentInfo.studentName || 'ALEXANDER JOHNSON').trim();
   const nameParts = fullName.split(/\s+/);
   const firstName = nameParts[0] || 'Alexander';
-  const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : 'Johnson';
+  const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
   const displayId = (studentInfo.studentId || '910251654').trim();
   const barcodeValue = displayId.replace(/[^A-Za-z0-9-]/g, '') || '910251654';
   const photoUrl = studentInfo.photo || '/assets/avatars/male_1.webp';
   const cleanUniName = formatCardSchoolTitle(studentInfo.universityName, 'Bates College');
 
-  const exp = parseMatchingExpiryDate(studentInfo.validUntil, studentInfo.issueDate, studentInfo.academicYear, 31, 5);
-  const expiryFormatted = `${String(exp.monthIndex + 1).padStart(2, '0')}/${String(exp.day).padStart(2, '0')}/${exp.year}`;
-  const issuedYear = exp.year - 2;
-  const issuedFormatted = studentInfo.issueDate && /\d/.test(studentInfo.issueDate)
-    ? studentInfo.issueDate
-    : `09/01/${issuedYear}`;
+  const exp = cardExpiry(studentInfo);
+  const expiryFormatted = exp.full;
+  const issuedFormatted = parseMatchingExpiryDate(studentInfo.issueDate).full;
 
   // Cohesive Back Side for M1 - M7
   if (side === 'back') {
@@ -102,7 +99,7 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
                 minFontSize={7.8}
                 className="font-sans font-extrabold lowercase tracking-tight text-[#0A0A0A] leading-snug text-left"
               >
-                {cleanUniName.toLowerCase()}
+                Student card
               </SingleLineText>
             </div>
             <span className="text-[7.5px] font-mono font-extrabold text-[#0A0A0A]/90 flex-shrink-0 tabular-nums">
@@ -116,9 +113,7 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
               <div className="flex items-center justify-between border-b border-neutral-200 pb-1 mb-1 gap-2">
                 <div className="flex items-center gap-1.5 min-w-0 flex-1">
                   <DynamicCrestOrLogo studentInfo={studentInfo} className="w-5 h-5 flex-shrink-0" />
-                  <SingleLineText fontSize={10} minFontSize={7.5} className="font-sans font-extrabold uppercase tracking-wide text-[#1E5E24] leading-snug text-left">
-                    {cleanUniName}
-                  </SingleLineText>
+                  <CardHeading fontSize={11} splitAfter={27} className="font-sans font-extrabold uppercase tracking-wide text-[#1E5E24] text-left">{cleanUniName}</CardHeading>
                 </div>
                 <div className="flex items-baseline gap-1 flex-shrink-0">
                   <span className="font-sans text-[5.8px] font-extrabold uppercase tracking-[0.1em] text-[#2E7D32]">
@@ -155,7 +150,7 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
 
               <div className="w-[92px] flex flex-col items-center flex-shrink-0">
                 <div className="w-full h-[26px] bg-white border border-neutral-300 rounded-[2px] flex items-center justify-center px-1.5">
-                  <SingleLineText fontSize={9.5} minFontSize={7} className="font-serif italic text-neutral-800 leading-snug text-center">
+                  <SingleLineText fontSize={10} minFontSize={7} className="font-serif italic text-neutral-800 leading-snug text-center">
                     {toTitleCase(fullName)}
                   </SingleLineText>
                 </div>
@@ -199,7 +194,7 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
         {/* Top Magnetic Stripe */}
         <div className={`w-full h-8 ${backTheme.bar} relative flex-shrink-0 flex items-center justify-between px-4 mt-2.5`}>
           <span className="text-[7.5px] font-bold uppercase tracking-[0.16em] text-white/90 truncate max-w-[210px]">
-            {cleanUniName}
+            Student identification
           </span>
           <span className="text-[7px] font-mono font-bold text-white/80">
             {studentInfo.academicYear || `${exp.year - 1}-${exp.year}`}
@@ -211,16 +206,14 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
           <div className="flex items-center justify-between border-b border-neutral-200 pb-1 gap-2">
             <div className="flex items-center gap-1.5 min-w-0 flex-1">
               <DynamicCrestOrLogo studentInfo={studentInfo} className="w-5 h-5 flex-shrink-0" />
-              <SingleLineText fontSize={9.5} className={`font-bold uppercase tracking-wide ${backTheme.text} text-left`}>
-                {cleanUniName}
-              </SingleLineText>
+              <CardHeading fontSize={11} splitAfter={27} className={`font-bold uppercase tracking-wide ${backTheme.text} text-left`}>{cleanUniName}</CardHeading>
             </div>
-            <span className="text-[7.5px] font-mono font-bold text-neutral-700 flex-shrink-0">
+            <span className="text-[9px] font-mono font-bold tabular-nums text-neutral-700 flex-shrink-0">
               EXP: {expiryFormatted}
             </span>
           </div>
 
-          <p className="text-[6.6px] text-neutral-600 leading-[1.35] my-1">
+          <p className="text-[7px] text-neutral-600 leading-[1.35] my-1">
             This identification card is the official property of <span className="font-bold text-neutral-900">{cleanUniName}</span>. It is non-transferable and must be presented upon request by authorized school officials.
           </p>
 
@@ -251,7 +244,7 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
 
           {/* Bottom Scannable Barcode */}
           <div className="pt-1 border-t border-neutral-200 flex items-center justify-between gap-2">
-            <div className="w-36 h-4 overflow-hidden">
+            <div className="w-36 h-5 overflow-hidden">
               <ScannableBarcode value={barcodeValue} className="w-full h-full" fill="#111827" showValue={false} />
             </div>
             <span className="font-mono font-bold text-[7.5px] text-neutral-700 tracking-wider">
@@ -283,13 +276,7 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
         <div className="flex-1 h-full px-3.5 pt-2.5 pb-2 flex flex-col justify-between min-w-0 bg-[#FAF9F5]">
           {/* Top Crimson Serif School Header */}
           <div className="flex items-center justify-between gap-2">
-            <SingleLineText
-              fontSize={shortSchoolTitle.length > 18 ? 19 : 24}
-              minFontSize={12}
-              className="font-serif font-normal text-[#A6192E] tracking-tight leading-none text-left"
-            >
-              {shortSchoolTitle}
-            </SingleLineText>
+            <CardHeading fontSize={18} splitAfter={24} className="font-serif font-normal text-[#A6192E] tracking-tight text-left">{shortSchoolTitle}</CardHeading>
             <DynamicCrestOrLogo studentInfo={studentInfo} className="w-6 h-6 opacity-85 flex-shrink-0" />
           </div>
 
@@ -302,44 +289,45 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
             {/* Stacked Student Name, Role, ID & Valid Thru */}
             <div className="flex-1 min-w-0 flex flex-col justify-center text-left">
               <SingleLineText
-                fontSize={12.5}
-                minFontSize={9}
+                fontSize={15}
+                minFontSize={9.2}
                 className="font-sans font-extrabold text-neutral-950 leading-tight text-left"
               >
                 {toTitleCase(firstName)}
               </SingleLineText>
               <SingleLineText
-                fontSize={12.5}
-                minFontSize={9}
+                fontSize={15}
+                minFontSize={9.2}
                 className="font-sans font-extrabold text-neutral-950 leading-tight text-left"
               >
                 {toTitleCase(lastName)}
               </SingleLineText>
 
-              <span className="font-sans font-bold text-[10px] text-neutral-800 leading-tight mt-1.5 block">
+              <span className="font-sans font-bold text-[10.5px] text-neutral-800 leading-tight mt-1.5 block">
                 Student
               </span>
+              <SingleLineText fontSize={10} minFontSize={7.5} className="font-semibold leading-tight text-neutral-800 mt-0.5">{studentInfo.course}</SingleLineText>
 
               <SingleLineText
-                fontSize={9.5}
-                minFontSize={7.5}
+                fontSize={11}
+                minFontSize={8.2}
                 className="font-mono font-semibold text-neutral-800 tracking-tight leading-tight mt-1.5 text-left"
               >
                 {displayId}
               </SingleLineText>
 
-              <div className="mt-1.5 flex items-baseline gap-1 text-[8px] leading-tight">
+              <div className="mt-1 flex items-baseline gap-1 whitespace-nowrap text-[8px] leading-tight">
                 <span className="font-sans font-bold text-[#A6192E] uppercase tracking-wider">
-                  Valid Thru:
+                  Expires
                 </span>
-                <span className="font-mono font-bold text-neutral-900 tabular-nums">
+                <span className="font-mono font-bold text-[10.5px] text-neutral-900 tabular-nums">
                   {expiryFormatted}
                 </span>
               </div>
             </div>
 
             {/* Rectangular Student Portrait */}
-            <div className="w-[74px] h-[90px] bg-[#E5E5E0] border border-neutral-300 overflow-hidden shadow-2xs flex-shrink-0">
+            <div className="w-[82px] h-[107px] bg-[#E5E5E0] border border-neutral-300 overflow-hidden shadow-2xs flex-shrink-0">
               <img
                 src={photoUrl}
                 onError={(e) => {
@@ -409,16 +397,16 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
                 </SingleLineText>
 
                 <SingleLineText
-                  fontSize={14}
-                  minFontSize={9.5}
+                  fontSize={15}
+                  minFontSize={9.2}
                   className="font-sans font-black text-[#0A0A0A] uppercase tracking-[0.01em] leading-snug text-left pt-[1px]"
                 >
                   {fullName.toUpperCase()}
                 </SingleLineText>
 
                 <SingleLineText
-                  fontSize={11.5}
-                  minFontSize={8.8}
+                  fontSize={11}
+                  minFontSize={8.2}
                   className="font-mono font-extrabold text-[#0A0A0A] leading-tight text-left tabular-nums"
                 >
                   {displayId}
@@ -426,8 +414,8 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
 
                 {studentInfo.course && (
                   <SingleLineText
-                    fontSize={9.8}
-                    minFontSize={7.6}
+                    fontSize={10.5}
+                    minFontSize={7.5}
                     className="font-sans font-semibold text-[#0F172A]/90 leading-snug text-left"
                   >
                     {studentInfo.course}
@@ -460,13 +448,7 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
                 )}
 
                 <div className="flex-1 min-w-0 relative z-10 pr-5">
-                  <SingleLineText
-                    fontSize={lowerSchoolName.length > 18 ? 16 : 20.5}
-                    minFontSize={11}
-                    className="font-sans font-medium tracking-[-0.03em] text-[#0A0A0A] leading-snug text-left"
-                  >
-                    {lowerSchoolName}
-                  </SingleLineText>
+                  <CardHeading fontSize={16} splitAfter={22} className="font-sans font-medium tracking-[-0.03em] text-[#0A0A0A] text-left">{lowerSchoolName}</CardHeading>
                 </div>
               </div>
             </div>
@@ -513,7 +495,7 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
                 : 'items-end border-l border-neutral-200 pl-2.5'
             }`}
           >
-            <span className="font-sans font-extrabold text-[6.8px] text-[#2E7D32] uppercase tracking-[0.12em] leading-none">
+            <span className="font-sans font-extrabold text-[8px] text-[#2E7D32] uppercase tracking-[0.12em] leading-none">
               VALID THRU
             </span>
             <span className="font-mono font-black text-[11.5px] text-[#0A0A0A] tracking-tight leading-none tabular-nums mt-1">
@@ -537,13 +519,11 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
       .slice(0, 2)
       .toUpperCase() || 'UC';
 
-    // Note: M3's reference image has the photo on the left by default; toggling avatarSide flips it
-    const m3PhotoOnRight = avatarSide === 'left';
 
     return (
       <div
         ref={forwardedRef}
-        className="id-card-container shadow-xl bg-[#F4F5F0] overflow-hidden relative rounded-xl border border-neutral-300 flex flex-col justify-between p-3 font-sans select-none animate-in fade-in duration-300 text-neutral-900"
+        className="id-card-container shadow-xl bg-[#F4F5F0] overflow-hidden relative rounded-xl border border-neutral-300 flex !flex-col justify-between p-3 font-sans select-none animate-in fade-in duration-300 text-neutral-900"
       >
         {/* Subtle Architectural Cupola & Clouds Watermark */}
         <svg
@@ -561,24 +541,18 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
 
         {/* Top Full-Width Tracked Serif University Header */}
         <div className="w-full border-b border-neutral-300/80 pb-1 relative z-10 flex-shrink-0">
-          <SingleLineText
-            fontSize={cleanUniName.length > 24 ? 13.5 : 16.5}
-            minFontSize={10}
-            className="font-serif font-extrabold text-[#181C20] uppercase tracking-[0.06em] leading-none text-center"
-          >
-            {cleanUniName.toUpperCase()}
-          </SingleLineText>
+          <CardHeading fontSize={18} splitAfter={35} className="font-serif font-extrabold text-[#181C20] uppercase tracking-[0.06em] text-center">{cleanUniName.toUpperCase()}</CardHeading>
         </div>
 
         {/* Main Body Row */}
         <div
           className={`flex-1 flex items-stretch justify-between gap-3 pt-2 relative z-10 min-h-0 ${
-            m3PhotoOnRight ? 'flex-row-reverse' : 'flex-row'
+            !isAvatarLeft ? 'flex-row-reverse' : 'flex-row'
           }`}
         >
           {/* Portrait + Compact Barcode Column */}
           <div className="w-[88px] flex flex-col items-center justify-between flex-shrink-0">
-            <div className="w-[86px] h-[98px] bg-white border border-neutral-400 shadow-2xs overflow-hidden flex-shrink-0">
+            <div className="w-[86px] h-[106px] bg-white border border-neutral-400 shadow-2xs overflow-hidden flex-shrink-0">
               <img
                 src={photoUrl}
                 onError={(e) => {
@@ -591,12 +565,10 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
             </div>
 
             <div className="w-full pt-1 flex flex-col items-center">
-              <div className="w-full h-[18px] bg-white/80 px-1 overflow-hidden flex items-center">
+              <div className="w-full h-[20px] bg-white/80 px-1 overflow-hidden flex items-center">
                 <ScannableBarcode value={barcodeValue} className="w-full h-full" fill="#111111" showValue={false} />
               </div>
-              <span className="font-mono font-bold text-[6px] text-neutral-800 tracking-wider uppercase leading-none mt-0.5 truncate max-w-full">
-                {`FHC ${lastName.toUpperCase()} ${displayId.slice(-2)}`}
-              </span>
+              <SingleLineText fontSize={7.5} minFontSize={7} className="mt-0.5 text-center font-mono font-bold text-neutral-800">{studentInfo.academicYear || 'Student'}</SingleLineText>
             </div>
           </div>
 
@@ -604,32 +576,23 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
           <div className="flex-1 flex flex-col justify-between min-w-0 text-left py-0.5">
             <div>
               <SingleLineText
-                fontSize={16}
-                minFontSize={11}
+                fontSize={15}
+                minFontSize={9.2}
                 className="font-sans font-black text-neutral-950 tracking-tight leading-tight text-left"
               >
                 {toTitleCase(fullName)}
               </SingleLineText>
               <SingleLineText
-                fontSize={11}
-                minFontSize={8.5}
+                fontSize={10.5}
+                minFontSize={7.5}
                 className="font-sans font-semibold text-neutral-800 leading-tight mt-0.5 text-left"
               >
                 {studentInfo.course || 'Fine Arts'}
               </SingleLineText>
 
-              <div className="mt-2.5 flex items-center gap-2.5 text-[8.2px] font-sans font-bold text-neutral-900 whitespace-nowrap">
-                <span>
-                  Issued: <strong className="font-extrabold">{issuedFormatted}</strong>
-                </span>
-                <span>
-                  Expires: <strong className="font-extrabold">{expiryFormatted}</strong>
-                </span>
-              </div>
-
-              <div className="mt-1.5 text-[9.5px] font-sans font-bold text-neutral-900">
-                Student ID: <span className="font-mono font-extrabold">{displayId}</span>
-              </div>
+              <SingleLineText fontSize={11} minFontSize={8.2} className="mt-1.5 font-bold font-mono text-neutral-900 leading-tight">ID {displayId}</SingleLineText>
+              <p className="mt-2 font-semibold text-[8.5px] text-neutral-800 tabular-nums">Issued {issuedFormatted}</p>
+              <p className="font-bold text-[8px] uppercase tracking-wide text-neutral-900">Expires <strong className="ml-1 text-[11.5px] tabular-nums">{expiryFormatted}</strong></p>
             </div>
 
             {/* Bottom-Right Varsity Monogram + Dynamic School Crest */}
@@ -655,7 +618,7 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
   // ============================================================================
   if (template === 'm4') {
     const acYear = studentInfo.academicYear || `${exp.year - 1}-${exp.year}`;
-    const formattedLastFirst = `${toTitleCase(lastName)}, ${toTitleCase(firstName)}`;
+    const formattedLastFirst = !lastName ? firstName : `${toTitleCase(lastName)}, ${toTitleCase(firstName)}`;
 
     return (
       <div
@@ -664,8 +627,8 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
       >
         {/* Top-Left Diagonal Blue & Forest-Green Corner Graphic */}
         <svg
-          className={`absolute top-0 ${isAvatarLeft ? 'right-0 scale-x-[-1]' : 'left-0'} w-[210px] h-[112px] pointer-events-none z-0`}
-          viewBox="0 0 210 112"
+          className={`absolute top-0 ${isAvatarLeft ? 'right-0 scale-x-[-1]' : 'left-0'} w-[210px] h-[68px] pointer-events-none z-0`}
+          viewBox="0 0 210 112" preserveAspectRatio="none"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
@@ -707,16 +670,10 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
             {/* Middle Row: Bold Forest-Green School Name + Course + Geometric Arrow Wedge */}
             <div className="flex items-center justify-between gap-1.5 my-auto pt-1.5 min-w-0">
               <div className="flex-1 min-w-0 text-left">
+                <CardHeading fontSize={16} splitAfter={21} className="font-sans font-black text-[#1B5E3A] uppercase tracking-tight text-left">{cleanUniName.toUpperCase()}</CardHeading>
                 <SingleLineText
-                  fontSize={cleanUniName.length > 20 ? 13 : 15.5}
-                  minFontSize={9}
-                  className="font-sans font-black text-[#1B5E3A] uppercase tracking-tight leading-snug text-left"
-                >
-                  {cleanUniName.toUpperCase()}
-                </SingleLineText>
-                <SingleLineText
-                  fontSize={8.5}
-                  minFontSize={7}
+                  fontSize={10.5}
+                  minFontSize={7.5}
                   className="font-sans font-extrabold text-[#0072B5] uppercase tracking-wider leading-snug mt-0.5 text-left"
                 >
                   {studentInfo.course || 'STUDENT IDENTIFICATION'}
@@ -733,7 +690,7 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
 
           {/* Right Column: Clean Double-Bordered Student Portrait + Valid Thru Badge */}
           <div className="w-[84px] flex flex-col items-center flex-shrink-0">
-            <div className="w-[82px] h-[96px] bg-white p-[2px] border border-neutral-400 shadow-xs overflow-hidden rounded-[2px]">
+            <div className="w-[82px] h-[105px] bg-white p-[2px] border border-neutral-400 shadow-xs overflow-hidden rounded-[2px]">
               <img
                 src={photoUrl}
                 onError={(e) => {
@@ -744,22 +701,22 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
                 referrerPolicy="no-referrer"
               />
             </div>
-            <div className="w-full mt-1 flex items-center justify-center gap-1 text-[7px] leading-none whitespace-nowrap">
+            <div className="w-full mt-1 flex items-center justify-center gap-1 text-[8px] leading-none whitespace-nowrap">
               <span className="font-sans font-black text-[#1B5E3A] uppercase tracking-wider">EXP</span>
-              <span className="font-mono font-extrabold text-neutral-950 tabular-nums">{expiryFormatted}</span>
+              <span className="font-mono text-[10.5px] font-extrabold text-neutral-950 tabular-nums">{expiryFormatted}</span>
             </div>
           </div>
         </div>
 
         {/* Bottom Section: Centered Barcode + Last, First | ID | Valid Thru */}
         <div className="w-full pt-1 relative z-10 flex flex-col items-center flex-shrink-0 border-t border-neutral-200/80">
-          <div className="w-[82%] h-[18px] overflow-hidden">
+          <div className="w-[82%] h-[20px] overflow-hidden">
             <ScannableBarcode value={barcodeValue} className="w-full h-full" fill="#000000" showValue={false} />
           </div>
           <div className="w-full flex items-baseline justify-between gap-2 pt-1 min-w-0">
             <SingleLineText
-              fontSize={12.5}
-              minFontSize={9}
+              fontSize={15}
+              minFontSize={9.2}
               className="font-sans font-extrabold text-neutral-950 leading-snug text-left flex-1"
             >
               {formattedLastFirst}
@@ -794,17 +751,11 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
           {/* Left 64%: Top Navy School Header + Middle Golden-Amber Student Band */}
           <div className="w-[64%] h-full flex flex-col justify-between min-w-0 overflow-hidden">
             {/* Top Deep Navy Header */}
-            <div className="h-[52%] w-full bg-[#002D62] px-2.5 pt-1.5 pb-1 flex flex-col justify-center items-center text-center relative overflow-hidden">
+            <div className="h-[45%] w-full bg-[#002D62] px-2.5 pt-1.5 pb-1 flex flex-col justify-center items-center text-center relative overflow-hidden">
               <div className="w-full flex items-center justify-center gap-1.5 min-w-0">
                 <DynamicCrestOrLogo studentInfo={studentInfo} className="w-5 h-5 flex-shrink-0" />
                 <div className="flex-1 min-w-0 overflow-hidden">
-                  <SingleLineText
-                    fontSize={cleanUniName.length > 20 ? 11 : 13.5}
-                    minFontSize={7}
-                    className="font-serif font-bold text-white uppercase tracking-wide leading-tight text-center"
-                  >
-                    {cleanUniName.toUpperCase()}
-                  </SingleLineText>
+              <CardHeading fontSize={16} splitAfter={16} className="font-serif font-bold text-white uppercase text-center">{cleanUniName}</CardHeading>
                 </div>
               </div>
               <div className="w-[88%] h-[1.5px] bg-[#D9531E] mt-1 flex-shrink-0" />
@@ -814,27 +765,28 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
             </div>
 
             {/* Middle Golden-Amber Student Info Band */}
-            <div className="h-[48%] w-full bg-[#EAA000] px-3 py-1.5 flex flex-col justify-center text-left text-neutral-950 border-t border-black/10 min-w-0 overflow-hidden">
+            <div className="h-[55%] w-full bg-[#EAA000] px-3 py-1.5 flex flex-col justify-center text-left text-neutral-950 border-t border-black/10 min-w-0 overflow-hidden">
               <SingleLineText
-                fontSize={12.5}
-                minFontSize={8.5}
+                fontSize={15}
+                minFontSize={9.2}
                 className="font-sans font-black text-neutral-950 uppercase tracking-tight leading-tight text-left"
               >
                 {fullName.toUpperCase()}
               </SingleLineText>
+              <SingleLineText fontSize={10} minFontSize={7.5} className="font-semibold leading-tight">{studentInfo.course}</SingleLineText>
               <SingleLineText
-                fontSize={10.5}
-                minFontSize={8}
+                fontSize={11}
+                minFontSize={8.2}
                 className="font-mono font-extrabold text-neutral-950 tracking-wide leading-tight mt-0.5 text-left"
               >
                 {displayId}
               </SingleLineText>
               <div className="w-full flex items-baseline justify-between gap-2 mt-1 min-w-0">
-                <span className="font-sans font-black text-[9.5px] text-neutral-950 uppercase tracking-wider leading-none flex-shrink-0">
+                <span className="font-sans font-black text-[10.5px] text-neutral-950 uppercase tracking-wider leading-none flex-shrink-0">
                   STUDENT
                 </span>
                 <span className="font-sans font-extrabold text-[8px] text-neutral-950 uppercase tracking-tight leading-none tabular-nums whitespace-nowrap">
-                  VALID THRU: <span className="font-mono font-black">{expiryFormatted}</span>
+                  EXP <span className="font-mono text-[11px] font-black">{expiryFormatted}</span>
                 </span>
               </div>
             </div>
@@ -847,7 +799,7 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
             }`}
           >
             <div className="flex-1 min-w-0 bg-[#D9531E] p-2 flex items-center justify-center overflow-hidden">
-              <div className="w-[76px] h-[84px] bg-white border-2 border-white shadow-sm overflow-hidden flex-shrink-0">
+              <div className="w-[88px] h-[111px] bg-white border-2 border-white shadow-sm overflow-hidden flex-shrink-0">
                 <img
                   src={photoUrl}
                   onError={(e) => {
@@ -924,24 +876,24 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
           {/* Student Name, ID & Valid Thru */}
           <div className="w-[50%] flex flex-col text-left min-w-0">
             <SingleLineText
-              fontSize={13}
-              minFontSize={9}
+              fontSize={15}
+              minFontSize={9.2}
               className="font-sans font-black text-neutral-950 leading-snug text-left"
             >
               {toTitleCase(fullName)}
             </SingleLineText>
             <SingleLineText
-              fontSize={9.5}
-              minFontSize={7.5}
+              fontSize={11}
+              minFontSize={8.2}
               className="font-mono font-bold text-neutral-800 leading-snug text-left tabular-nums"
             >
               {`ID: ${displayId}`}
             </SingleLineText>
             <div className="flex items-baseline gap-1 mt-0.5 whitespace-nowrap">
-              <span className="font-sans font-extrabold text-[6.5px] text-[#B48327] uppercase tracking-wider leading-none">
+              <span className="font-sans font-extrabold text-[8px] text-[#805512] uppercase tracking-wider leading-none">
                 VALID THRU:
               </span>
-              <span className="font-mono font-black text-[9px] text-neutral-950 leading-none tabular-nums">
+              <span className="font-mono font-black text-[11px] text-neutral-950 leading-none tabular-nums">
                 {expiryFormatted}
               </span>
             </div>
@@ -972,17 +924,11 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
           {/* School Name, Prominent Centered Crest & Bottom Gold Student + Year Row */}
           <div className="flex-1 flex flex-col justify-between items-center text-center min-w-0 py-0.5">
             <div className="w-full min-w-0">
-              <SingleLineText
-                fontSize={cleanUniName.length > 22 ? 12.5 : 14.5}
-                minFontSize={9}
-                className="font-serif font-bold text-neutral-950 tracking-tight leading-snug text-center w-full"
-              >
-                {cleanUniName}
-              </SingleLineText>
+              <CardHeading fontSize={16} splitAfter={23} className="font-serif font-bold text-neutral-950 tracking-tight text-center">{cleanUniName}</CardHeading>
               {studentInfo.course && (
                 <SingleLineText
-                  fontSize={8.2}
-                  minFontSize={6.8}
+                  fontSize={10.5}
+                  minFontSize={7.5}
                   className="font-sans font-semibold text-neutral-600 leading-snug text-center w-full"
                 >
                   {studentInfo.course}
@@ -1048,7 +994,7 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
       >
         {/* Portrait Column + Role Label in Maroon Extension */}
         <div className="w-[33%] flex flex-col items-center justify-between flex-shrink-0">
-          <div className="w-[78px] h-[94px] bg-white p-[2px] rounded-[2px] shadow-sm overflow-hidden flex-shrink-0">
+          <div className="w-[84px] h-[106px] bg-white p-[2px] rounded-[2px] shadow-sm overflow-hidden flex-shrink-0">
             <img
               src={photoUrl}
               onError={(e) => {
@@ -1059,7 +1005,7 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
               referrerPolicy="no-referrer"
             />
           </div>
-          <span className="font-sans font-black text-[8.5px] text-white/95 uppercase tracking-[0.18em] leading-none my-auto pt-1">
+          <span className="font-sans font-black text-[10.5px] text-white/95 uppercase tracking-[0.18em] leading-none my-auto pt-1">
             STUDENT
           </span>
         </div>
@@ -1072,34 +1018,28 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
               {yrLeft}
             </span>
 
-            <div className="flex-1 max-w-[118px] h-[64px] bg-[#55616E] border border-white/85 shadow-xs flex flex-col items-center justify-between px-1.5 py-1 min-w-0 rounded-[2px]">
-              <DynamicCrestOrLogo studentInfo={studentInfo} className="w-7 h-7 flex-shrink-0" />
-              <SingleLineText
-                fontSize={cleanUniName.length > 18 ? 7.5 : 8.5}
-                minFontSize={6.2}
-                className="font-sans font-black text-white uppercase tracking-wide leading-tight text-center w-full"
-              >
-                {cleanUniName.toUpperCase()}
-              </SingleLineText>
-            </div>
+              <DynamicCrestOrLogo studentInfo={studentInfo} className="w-8 h-9 flex-shrink-0" />
 
             <span className="font-serif font-extrabold text-[20px] text-white tracking-tight leading-none flex-shrink-0 tabular-nums">
               {yrRight}
             </span>
           </div>
-
+            <div className="w-full min-w-0 text-white mt-1">
+              <CardHeading fontSize={16} splitAfter={19} className="font-extrabold uppercase text-center">{cleanUniName}</CardHeading>
+              <SingleLineText fontSize={10} minFontSize={7.5} className="text-white mt-1 font-semibold leading-tight text-center">{studentInfo.course}</SingleLineText>
+            </div>
           {/* Lower White Zone: Student ID + Valid Thru + Scannable Barcode */}
           <div className="w-full flex flex-col items-center justify-end mt-auto pt-1 min-w-0">
             <div className="w-full flex items-baseline justify-between gap-1.5 px-1 pb-0.5 min-w-0">
               <SingleLineText
-                fontSize={9}
-                minFontSize={7}
+                fontSize={11}
+                minFontSize={8.2}
                 className="font-mono font-extrabold text-neutral-900 leading-tight text-left tabular-nums"
               >
                 {displayId}
               </SingleLineText>
-              <span className="font-mono font-extrabold text-[8px] text-[#7E3538] leading-tight whitespace-nowrap flex-shrink-0 tabular-nums">
-                VALID THRU {expiryFormatted}
+              <span className="font-mono font-extrabold text-[8px] shrink-0 text-[#7E3538] leading-tight whitespace-nowrap flex-shrink-0 tabular-nums">
+                EXP <strong className="text-[11px]">{expiryFormatted}</strong>
               </span>
             </div>
             <div className="w-[96%] h-[22px] bg-white flex items-center justify-center overflow-hidden">
@@ -1112,8 +1052,8 @@ export const MSeriesTemplates: React.FC<MSeriesTemplateProps> = ({
       {/* Bottom Full-Width White Strip with Bold Centered Student Name */}
       <div className="w-full h-[20%] bg-white px-4 flex items-center justify-center relative z-10 border-t border-neutral-200/80 flex-shrink-0">
         <SingleLineText
-          fontSize={15.5}
-          minFontSize={10.5}
+          fontSize={15}
+          minFontSize={9.2}
           className="font-sans font-black text-[#2B303A] tracking-tight leading-snug text-center"
         >
           {toTitleCase(fullName)}
